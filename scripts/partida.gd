@@ -1,0 +1,151 @@
+extends Node
+## Saved progress and every balance number in one place.
+const RUTA := "user://cielo_roto.json"
+const ORDEN := ["espada", "martillo", "ballesta"]
+const ARMAS := {
+	"espada": {"nombre": "Espada", "tiers": ["Rusty Poker", "Kingsteel", "Frostfang", "Magmablade", "Starsplitter"], "dano": [12, 19, 29, 44, 66], "coste": [0, 30, 90, 200, 420], "largo": [1.26, 1.44, 1.55, 1.68, 1.95], "alcance": 3.0, "texto": "Rápida. Tres golpes encadenados."},
+	"martillo": {"nombre": "Martillo", "tiers": ["Quarry Bonker", "Guard Mauler", "Icebreaker", "Volcano Fist", "Sundowner"], "dano": [27, 42, 64, 97, 145], "coste": [45, 50, 110, 230, 460], "largo": [1.6, 1.6, 1.65, 1.65, 1.7], "alcance": 3.3, "texto": "Lento y brutal. El segundo golpe revienta el suelo."},
+	"ballesta": {"nombre": "Ballesta", "tiers": ["Twigshot", "Siegebow", "Borealis", "Scorcher", "Constellation"], "dano": [11, 17, 26, 39, 58], "coste": [60, 45, 100, 210, 430], "largo": [1, 1, 1, 1, 1], "alcance": 20.0, "texto": "A distancia. Dispara sin dejar de moverte."},
+}
+const PODER := ["", "", "Hielo: el último golpe lanza una onda cortante", "Fuego: los enemigos arden", "Rayo: cada golpe salta a otro enemigo"]
+const PODER_B := ["", "", "Hielo: el virote atraviesa enemigos", "Fuego: los enemigos arden", "Rayo: tres virotes por disparo"]
+const COLOR := [Color("cfd6df"), Color("ffe9b0"), Color("5fd0ff"), Color("ff8a2e"), Color("b48bff")]
+const VIDA_COSTE := [25, 55, 110, 190, 300]
+const ENERGIA_COSTE := [30, 75, 150]
+const ENEMIGO := {
+	"esbirro": {"vida": 26, "dano": 8, "vel": 2.7, "almas": 3, "modelo": "Skeleton_Minion", "escala": 1.0},
+	"picaro": {"vida": 22, "dano": 9, "vel": 4.6, "almas": 4, "modelo": "Skeleton_Rogue", "escala": 0.95},
+	"guerrero": {"vida": 85, "dano": 18, "vel": 2.3, "almas": 9, "modelo": "Skeleton_Warrior", "escala": 1.22},
+	"mago": {"vida": 30, "dano": 11, "vel": 2.4, "almas": 6, "modelo": "Skeleton_Mage", "escala": 1.05},
+	# Gloomhold: the cursed garrison.
+	"guardia": {"vida": 58, "dano": 12, "vel": 3.1, "almas": 6, "modelo": "Knight", "escala": 1.0, "look": [Color("3a3550"), Color("8fa08a")]},
+	"ballestero": {"vida": 36, "dano": 13, "vel": 3.0, "almas": 6, "modelo": "Rogue", "escala": 1.0, "look": [Color("40285a"), Color("8fa08a")]},
+	"verdugo": {"vida": 130, "dano": 21, "vel": 2.7, "almas": 13, "modelo": "Barbarian", "escala": 1.3, "look": [Color("6a1f2a"), Color("7f9080")]},
+	"hechicero": {"vida": 46, "dano": 12, "vel": 2.9, "almas": 9, "modelo": "Mage", "escala": 1.05, "look": [Color("2a4a5a"), Color("8fa08a")]},
+	"gargola": {"vida": 30, "dano": 10, "vel": 5.2, "almas": 6, "escala": 1.0, "vuela": 2.1},
+	# Funfear: toys nobody came back for.
+	"osito": {"vida": 40, "dano": 10, "vel": 3.5, "almas": 4, "escala": 1.05},
+	"soldado": {"vida": 36, "dano": 9, "vel": 2.6, "almas": 6, "escala": 1.05},
+	"peonza": {"vida": 46, "dano": 14, "vel": 4.0, "almas": 6, "escala": 1.0},
+	"pato": {"vida": 20, "dano": 25, "vel": 4.4, "almas": 5, "escala": 1.05},
+	"caja": {"vida": 75, "dano": 15, "vel": 0.0, "almas": 11, "escala": 1.05},
+	"bomba": {"vida": 20, "dano": 26, "vel": 4.2, "almas": 5, "modelo": "Skeleton_Minion", "escala": 0.92, "tinte": Color(1.0, 0.42, 0.3)},
+	"bruja": {"vida": 75, "dano": 12, "vel": 2.6, "almas": 14, "modelo": "Skeleton_Mage", "escala": 1.3, "tinte": Color(0.72, 0.5, 1.0)},
+}
+const MUNDOS := [
+	{"nombre": "Skyshards", "sub": "Islas con un clima en cada vuelta", "jefe": "Magmaw", "vida": 1.0, "dano": 1.0, "almas": 1.0, "jefe_vida": 3000.0, "islas": [
+		{"nombre": "Meadowdrift", "rondas": [{"esbirro": 6}, {"esbirro": 9, "picaro": 2}, {"esbirro": 9, "picaro": 4, "guerrero": 1}], "vida": 1.0, "dano": 1.0},
+		{"nombre": "Rustleaf Ruins", "rondas": [{"esbirro": 9, "picaro": 4, "mago": 2}, {"esbirro": 7, "picaro": 6, "mago": 3, "guerrero": 2}, {"esbirro": 11, "picaro": 6, "mago": 4, "guerrero": 3}], "vida": 1.6, "dano": 1.3},
+		{"nombre": "Cinderheart", "rondas": [{"picaro": 8, "mago": 4, "guerrero": 4}, {"esbirro": 12, "picaro": 6, "mago": 4, "guerrero": 5}, {"jefe": 1}], "vida": 2.4, "dano": 1.55}]},
+	{"nombre": "Gloomhold", "sub": "Un castillo maldito y su dragón", "jefe": "Scorchwing", "vida": 2.0, "dano": 1.5, "almas": 1.6, "jefe_vida": 7000.0, "islas": [
+		{"nombre": "Hollow Courtyard", "rondas": [{"guardia": 6}, {"guardia": 6, "ballestero": 3}, {"guardia": 7, "ballestero": 4, "gargola": 3}], "vida": 1.0, "dano": 1.0},
+		{"nombre": "The Long Hall", "rondas": [{"guardia": 7, "gargola": 4, "hechicero": 2}, {"ballestero": 6, "guardia": 5, "verdugo": 2}, {"guardia": 8, "hechicero": 3, "gargola": 5, "verdugo": 2}], "vida": 1.25, "dano": 1.12},
+		{"nombre": "Dragon's Roost", "rondas": [{"gargola": 9, "ballestero": 5, "verdugo": 2}, {"guardia": 9, "hechicero": 4, "verdugo": 4, "gargola": 4}, {"jefe": 1}], "vida": 1.55, "dano": 1.25}]},
+	{"nombre": "Funfear", "sub": "La feria cerró. Los juguetes no.", "jefe": "Mister Boing", "vida": 4.0, "dano": 2.1, "almas": 2.6, "jefe_vida": 12500.0, "islas": [
+		{"nombre": "Broken Carousel", "rondas": [{"osito": 8}, {"osito": 8, "soldado": 4}, {"osito": 8, "peonza": 4, "pato": 3}], "vida": 1.0, "dano": 1.0},
+		{"nombre": "Giggle Alley", "rondas": [{"soldado": 7, "peonza": 4, "caja": 2}, {"osito": 9, "pato": 6, "caja": 2}, {"osito": 8, "soldado": 6, "peonza": 5, "caja": 3}], "vida": 1.25, "dano": 1.12},
+		{"nombre": "The Last Big Top", "rondas": [{"peonza": 8, "soldado": 6, "pato": 4}, {"osito": 12, "caja": 4, "soldado": 5, "pato": 5}, {"jefe": 1}], "vida": 1.55, "dano": 1.25}]},
+]
+## Skyshards changes season with every lap: names, boss and who joins the rounds.
+const TEMAS := [{}, {"islas": ["Frostdrift", "Longship Graveyard", "Aurora Peak"], "jefe": "Glacius", "extra": "bomba"}, {"islas": ["Glowmire", "Capwood", "Rootheart"], "jefe": "Shroomking", "extra": "bruja"}]
+## Timed pickups dropped by enemies.
+const BONOS := {
+	"calavera": {"nombre": "Muerte súbita", "texto": "Todo cae de un golpe", "dura": 10.0, "color": Color("ff4d5e")},
+	"doble": {"nombre": "Almas dobles", "texto": "Cada alma vale por dos", "dura": 15.0, "color": Color("4cc8ff")},
+	"escudo": {"nombre": "Escudo", "texto": "Nada te hace daño", "dura": 8.0, "color": Color("8fd0ff")},
+	"furia": {"nombre": "Furia", "texto": "Corres y pegas más rápido", "dura": 12.0, "color": Color("ffd23a")},
+}
+const COLORES := [Color("c83a3f"), Color("e8803a"), Color("f0c040"), Color("4fae5a"), Color("2f9fa8"), Color("3f74d0"), Color("7a4fc8"), Color("e06aa8"), Color("f0ece4"), Color("8a8f9c"), Color("2c2a38")]
+const PIELES := [Color("ffd9bf"), Color("f2b48c"), Color("cf8f64"), Color("9a5f40"), Color("613a28"), Color("8fd08a"), Color("9ab8f0")]
+const PELOS := [Color("2c2230"), Color("6b3f28"), Color("b8743a"), Color("f0cf7a"), Color("d8543a"), Color("e8e4ea"), Color("5a8fe0"), Color("e070b8")]
+const HEROES := {"Knight": "Caballero", "Barbarian": "Bárbaro", "Mage": "Mago", "Rogue": "Pícaro"}
+## Shop: name and price in coins. 0 = free from the start.
+const CABEZAS := {"propio": ["El suyo", 0], "nada": ["Sin nada", 0], "navidad": ["Navidad", 150], "cuernos": ["Cuernos", 250], "seta": ["Seta", 250], "chistera": ["Chistera", 250], "pirata": ["Pirata", 500], "bufon": ["Bufón", 500], "corona": ["Corona", 500], "halo": ["Aureola", 750], "dragon": ["Dragón", 1000], "rey": ["Rey", 2500], "diamante": ["Diamante", 5000]}
+const ESPALDAS := {"capa": ["Capa", 0], "nada": ["Sin nada", 0], "mochila": ["Mochila", 250], "globos": ["Globos", 250], "alas": ["Alas", 500], "cohete": ["Cohete", 750], "hielo": ["De hielo", 750], "fuego": ["De fuego", 1000], "dragon": ["De dragón", 1500], "oro": ["De oro", 2500], "diamante": ["De diamante", 5000]}
+const TRAJES := {"normal": ["Tela", 0], "sombra": ["Sombra", 500], "neon": ["Neón", 1000], "oro": ["Oro macizo", 3000], "diamante": ["Diamante", 6000]}
+var guardar_activo := true
+var d := {}
+var _cache := {}
+var args_hechos := false
+var directo := false
+var repaso_atras := -1
+var repaso := false           # tutorial opened from the menu          # Skip the title after a reload.
+
+func _ready() -> void:
+	nueva()
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--carga="): _cargar(JSON.parse_string(FileAccess.get_file_as_string(a.trim_prefix("--carga=")))); print("[bot] carga ", JSON.stringify(d))
+	if "--nosave" in OS.get_cmdline_user_args() or "--bot" in OS.get_cmdline_user_args(): guardar_activo = false
+	elif FileAccess.file_exists(RUTA):
+		var j = JSON.parse_string(FileAccess.get_file_as_string(RUTA))
+		if j is Dictionary: _cargar(j)
+
+func _cargar(j: Dictionary) -> void:
+	## Saves from the first demo had one map and a single lap counter.
+	var viejo: bool = not j.has("vueltas"); var look: Dictionary = d.look.duplicate(); d.merge(j, true)
+	if viejo:
+		var f := FileAccess.open("user://cielo_roto_v1.json", FileAccess.WRITE); f.store_string(JSON.stringify(j)); f.close()
+		var v := int(j.get("vuelta", 0)); d.vueltas = [v, 0, 0]; d.jefes = v; d.mundo_max = 1 if v > 0 else 0; look.heroe = j.get("heroe", "Knight"); d.look = look
+	else: look.merge(d.look, true); d.look = look
+	if not j.has("tutorial"): d.tutorial = int(d.bajas) > 0
+	if not j.has("comprado"):
+		# Before the shop, clothes unlocked by playing: keep what is being worn and pay for past effort in coins.
+		d.comprado = ["cabeza:" + String(d.look.cabeza), "espalda:" + String(d.look.espalda)]; d.monedas = mini(1500, int(d.bajas) + 100 * int(d.jefes))
+
+func nueva() -> void:
+	d = {"almas": 0, "espada": 1, "martillo": 0, "ballesta": 0, "vida": 0, "energia": 0, "arma": "espada", "isla": 0, "ronda": 0, "mundo": 0, "mundo_max": 0, "vueltas": [0, 0, 0], "avance": [[0, 0], [0, 0], [0, 0]], "jefes": 0, "bajas": 0, "monedas": 0, "comprado": [], "tesoros": [], "tutorial": false,
+		"look": {"heroe": "Knight", "ropa": -1, "capa": -1, "piel": -1, "pelo": -1, "cabeza": "propio", "espalda": "capa", "traje": "normal"}, "sens": 1.0, "volumen": 0.8}
+
+func guardar() -> void:
+	if guardar_activo and not repaso and repaso_atras < 0:
+		var f := FileAccess.open(RUTA, FileAccess.WRITE); f.store_string(JSON.stringify(d))
+
+func nivel(a: String) -> int: return int(d[a])
+func tier(a: String) -> int: return clampi(nivel(a), 1, 5)
+func dano_en(a: String, n: int) -> float: return float(ARMAS[a].dano[clampi(n, 1, 5) - 1]) * pow(1.12, maxi(0, n - 5))
+func dano(a: String) -> float: return dano_en(a, nivel(a))
+func vida_max() -> float: return 100.0 + 25.0 * int(d.vida)
+func energia_max() -> float: return 100.0 + 35.0 * int(d.energia)
+func color(a: String) -> Color: return COLOR[tier(a) - 1]
+func mundo() -> Dictionary: return MUNDOS[int(d.mundo)]
+func tema() -> int: return vuelta() % 3 if int(d.mundo) == 0 else int(d.mundo) + 2   # 0-2 islands, 3 castle, 4 fair
+func jefe() -> String: return TEMAS[tema()].get("jefe", mundo().jefe) if tema() < 3 else mundo().jefe
+func islas() -> Array:
+	var t := tema(); if t == 0 or t > 2: return mundo().islas
+	if _cache.has(t): return _cache[t]
+	var r: Array = mundo().islas.duplicate(true)
+	for i in 3:
+		r[i].nombre = TEMAS[t].islas[i]
+		for q in r[i].rondas: if not q.has("jefe"): q[TEMAS[t].extra] = (3 + i) if t == 1 else 1 + i
+	_cache[t] = r; return r
+func vuelta() -> int: return int(d.vueltas[int(d.mundo)])
+func mult_vida(isla: int) -> float: return float(mundo().vida) * float(islas()[isla].vida) * pow(2.0, vuelta())
+func mult_dano(isla: int) -> float: return float(mundo().dano) * float(islas()[isla].dano) * pow(1.35, vuelta())
+func mult_almas() -> float: return float(mundo().almas) * (1.0 + 0.35 * vuelta())
+
+func precio(clave: String, k: String) -> int: return int({"cabeza": CABEZAS, "espalda": ESPALDAS, "traje": TRAJES}[clave][k][1])
+func tiene(clave: String, k: String) -> bool: return precio(clave, k) == 0 or (clave + ":" + k) in d.comprado
+func comprar_ropa(clave: String, k: String) -> bool:
+	if tiene(clave, k) or int(d.monedas) < precio(clave, k): return false
+	d.monedas = int(d.monedas) - precio(clave, k); d.comprado.append(clave + ":" + k); d.look[clave] = k; guardar(); return true
+
+func coste(k: String) -> int:
+	## After the listed steps the price keeps climbing, so there is always something to buy. -1 = no more.
+	if k == "vida": var n := int(d.vida); return VIDA_COSTE[n] if n < VIDA_COSTE.size() else (int(round(300.0 * pow(1.3, n - 4) / 10.0)) * 10 if n < 16 else -1)
+	if k == "energia": return ENERGIA_COSTE[int(d.energia)] if int(d.energia) < ENERGIA_COSTE.size() else -1
+	var q := nivel(k); return ARMAS[k].coste[q] if q < 5 else (int(round(480.0 * pow(1.24, q - 5) / 10.0)) * 10 if q < 30 else -1)
+
+func comprar(k: String) -> bool:
+	var c := coste(k)
+	if c < 0 or int(d.almas) < c: return false
+	d.almas = int(d.almas) - c; d[k] = int(d[k]) + 1
+	if k in ORDEN: d.arma = k
+	guardar(); return true
+
+func ir_a(m: int) -> void:
+	## Every map remembers its own island and round.
+	d.avance[int(d.mundo)] = [int(d.isla), int(d.ronda)]; d.mundo = m; d.isla = int(d.avance[m][0]); d.ronda = int(d.avance[m][1]); guardar()
+
+func tesoros(m: int) -> int:
+	var n := 0
+	for k in 3: if "%d_%d" % [m + 1, k + 1] in d.tesoros: n += 1
+	return n

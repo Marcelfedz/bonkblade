@@ -1,0 +1,4 @@
+.godot/
+shots/
+__pycache__/
+*.log
