@@ -259,7 +259,7 @@ def ring_terrain(m, cy, r0, r1, col, col2, amp, seed, z=-1.6, ys=1.6):
 
 def cas_mundo():
     out = {}; m = Mesh(1); ring_terrain(m, 70, 95, 265, rgb("2f4a4a"), rgb("4a5878"), 46, 4, -6.6)
-    m.cyl(112, 112, .2, rgb("26405e"), at(0, 70, -6.0, s=(1, 1.6, 1)), n=56, slot="water"); r = random.Random(4)
+    m.cyl(112, 112, .2, rgb("26405e"), at(0, 70, -6.0, s=(1, 1.6, 1)), n=56, slot="lago"); r = random.Random(4)
     for i in range(150):
         a = r.uniform(0, TAU); q = r.uniform(121, 175); x, y = q * math.cos(a), 70 + 1.6 * q * math.sin(a); t = ((q - 95) / 170) ** (1 / 1.5); z = -6.6 + 46 * max(0, t - .18) ** 1.2 * (1.1 + 1.5 * noise.noise(V((x * .021, y * .021, 4)))); pine(m, x, y, z - .5, r.uniform(1.3, 2.4), ("22433f", "3a6a60"), rgb("3a2f36"), i)
     for i in range(16):  # village
