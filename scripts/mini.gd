@@ -37,7 +37,8 @@ func _ready() -> void:
 		"oso": _oso()
 		"topo": _topo()
 		"arana": _arana()
-	mallas = modelo.find_children("*", "MeshInstance3D", true, false); set_meta("mallas", mallas)
+	# The stock weapons were just dropped and are still in the tree for one frame: leave them out.
+	mallas = modelo.find_children("*", "MeshInstance3D", true, false).filter(func(x): return not x.is_queued_for_deletion()); set_meta("mallas", mallas)
 
 func _personaje() -> void:
 	var rey := cual == "rattle"; modelo = Modelos.personaje("Skeleton_Warrior" if rey else "Knight"); modelo.name = "mini_" + cual; modelo.scale = Vector3.ONE * esc; add_child(modelo); ap = modelo.get_meta("ap")
