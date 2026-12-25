@@ -1,0 +1,5 @@
+#!/bin/bash
+# ./bots.sh  Sends bots through every route at once: 3 keys, 3 boss routes, 9 chests, 3 ducks. ./bots.sh k p 1 2 3 4 picks some.
+q=${@:-k p 1 2 3 4}; r(){ N=80 ./correr.sh 110 --bot=1 --mundo=$1 --isla=$2 --ronda=4 --tope=330 $4 > shots/b$1$3.txt 2>&1; }
+n=0; for x in $q; do for m in ${M:-1 2 3}; do case $x in k) r $m 1 k --meta=llave & ;; p) r $m 2 p --meta=fin & ;; 1) r $m 1 1 --meta=1 & ;; *) r $m 2 $x --meta=$x & ;; esac; n=$((n+1)); [ $((n%6)) = 0 ] && wait; done; done; wait
+for x in $q; do for m in ${M:-1 2 3}; do f=shots/b$m$x.txt; echo "mapa $m meta $x: $(grep -a "BIEN\|ATASC\|LLEGA" $f | head -1 | cut -c1-150) | caidas: $(grep -ao "yendo a [0-9]*" $f | sort | uniq -c | sort -rn | head -4 | awk '{printf "%sx en %s, ",$1,$4}') $(grep -a "SCRIPT\|\.gd:" $f | head -2)"; done; done

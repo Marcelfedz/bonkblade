@@ -8,7 +8,7 @@ TAU = math.tau
 ISL = {  # centre in Godot coordinates (x, y, z), radius
     "isla1": dict(c=(0, 0, 0), R=16, seed=3),
     "isla2": dict(c=(11, 3, -50), R=17.5, seed=8),
-    "isla3": dict(c=(-7, 7, -106), R=22, seed=15),
+    "isla3": dict(c=(-34.9, 26, -192.8), R=22, seed=15),
 }
 ORDER = list(ISL)
 for w in (2, 3):  # Same layout, other seeds.

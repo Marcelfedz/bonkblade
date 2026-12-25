@@ -1,20 +1,57 @@
 class_name Rutas
 extends Node3D
-## What happens between fights: the climb to the key, the parkour to the boss, chests, relics, jars and the hidden duck.
-## A route is a list of [piece, forward, sideways, height, options] in the frame of a zone's edge.
-const PIEZA := {"s": 1.15, "m": 1.6, "l": 2.3, "viga": 0.45, "bote": 1.2}      # walkable radius
+## What happens between fights: the long climb to the key, the parkour to the boss, secret routes, chests, relics, jars and the hidden duck.
+## A route is walked like a turtle: [piece, distance, turn in degrees, height gained, options], every step measured from the one before.
+## Options: cp checkpoint · cae falls · mov/per moves (x ahead, z aside) · rit blinks (phase) · orb [radius, n, seconds] · barre sweeping arm · trampa pendulum
+## boton [group, seconds] switches on the steps with g · rama index it branches from · abs forward/side/height in the starting frame · w point of the world · hito [model, ahead, aside, up, turn]
+const PIEZA := {"s": 1.15, "m": 1.6, "l": 2.3, "xl": 3.5, "va": 2.2, "viga": 0.45, "bote": 1.2, "vuelta": 1.5, "cab": 1.5}      # walkable radius
 const TEMA := ["isla", "cas", "fer"]
-const LLAVE := [["s", 2.4, 0.0, 0.7], ["m", 5.6, 2.6, 1.9], ["s", 7.6, 6.4, 3.1, {"mov": Vector3(0, 0, 1.5), "per": 4.5}], ["m", 5.2, 10.2, 4.3, {"cp": true}], ["bote", 1.9, 13.2, 4.5], ["l", 5.0, 16.8, 8.2, {"llave": true}],
-	["s", 9.0, 12.2, 5.6, {"cae": true, "rama": 3}], ["s", 12.4, 10.2, 6.8, {"rama": 6}], ["m", 15.4, 7.2, 7.8, {"rama": 7, "cofre": 1}]]
-const LLAVE_CASTILLO := [["s", -2.2, 2.6, 1.1], ["s", -2.0, 6.2, 2.4], ["m", -2.0, 10.2, 3.7, {"cp": true}], ["s", -1.4, 13.6, 5.1, {"mov": Vector3(0, 0.5, 0), "per": 4.0}], ["m", 1.6, 10.6, 6.9], ["bote", 1.8, 6.4, 7.2], ["l", 2.4, 1.0, 10.9, {"llave": true}],
-	["s", 5.2, 12.8, 7.9, {"cae": true, "rama": 4}], ["s", 8.6, 10.6, 8.9, {"rama": 7}], ["m", 11.8, 7.2, 9.6, {"rama": 8, "cofre": 1}]]
-const PARKOUR := [["m", 2.6, 0.0, 0.2], ["s", 5.4, -3.6, 1.3], ["s", 5.6, -8.0, 2.1, {"mov": Vector3(0, 0, 1.6), "per": 4.6}], ["l", 4.6, -13.2, 2.9, {"cp": true}], ["s", 8.0, -16.8, 4.2], ["bote", 11.4, -14.8, 4.8], ["m", 12.0, -10.0, 8.5],
-	["viga", 10.6, -4.6, 8.8, {"trampa": true, "giro": 0.0}], ["l", 9.0, 1.2, 8.9, {"cp": true}], ["s", 7.4, 5.9, 9.6, {"mov": Vector3(0, 1.1, 0), "per": 4.0}], ["s", 8.4, 10.2, 10.0, {"cae": true}], ["s", 11.4, 13.4, 9.4, {"cae": true}], ["viga", 14.0, 9.6, 8.2, {"trampa": true, "giro": 0.9}], ["m", 14.8, 4.8, 7.0], ["s", 15.2, 0.8, 5.6],
-	["s", 8.6, 17.0, 10.2, {"rama": 11, "mov": Vector3(1.4, 0, 0), "per": 4.4}], ["m", 5.2, 20.6, 11.0, {"rama": 15, "cofre": 3}]]
-const SECRETO := [["s", 2.4, 0.0, 0.9], ["s", 5.4, 2.9, 2.2, {"cae": true}], ["bote", 8.2, 0.2, 2.5], ["s", 9.4, -4.4, 6.2, {"mov": Vector3(0, 0, 1.3), "per": 4.2}], ["m", 6.8, -8.8, 7.2, {"cofre": 2}]]
-const SECRETO_CASTILLO := [["s", -11.0, 6.0, 1.3], ["s", -11.0, 2.4, 2.6], ["s", -10.8, -1.2, 3.9], ["s", -10.4, -4.8, 5.3], ["s", -9.4, -8.2, 6.7], ["s", -6.0, -10.0, 7.9], ["m", -1.6, -12.4, 8.1], ["s", 2.8, -13.6, 8.6, {"mov": Vector3(1.0, 0, 0), "per": 4.2}], ["m", 7.6, -13.8, 8.4, {"cofre": 2}]]
+const RIT := 4.4          # blinking steps: seconds per cycle and share of it they are there
+const HAY := 0.66
+const LLAVE := [
+	[["m", 3.6, 0, 0.5], ["s", 6.3, 14, 1.2], ["s", 6.6, -34, 1.1, {"mov": Vector3(0, 0, 2.2), "per": 4.6}], ["m", 6.6, 20, 0.9, {"cp": 1}], ["s", 6.5, 32, 1.0, {"cae": 1}], ["s", 6.5, -44, 1.0, {"cae": 1}],
+	["viga", 7.4, 14, 0.5, {"trampa": 1}], ["viga", 7.6, 0, 0.5, {"trampa": 1}], ["m", 6.6, 24, 0.6, {"cp": 1}], ["s", 10.6, -18, 0.6, {"orb": [4.2, 3, 9.0]}], ["m", 10.6, 0, 0.8, {"cp": 1}], ["bote", 6.0, -24, 0.2],
+	["l", 6.2, 12, 4.6, {"cp": 1}],
+	["s", 5.5, 0, 1.6, {"hito": ["arbol", -2.75, 8.46, -1.6, 0]}], ["s", 5.5, 36, 1.6, {"cae": 1}], ["s", 5.5, 36, 1.6], ["s", 5.5, 36, 1.6, {"mov": Vector3(0, 0.8, 0), "per": 3.6}], ["m", 5.5, 36, 1.6, {"cp": 1}], ["s", 5.5, 36, 1.6, {"rit": 0.0}], ["s", 5.5, 36, 1.6, {"rit": 0.5}], ["s", 5.5, 36, 1.6, {"rit": 0.0}],
+	["m", 5.5, 36, 1.6, {"cp": 1}], ["s", 5.5, 36, 1.6, {"cae": 1}], ["s", 5.5, 36, 1.6, {"cae": 1}], ["s", 5.5, 36, 1.6, {"cae": 1}], ["l", 5.8, 36, 1.5, {"llave": 1, "cp": 1}],
+	["s", 7.4, -95, 0.8, {"rama": 21}], ["s", 7.6, 20, 0.8, {"mov": Vector3(0, 0, 2.4), "per": 4.2}], ["m", 7.4, -20, 0.6, {"cp": 1, "boton": [1, 8.5]}], ["s", 7.4, 40, 0.9, {"g": 1}], ["s", 7.4, -50, 0.9, {"g": 1}], ["s", 7.4, -40, 0.9, {"g": 1}], ["s", 7.4, 45, 0.9, {"g": 1}], ["s", 7.4, 30, 0.8, {"cae": 1}], ["l", 7.6, 0, 0.6, {"cofre": 1, "cp": 1}]],
+	[["s", -2.2, 2.6, 1.1, {"abs": 1}], ["s", -2.0, 6.2, 2.4, {"abs": 1}], ["m", -2.0, 10.2, 3.7, {"abs": 1, "cp": 1}], ["s", -1.4, 13.6, 5.1, {"abs": 1, "mov": Vector3(0, 0.5, 0), "per": 4.0}], ["m", 1.6, 10.6, 7.1, {"abs": 1, "cp": 1}],
+	["s", 6.5, -20, 0.8, {"cae": 1}], ["viga", 7.4, 10, 0.4, {"trampa": 1}], ["viga", 7.6, 0, 0.4, {"trampa": 1}], ["m", 6.6, 25, 0.5, {"cp": 1}], ["s", 6.5, -45, 1.0, {"rit": 0.0}], ["s", 6.5, 0, 1.0, {"rit": 0.5}], ["s", 6.5, 45, 1.0, {"rit": 0.0}], ["l", 7.0, -20, 0.5, {"cp": 1}],
+	["va", 14.6, 0, 0.5, {"mov": Vector3(8.0, 0, 0), "per": 9.5}], ["xl", 15.8, 0, 0.5, {"barre": 1.35}], ["l", 8.6, 0, 0.4, {"cp": 1}],
+	["s", 5.5, 0, 1.6, {"hito": ["reloj", -2.75, 8.46, -1.6, 0]}], ["s", 5.5, 36, 1.6, {"cae": 1}], ["s", 5.5, 36, 1.6, {"cae": 1}], ["m", 5.5, 36, 1.6, {"cp": 1}], ["s", 5.5, 36, 1.6, {"mov": Vector3(1.0, 0, 0), "per": 3.6}], ["s", 5.5, 36, 1.6, {"rit": 0.0}], ["s", 5.5, 36, 1.6, {"rit": 0.5}], ["m", 5.5, 36, 1.6, {"cp": 1}],
+	["s", 5.5, 36, 1.6, {"cae": 1}], ["s", 5.5, 36, 1.6, {"cae": 1}], ["s", 5.5, 36, 1.6, {"rit": 0.0}], ["s", 5.5, 36, 1.6, {"rit": 0.5}], ["s", 5.5, 36, 1.6, {"rit": 0.0}], ["m", 5.5, 36, 1.6, {"cp": 1}], ["s", 5.5, 36, 1.6, {"cae": 1}], ["l", 5.8, 36, 1.5, {"llave": 1, "cp": 1}],
+	["s", 7.4, -95, 0.8, {"rama": 23}], ["s", 10.8, 10, 0.5, {"orb": [4.4, 2, 7.5]}], ["m", 10.8, -20, 0.8, {"cp": 1, "boton": [1, 8.5]}], ["s", 7.4, -45, 1.0, {"g": 1}], ["s", 7.4, 45, 1.0, {"g": 1}], ["s", 7.4, 45, 1.0, {"g": 1}], ["s", 7.4, -45, 1.0, {"g": 1}], ["viga", 8.0, 0, 0.6, {"trampa": 1}], ["l", 8.4, 0, 0.6, {"cofre": 1, "cp": 1}]],
+	[["m", 3.6, 0, 1.3], ["s", 6.3, 26, 1.0], ["s", 6.6, -44, 1.0, {"cae": 1}], ["bote", 6.2, 0, 0.0], ["m", 6.4, 32, 4.4, {"cp": 1}], ["viga", 7.6, -26, 0.2, {"trampa": 1}], ["viga", 7.6, 0, 0.2, {"trampa": 1}], ["m", 6.8, 22, 0.3, {"cp": 1}],
+	["s", 6.5, -40, 0.3, {"rit": 0.0}], ["s", 6.5, 0, 0.3, {"rit": 0.5}], ["s", 6.5, 40, 0.3, {"rit": 0.0}], ["xl", 8.4, 10, 0.2, {"barre": 1.4}], ["l", 8.6, -10, 0.2, {"cp": 1, "ancla": Vector3(-72.4, 8.4, -13.4)}],
+	["cab", 0, 0, 0, {"cab": 0, "w": Vector3(-78, 8.0, -13.4)}], ["l", 0, 0, 0, {"w": Vector3(-72.0, 31.4, 0.0), "llave": 1, "cp": 1}],
+	["s", 7.4, 0, -1.2, {"rama": 14, "rumbo": 75.0, "mov": Vector3(0, 0, 2.2), "per": 4.0}], ["s", 7.4, -25, -1.0, {"rit": 0.0}], ["s", 7.4, 0, -1.0, {"rit": 0.5}], ["m", 7.4, 40, -1.0, {"cp": 1, "boton": [1, 8.5]}], ["s", 7.4, -45, 0.6, {"g": 1}], ["s", 7.4, 50, 0.6, {"g": 1}], ["s", 7.4, 40, 0.6, {"g": 1}], ["s", 7.4, -40, 0.6, {"g": 1}], ["l", 7.8, 0, 0.5, {"cofre": 1, "cp": 1}]]]
+const PARKOUR := [
+	[["m", 3.6, 0, 0.4], ["s", 6.5, 38, 1.0], ["s", 6.5, -62, 1.0, {"rit": 0.0}], ["s", 6.5, -8, 0.8, {"rit": 0.5}], ["l", 7.0, 58, 0.8, {"cp": 1}], ["viga", 7.8, 14, 0.5, {"trampa": 1}], ["viga", 7.8, 0, 0.5, {"trampa": 1}], ["m", 6.8, -60, 0.8, {"cp": 1}],
+	["va", 15.4, 10, 0.6, {"mov": Vector3(8.5, 0, 0), "per": 9.5}], ["l", 15.4, 0, 1.0, {"cp": 1}], ["s", 7.0, 62, 1.3, {"cae": 1}], ["s", 6.5, -50, 1.3, {"cae": 1}], ["m", 6.8, -50, 1.3, {"cp": 1}], ["xl", 8.6, 50, 0.8, {"barre": 1.4, "hito": ["aro_isla", -3.0, 0, 2.6, 0]}], ["m", 8.0, 20, 0.9, {"cp": 1}],
+	["s", 10.6, -40, 0.6, {"orb": [4.2, 3, 8.0]}], ["m", 10.6, 0, 0.9, {"cp": 1}], ["bote", 6.0, 46, 0.2], ["s", 5.8, -46, 5.0], ["s", 6.6, -46, 1.0, {"mov": Vector3(0, 0, 2.4), "per": 4.2}], ["s", 6.6, 44, 1.0, {"mov": Vector3(0, 0, 2.4), "per": 3.6}], ["viga", 7.4, 0, 0.4, {"trampa": 1}], ["m", 7.0, 0, 0.5, {"cp": 1}],
+	["s", 6.5, 48, 1.0, {"rit": 0.0}], ["s", 6.5, -60, 1.0, {"rit": 0.5}], ["s", 6.5, -30, 1.0, {"rit": 0.0}], ["l", 7.0, 42, 0.5, {"cp": 1, "fin": 1}],
+	["s", 7.4, 85, 0.9, {"rama": 14}], ["s", 7.4, -30, 0.9, {"mov": Vector3(1.6, 0, 0), "per": 3.8}], ["m", 7.4, 0, 0.6, {"cp": 1, "boton": [2, 9.0]}], ["s", 7.4, 50, 1.1, {"g": 2}], ["s", 7.4, -50, 1.1, {"g": 2}], ["s", 7.4, -50, 1.1, {"g": 2}], ["s", 7.4, 50, 1.1, {"g": 2}], ["s", 7.4, 0, 1.0, {"cae": 1}], ["l", 7.8, 0, 0.6, {"cofre": 3, "cp": 1}],
+	["s", 6.4, 165, -3.4, {"rama": 9}], ["m", 6.6, -50, -2.2, {"pato": 1}]],
+	[["m", 3.6, 0, 0.3], ["s", 6.3, 36, 1.2], ["s", 6.5, -68, 1.2, {"rit": 0.0}], ["s", 6.5, 0, 1.2, {"rit": 0.5}], ["l", 7.0, 66, 0.8, {"cp": 1}], ["viga", 7.8, 14, 0.5, {"trampa": 1}], ["viga", 7.8, 0, 0.5, {"trampa": 1}], ["m", 6.8, -96, 0.8, {"cp": 1}],
+	["s", 10.6, 0, 0.8, {"orb": [4.2, 3, 8.0]}], ["m", 10.6, 0, 1.0, {"cp": 1}], ["bote", 6.0, 90, 0.2], ["s", 5.8, 0, 5.0], ["s", 6.5, -30, 1.1, {"cae": 1}], ["m", 6.8, -50, 1.1, {"cp": 1}], ["xl", 8.6, 30, 0.6, {"barre": 1.5, "hito": ["aro_cas", 0, 0, -1.0, 0]}], ["m", 8.0, 0, 0.6, {"cp": 1}],
+	["va", 15.4, 0, 0.8, {"mov": Vector3(8.5, 0, 0), "per": 9.0}], ["m", 14.8, 0, 0.8, {"cp": 1}], ["s", 6.6, 56, 1.2, {"mov": Vector3(0, 0, 2.2), "per": 3.8}], ["s", 6.6, -100, 1.2, {"cae": 1}], ["s", 6.6, 0, 1.2, {"rit": 0.0}], ["s", 6.6, 90, 1.2, {"rit": 0.5}], ["l", 7.0, -46, 0.5, {"cp": 1, "fin": 1}],
+	["s", 7.4, -85, 0.9, {"rama": 9}], ["viga", 8.0, 20, 0.6, {"trampa": 1}], ["m", 8.0, 0, 0.6, {"cp": 1, "boton": [2, 9.0]}], ["s", 7.4, -50, 1.1, {"g": 2}], ["s", 7.4, 50, 1.1, {"g": 2}], ["s", 7.4, 50, 1.1, {"g": 2}], ["s", 7.4, -50, 1.1, {"g": 2}], ["s", 7.4, 0, 0.8, {"mov": Vector3(0, 1.2, 0), "per": 3.4}], ["l", 7.8, 0, 0.6, {"cofre": 3, "cp": 1}],
+	["s", 6.6, 110, -3.2, {"rama": 15}], ["m", 6.6, 20, -2.2, {"pato": 1}]],
+	[["m", 3.6, 0, 1.4], ["s", 6.4, 0, 1.2], ["s", 6.5, -30, 1.2, {"cae": 1}], ["s", 6.5, 34, 1.2, {"cae": 1}], ["l", 7.0, 0, 0.9, {"cp": 1}], ["xl", 9.2, 26, 0.6, {"barre": 1.4}], ["m", 8.2, -20, 0.5, {"cp": 1}], ["viga", 7.4, -40, 0.6, {"trampa": 1}], ["viga", 7.8, 0, 0.6, {"trampa": 1}], ["m", 6.8, 30, 0.5, {"cp": 1}],
+	["bote", 6.2, 40, -0.6], ["bote", 8.4, -40, 1.0], ["l", 6.8, 0, 3.6, {"cp": 1, "hito": ["aro_fer", -3.4, 0, 1.5, 0]}], ["s", 10.8, 0, 0.0, {"orb": [4.4, 3, 7.5]}], ["m", 10.8, 0, -0.4, {"cp": 1}],
+	["s", 6.6, 40, -1.0, {"rit": 0.0}], ["s", 6.6, -70, -1.2, {"rit": 0.5}], ["m", 6.8, 30, -0.6, {"cp": 1}], ["va", 15.4, 10, -1.4, {"mov": Vector3(8.5, 0, 0), "per": 8.5}], ["xl", 16.2, 0, -1.4, {"barre": -1.6}], ["s", 8.0, 30, -1.8, {"cae": 1}], ["s", 6.5, -50, -1.8, {"cae": 1}], ["l", 7.0, 20, -1.6, {"cp": 1, "fin": 1}],
+	["s", 7.4, 85, 0.9, {"rama": 12}], ["s", 7.4, -30, 0.9, {"mov": Vector3(0, 1.4, 0), "per": 3.4}], ["m", 7.4, 0, 0.6, {"cp": 1, "boton": [2, 9.0]}], ["s", 7.4, 50, 1.1, {"g": 2}], ["s", 7.4, -50, 1.1, {"g": 2}], ["s", 7.4, -50, 1.1, {"g": 2}], ["s", 7.4, 50, 1.1, {"g": 2}], ["s", 7.4, 0, 1.0, {"cae": 1}], ["l", 7.8, 0, 0.6, {"cofre": 3, "cp": 1}],
+	["s", 6.4, 165, -3.0, {"rama": 9}], ["m", 6.6, -50, -1.4, {"pato": 1}]]]
+const SECRETO := [
+	[["m", 3.6, 0, 0.8], ["s", 7.0, 24, 1.2], ["s", 7.2, -40, 1.2, {"cae": 1}], ["bote", 6.6, 0, 0.2], ["m", 6.4, 40, 4.8, {"cp": 1}], ["s", 7.2, -50, 1.0, {"mov": Vector3(0, 0, 2.6), "per": 4.0}], ["viga", 8.0, 20, 0.4, {"trampa": 1}], ["m", 7.4, 30, 0.5, {"cp": 1, "boton": [3, 9.0]}], ["s", 7.2, -40, 1.1, {"g": 3}], ["s", 7.2, 40, 1.1, {"g": 3}], ["s", 7.2, 40, 1.1, {"g": 3}], ["s", 7.2, -40, 1.1, {"g": 3}], ["l", 7.6, 0, 0.6, {"cp": 1}],
+	["s", 10.8, -10, 0.8, {"orb": [4.4, 2, 7.0]}], ["xl", 12.4, 0, 0.8, {"barre": 1.7}], ["s", 8.2, 20, 1.0, {"cae": 1}], ["s", 7.2, 40, 1.0, {"cae": 1}], ["l", 7.6, -40, 0.8, {"cofre": 2, "cp": 1}]],
+	[["s", -11.0, 6.0, 1.3, {"abs": 1}], ["s", -11.0, 2.4, 2.6, {"abs": 1}], ["s", -10.8, -1.2, 3.9, {"abs": 1}], ["s", -10.4, -4.8, 5.3, {"abs": 1}], ["s", -9.4, -8.2, 6.7, {"abs": 1}], ["s", -6.0, -10.0, 7.9, {"abs": 1}], ["m", -1.6, -12.4, 8.1, {"abs": 1, "cp": 1}], ["s", 2.8, -13.6, 8.6, {"abs": 1, "mov": Vector3(1.0, 0, 0), "per": 4.2}], ["m", 7.6, -12.0, 9.2, {"abs": 1, "cp": 1}], ["s", 11.4, -7.6, 10.2, {"abs": 1}], ["m", 15.4, -3.6, 11.0, {"abs": 1, "cp": 1}],
+	["s", 7.2, 20, 1.1, {"cae": 1}], ["s", 7.2, -40, 1.1, {"cae": 1}], ["s", 7.2, 10, 1.0, {"mov": Vector3(0, 0, 2.4), "per": 3.8}], ["m", 7.4, 10, 0.6, {"cp": 1, "boton": [3, 9.0]}], ["s", 7.2, 40, 1.1, {"g": 3}], ["s", 7.2, -40, 1.1, {"g": 3}], ["s", 7.2, -40, 1.1, {"g": 3}], ["s", 7.2, 40, 1.1, {"g": 3}], ["l", 7.6, 0, 0.6, {"cp": 1}],
+	["viga", 8.0, 30, 0.4, {"trampa": 1}], ["viga", 7.8, 0, 0.4, {"trampa": 1}], ["s", 10.8, -20, 0.8, {"orb": [4.2, 2, 6.5]}], ["l", 11.4, 0, 1.0, {"cofre": 2, "cp": 1}]],
+	[["m", 3.6, 0, 1.4], ["s", 7.0, -26, 1.2], ["s", 7.2, 44, 1.2, {"rit": 0.0}], ["s", 7.2, 10, 1.0, {"rit": 0.5}], ["m", 7.4, -40, 0.8, {"cp": 1}], ["bote", 6.6, 20, 0.2], ["bote", 8.4, -20, 1.0], ["l", 7.0, 20, 4.4, {"cp": 1, "boton": [3, 9.0]}], ["s", 7.2, 40, 0.8, {"g": 3}], ["s", 7.2, -40, 0.8, {"g": 3}], ["s", 7.2, -40, 0.8, {"g": 3}], ["s", 7.2, 40, 0.8, {"g": 3}], ["m", 7.4, 0, 0.5, {"cp": 1}],
+	["xl", 9.6, 0, 0.4, {"barre": 1.8}], ["s", 11.8, 0, 0.5, {"orb": [4.4, 2, 6.5]}], ["s", 10.8, 20, 0.8, {"mov": Vector3(0, 1.2, 0), "per": 3.2}], ["l", 7.6, 0, 0.8, {"cofre": 2, "cp": 1}]]]
 const RELIQUIAS := {"1_1": "Cloud in a Jar", "1_2": "Star Compass", "1_3": "Sunbeetle", "1_4": "Captain Quack", "2_1": "Dragon Egg", "2_2": "King's Goblet", "2_3": "Grandma's Croquette", "2_4": "Sir Quackalot", "3_1": "Golden Ticket", "3_2": "Haunted Music Box", "3_3": "Admiral Teddy", "3_4": "Party Quack"}
-const PISTAS := {"1": "En una rama del camino a la llave", "2": "Una subida secreta en la segunda zona", "3": "Se ve desde el parkour del jefe", "4": "Escucha: hace cuac"}
+const PISTAS := {"1": "Lejos: una rama arriba del todo, camino de la llave", "2": "Una subida secreta sale de la segunda zona", "3": "Un desvío difícil en el camino del jefe", "4": "Camino del jefe, mira hacia abajo: hace cuac"}
 var juego
 var mapa := 0
 var plats: Array[Dictionary] = []
@@ -28,76 +65,137 @@ var pozo := -999.0
 var t := 0.0
 var fuera := 0.0
 var ruta_bot: Array[int] = []
+var grupos := {}               # timed steps: group -> seconds left
+var bajo := INF                # lowest step near the hero: how deep a fall may go
+var plano := {}                # laid-out routes
+var tic := 0.0
+var cps := 0
 
 func _ready() -> void: mapa = int(Partida.d.mundo)
 
 # --- Building ---------------------------------------------------------------------------------------
-func _marco(o: Vector3, a: Vector3, b: Vector3, q: Array) -> Vector3: return o + a * float(q[1]) + b * float(q[2]) + Vector3(0, q[3], 0)
+const SALE := [{"llave": 160.0, "secreto": 320.0}, {}, {"llave": 180.0, "secreto": 185.0}]     # direction each route leaves its zone
 
-func _holgura(o: Vector3, a: Vector3, b: Vector3, lista: Array, z: int) -> float:
-	## How far a route stays from props, bell, forge and (at the fair) the rides.
-	var isl: Dictionary = juego.mundo.islas[z]; var m := 99.0
-	for q in lista:
-		var p := _marco(o, a, b, q)
-		for c in isl.obst: var d := Vector2(p.x - c.x, p.z - c.z).length() - 2.0; if float(q[3]) < 5.0: m = minf(m, d)
-		if mapa == 0:
-			for v in [Vector2(-44, -14), Vector2(40, -12), Vector2(-38, -62), Vector2(56, -78), Vector2(-50, 28), Vector2(33, 34), Vector2(-46, -120)]: m = minf(m, Vector2(p.x, p.z).distance_to(v) - 10.0)
-		if mapa == 2:
-			for v in juego.mundo.via: if absf(v.y - p.y) < 4.0: m = minf(m, Vector2(p.x - v.x, p.z - v.z).length() - 3.0)
-			m = minf(m, Vector2(p.x - 28.5, p.z - 13.0).length() - 10.0); m = minf(m, Vector2(p.x, p.z - 18.6).length() - 6.5)
-	return m
+func traza(cual: String, z: int) -> Array:
+	## Works out where every step goes. The boss route is stretched to end exactly at the lair.
+	if plano.has(cual): return plano[cual]
+	var c: Vector3 = juego.mundo.islas[z].c; var o: Vector3; var a: Vector3; var lista: Array = {"llave": LLAVE, "parkour": PARKOUR, "secreto": SECRETO}[cual][mapa]; var pu: Dictionary = juego.mundo.puentes[1]
+	if cual == "parkour": o = pu.a; a = pu.d
+	elif mapa == 1: o = c + Vector3(0, 0, 17) if cual == "llave" else c; a = Vector3(0, 0, 1) if cual == "llave" else Vector3(1, 0, 0)
+	else: var g := deg_to_rad(SALE[mapa][cual]); a = Vector3(cos(g), 0, sin(g)); o = c + a * float(juego.mundo.radio(z, a)); o.y = c.y
+	var b := Vector3(-a.z, 0, a.x) if not (mapa == 1 and cual == "llave") else Vector3(1, 0, 0); if mapa == 1 and cual == "secreto": b = Vector3(0, 0, 1)
+	var fin := -1; var meta := Vector3.ZERO
+	for i in lista.size(): var op: Dictionary = lista[i][4] if lista[i].size() > 4 else {}; if op.has("fin"): fin = i; meta = pu.llega
+	for i in lista.size(): var op: Dictionary = lista[i][4] if lista[i].size() > 4 else {}; if op.has("ancla"): fin = i; meta = op.ancla
+	var r := _camina(lista, o, a, b, fin, 0.0, 0.0)
+	if fin >= 0:
+		# Bend the way into a wide arc until it is exactly long enough, then swing it onto the target.
+		var pie: Vector3 = r[1].p; var L := Vector2(meta.x - pie.x, meta.z - pie.z).length(); var lo := 0.0; var hi := 118.0; var s: float = CURVA[mapa][cual]; var de0 := Vector2(r[fin].p.x - pie.x, r[fin].p.z - pie.z).length()
+		for k in 24: var m := (lo + hi) / 2.0; r = _camina(lista, o, a, b, fin, m * s, 0.0); var largo: bool = Vector2(r[fin].p.x - pie.x, r[fin].p.z - pie.z).length() > L; lo = m if largo else lo; hi = hi if largo else m
+		var v: Vector3 = r[fin].p - pie; var w := meta - pie; var g := rad_to_deg(wrapf(atan2(w.dot(b), w.dot(a)) - atan2(v.dot(b), v.dot(a)), -PI, PI)); r = _camina(lista, o, a, b, fin, lo * s, g); var sube: float = (meta.y - r[fin].p.y) / fin
+		for i in r.size():
+			var q: Dictionary = r[i]; if q.op.has("w") or cual == "llave" and i > fin: continue
+			var k := i
+			while r[k].op.has("rama") or k > fin: k = int(r[k].op.rama) if r[k].op.has("rama") else k - 1
+			q.p.y += sube * k
+		if juego.args.has("rutas"): print("[bot] %s: recto %.0f m, hueco %.0f m, curva %.0f, giro %.0f, sube %.2f, error %s" % [cual, de0, L, lo * s, g, sube, r[fin].p - meta])
+	plano[cual] = r; return r
 
-func _mejor_marco(z: int, lista: Array) -> Array:
-	var isl: Dictionary = juego.mundo.islas[z]; var c: Vector3 = isl.c; var mejor: Array = []; var ms := -INF
-	for i in 48:
-		var ang := TAU * i / 48.0; var a := Vector3(cos(ang), 0, sin(ang)); var malo := false
-		for k in 2: var pu: Dictionary = juego.mundo.puentes[k]; var g: Vector3 = (pu.a if k == z else pu.b) - c; g.y = 0; if (k == z or k == z - 1) and a.angle_to(g.normalized()) < 0.6: malo = true
-		if malo: continue
-		var o: Vector3 = c + a * float(juego.mundo.radio(z, a)); o.y = c.y
-		for s in [1.0, -1.0]: var b := Vector3(-a.z, 0, a.x) * s as Vector3; var h := _holgura(o, a, b, lista, z); if h > ms: ms = h; mejor = [o, a, b]
-	return mejor
+const CURVA := [{"parkour": 1.0}, {"parkour": 1.0}, {"parkour": -1.0, "llave": 1.0}]      # side each long way bends to
+
+func _camina(lista: Array, o: Vector3, a: Vector3, b: Vector3, fin: int, arco: float, gira: float) -> Array:
+	var r: Array = []; var cur := o; var h := 0.0
+	for i in lista.size():
+		var q: Array = lista[i]; var op: Dictionary = q[4] if q.size() > 4 else {}; var de := i - 1; var x := 0.0
+		if op.has("rama"): de = int(op.rama); cur = r[de].p; h = r[de].h
+		if op.has("rumbo"): h = float(op.rumbo)
+		if fin >= 0 and i >= 2 and i <= fin: x = arco * (1.0 + 2.0 / (fin - 2)) + gira if i == 2 else -2.0 * arco / (fin - 2)
+		if op.has("abs"): cur = o + a * float(q[1]) + b * float(q[2]) + Vector3(0, q[3], 0); h = 0.0
+		elif op.has("w"): cur = op.w
+		else: h += float(q[2]) + x; cur += (a * cos(deg_to_rad(h)) + b * sin(deg_to_rad(h))) * float(q[1]) + Vector3(0, q[3], 0)
+		var f := a * cos(deg_to_rad(h)) + b * sin(deg_to_rad(h)); r.append({"p": cur, "h": h, "f": f, "l": b * cos(deg_to_rad(h)) - a * sin(deg_to_rad(h)), "tipo": q[0], "op": op, "de": de})
+	return r
+
+func paisaje() -> void:
+	## The far landmarks stand there from the start: something to look at, and to wonder how to reach.
+	for q in [["llave", 0], ["parkour", 1]]:
+		for s in traza(q[0], q[1]):
+			if not s.op.has("hito"): continue
+			var x: Array = s.op.hito; var m := Modelos.pieza(x[0]); add_child(m); m.position = s.p + s.f * float(x[1]) + s.l * float(x[2]) + Vector3(0, x[3], 0); m.rotation.y = atan2(-s.f.z, s.f.x) + (PI / 2 if String(x[0]).begins_with("aro") else 0.0); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if mapa == 2:
+		for x in [["pato_g", Vector3(-50, -0.4, -4), 0.6], ["anillas", Vector3(34, -0.6, -128), 0.0], ["pato_g", Vector3(24, -0.4, -166), 2.6]]: var m := Modelos.pieza(x[0]); add_child(m); m.position = x[1]; m.rotation.y = x[2]; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if juego.args.has("rutas"): _revisa()
+
+func _revisa() -> void:
+	## --rutas: every jump measured, so nothing is impossible or trivial.
+	for x in [["llave", 0], ["parkour", 1], ["secreto", 1]]:
+		var r := traza(x[0], x[1]); var s := ""
+		for i in r.size():
+			var q: Dictionary = r[i]; if q.de < 0 or q.op.has("w"): continue
+			var p: Dictionary = r[q.de]; var v: Vector3 = q.p - p.p; var g := Vector2(v.x, v.z).length() - _borde(q) - _borde(p); s += " %d%s:%.1f/%+.1f%s" % [i, q.tipo, g, v.y, "!!" if g > 6.0 or v.y > 3.4 and p.tipo != "bote" or v.y > 1.9 and g > 5.0 else ""]
+			for k in 3:
+				var z: Dictionary = juego.mundo.islas[k]; var e := Vector2(q.p.x - z.c.x, q.p.z - z.c.z).length() - float(z.R) - 2.0; if e < 5.0 and not q.op.has("fin") and i > 1 and not q.op.has("abs") and absf(q.p.y - z.c.y) < 9.0: s += "(ATAJO zona %d a %.1f)" % [k + 1, e]
+			for k in i: if k != q.de and r[k].p.distance_to(q.p) < 3.6 and not q.op.has("w"): s += "(choca %d)" % k
+		print("[bot] %s %s" % [x[0], s])
+		var xs := ""; for q in r: xs += "%.0f,%.0f,%.0f " % [q.p.x, q.p.y, q.p.z]
+		print("[pos] %s %s" % [x[0], xs])
+
+func _borde(q: Dictionary) -> float:
+	if q.op.has("orb"): return float(q.op.orb[0]) + 1.15
+	return (2.6 if q.tipo == "viga" else float(PIEZA[q.tipo])) + (absf(q.op.mov.x) if q.op.has("mov") else 0.0)
 
 func abrir(cual: String, z: int, ya := false) -> void:
-	var lista: Array; var o: Vector3; var a: Vector3; var b: Vector3; var c: Vector3 = juego.mundo.islas[z].c
-	match cual:
-		"llave":
-			if mapa == 1: lista = LLAVE_CASTILLO; o = c + Vector3(0, 0, 17); a = Vector3(0, 0, 1); b = Vector3(1, 0, 0)
-			else: lista = LLAVE; var m := _mejor_marco(z, lista); o = m[0]; a = m[1]; b = m[2]
-		"secreto":
-			if mapa == 1: lista = SECRETO_CASTILLO; o = c; a = Vector3(1, 0, 0); b = Vector3(0, 0, 1)
-			else: lista = SECRETO; var m := _mejor_marco(z, lista); o = m[0]; a = m[1]; b = m[2]
-		"parkour":
-			lista = PARKOUR.duplicate(true); var pu: Dictionary = juego.mundo.puentes[1]; o = pu.a; a = pu.d; b = Vector3(-a.z, 0, a.x); var L: float = Vector2(pu.b.x - pu.a.x, pu.b.z - pu.a.z).length(); var dy: float = pu.b.y - pu.a.y
-			for q in lista: q[1] = float(q[1]) * (L / 16.4) if float(q[1]) > 9.0 else q[1]
-			# The last three steps come down to the height of the arena.
-			lista[12][3] = maxf(8.2, dy + 4.2); lista[13][3] = maxf(6.0, dy + 2.6); lista[14][3] = dy + 1.6; lista[14][1] = L - 1.6
-	var base := plats.size(); pozo = c.y - ([9.0, 5.3, 0.45][mapa] as float)
-	for i in lista.size():
-		var q: Array = lista[i]; var op: Dictionary = q[4] if q.size() > 4 else {}; var p := _marco(o, a, b, q); var de: int = base + int(op.rama) if op.has("rama") else (plats.size() - 1 if i > 0 else -1); var previo: Vector3 = plats[de].casa if de >= 0 else o; _plataforma(q[0], p, op, a, b, cual, de, i * 0.09 if not ya else -1.0, previo)
-		if not ya:
-			var n := 2 if de >= 0 else 0
-			for k in n: var f := (k + 1.0) / (n + 1.0); _moneda(previo.lerp(p, f) + Vector3(0, 1.4 + sin(f * PI) * 1.3, 0), i * 0.09)
-	if cual == "parkour" and mapa == 2: _bolas(o, a, b)
+	var r := traza(cual, z); var idx: Array[int] = []; pozo = juego.mundo.islas[z].c.y - ([9.0, 5.3, 0.12][mapa] as float); var o: Vector3 = juego.mundo.puentes[1].a if cual == "parkour" else juego.mundo.islas[z].c; var pilas: Array[Vector3] = []; if cual != "secreto": cps = 0
+	for i in r.size():
+		var q: Dictionary = r[i]; var op: Dictionary = q.op; var de: int = idx[q.de] if q.de >= 0 else -1; var previo: Vector3 = plats[de].casa if de >= 0 else o; var esp := minf(i * 0.07, 2.4) if not ya else -1.0; idx.append(plats.size())
+		if op.has("orb"):
+			for k in int(op.orb[1]): _plataforma("s", q.p, op, q, cual, de, esp, previo, k)
+			var e := Modelos.pieza(TEMA[mapa] + "_eje"); add_child(e); e.position = q.p; plats[idx[i]].eje = e
+		elif op.has("cab"):
+			for k in 12: _plataforma("cab", q.p, {"cab": k}, q, cual, de, -1.0, previo)
+		else: _plataforma(q.tipo, q.p, op, q, cual, de, esp, previo)
+		if op.has("cp") and not op.has("rama") and cual != "secreto": cps += 1
+		if mapa > 0 and q.tipo in ["m", "l", "xl"] and not op.has("abs") and not op.has("w") and not op.has("g"): pilas.append(q.p)
+		if not ya and q.de >= 0 and not op.has("pato") and not op.has("w") and i % 2 == 1:
+			for k in 2: var f := (k + 1.0) / 3.0; _moneda(previo.lerp(q.p, f) + Vector3(0, 1.4 + sin(f * PI) * 1.3, 0), maxf(0.0, esp))
+	if not pilas.is_empty(): _pilares(pilas)
+	if cual == "parkour": for x in get_tree().get_nodes_in_group("bolas_"): x.queue_free()
+	if mapa == 2: _bolas(r, o)
 
-func _plataforma(pieza: String, p: Vector3, op: Dictionary, a: Vector3, b: Vector3, cual: String, de: int, espera: float, previo: Vector3) -> void:
-	var n := AnimatableBody3D.new(); n.sync_to_physics = false; n.collision_layer = 1; n.collision_mask = 0; add_child(n); var m := Modelos.pieza(TEMA[mapa] + "_" + pieza); n.add_child(m)
+func _pilares(ps: Array[Vector3]) -> void:
+	## Castle and fair: the solid steps stand on something.
+	var f := [0.0, -7.0, -0.8][mapa] as float; var ts: Array[Transform3D] = []; var cs := [Color("ff5a7a"), Color("ffd23a"), Color("4fb0e0"), Color("7fd08a"), Color("a070e0")]
+	for p in ps:
+		var y := p.y - (0.75 if mapa == 1 else 1.5); var k := 0
+		while y > f: ts.append(Transform3D(Basis(Vector3.UP, (0.25 if mapa == 2 else 0.5) * sin(k * 2.3 + p.x)), Vector3(p.x, y, p.z))); y -= 2.0; k += 1
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = mapa == 2; mm.mesh = Fx.piezas[TEMA[mapa] + "_pila"]; mm.instance_count = ts.size()
+	for i in ts.size(): mm.set_instance_transform(i, ts[i]); if mapa == 2: mm.set_instance_color(i, cs[(i * 3 + int(ts[i].origin.y)) % 5].srgb_to_linear())
+	var x := MultiMeshInstance3D.new(); x.multimesh = mm; x.name = "pilares"; add_child(x); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.position.y = -30.0; create_tween().tween_property(x, "position:y", 0.0, 1.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func _plataforma(pieza: String, p: Vector3, op: Dictionary, q: Dictionary, cual: String, de: int, espera: float, previo: Vector3, orden := 0) -> void:
+	var n := AnimatableBody3D.new(); n.sync_to_physics = false; n.collision_layer = 1; n.collision_mask = 0; add_child(n); var m: MeshInstance3D = Modelos.pieza(TEMA[mapa] + "_" + ("bote" if pieza == "vuelta" else pieza)) if pieza != "cab" else MeshInstance3D.new(); n.add_child(m); if pieza == "vuelta": m.scale = Vector3.ONE * 1.35
 	if mapa == 0 and Partida.tema() > 0: for i in m.mesh.get_surface_count(): var o: Material = m.mesh.surface_get_material(i); if o is StandardMaterial3D and o.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED: var t2: StandardMaterial3D = o.duplicate(); t2.albedo_color = [Color.WHITE, Color(1.15, 1.2, 1.7), Color(1.0, 0.75, 1.5)][Partida.tema()]; m.set_surface_override_material(i, t2)
 	var cs := CollisionShape3D.new(); var r: float = PIEZA[pieza]
 	if pieza == "viga": var bx := BoxShape3D.new(); bx.size = Vector3(5.2, 0.5, 0.95); cs.shape = bx
-	elif mapa == 0 or pieza == "bote" or (mapa == 2 and pieza == "l"): var cy := CylinderShape3D.new(); cy.radius = r + 0.1; cy.height = 0.5; cs.shape = cy
+	elif mapa == 0 or pieza in ["bote", "xl", "cab", "vuelta"] or (mapa == 2 and pieza == "l"): var cy := CylinderShape3D.new(); cy.radius = r + 0.1; cy.height = 0.5; cs.shape = cy
+	elif pieza == "va": var bx := BoxShape3D.new(); bx.size = Vector3(4.6, 0.5, 4.4 if mapa == 1 else 3.6); cs.shape = bx
 	else: var bx := BoxShape3D.new(); bx.size = Vector3(r * 1.95, 0.5, r * 1.9); cs.shape = bx
 	cs.position.y = -0.25; n.add_child(cs); var v := p - previo; v.y = 0
-	n.rotation.y = atan2(-b.z, b.x) + float(op.get("giro", 0.0)) if pieza == "viga" else (atan2(v.x, v.z) if mapa > 0 else p.x)
-	var d := {"n": n, "m": m, "casa": p, "r": r, "op": op, "tipo": pieza, "cual": cual, "de": de, "cs": cs, "fase": plats.size() * 1.3, "cae": -1.0, "mov": Vector3.ZERO, "lista": espera < 0.0, "vigas": Vector3(1, 0, 0).rotated(Vector3.UP, n.rotation.y)}
-	if op.has("mov"): var q: Vector3 = op.mov; d.mov = a * q.x + b * q.z + Vector3(0, q.y, 0)
+	n.rotation.y = atan2(-q.f.z, q.f.x) if pieza in ["viga", "va"] else (atan2(v.x, v.z) if mapa > 0 else p.x)
+	var d := {"n": n, "m": m, "casa": p, "r": r, "op": op, "tipo": pieza, "cual": cual, "de": de, "cs": cs, "fase": plats.size() * 1.3, "cae": -1.0, "mov": Vector3.ZERO, "lista": espera < 0.0, "vigas": q.f, "orden": orden, "hay": true, "tw": null}
+	if op.has("mov"): var x: Vector3 = op.mov; d.mov = q.f * x.x + q.l * x.z + Vector3(0, x.y, 0)
 	plats.append(d); n.position = p
 	if espera >= 0.0:
 		# Rises from below, like the stones of the first bridge.
 		n.position = p - Vector3(0, 22, 0); var tw := create_tween(); tw.tween_interval(espera); tw.tween_property(n, "position", p, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); tw.tween_callback(func(): d.lista = true; Sfx.en("piedra%d" % (plats.size() % 3), p, -2.0, randf_range(0.9, 1.4), 0.0); Fx.particulas("polvo", p))
+	if orden > 0: return
 	if op.has("cp"): _bandera(d)
 	if op.has("trampa"): _trampa(d)
 	if op.has("cofre"): _cofre(d, int(op.cofre))
 	if op.has("llave"): _pon_llave(d)
+	if op.has("barre"): var x := Modelos.pieza(TEMA[mapa] + "_barre"); add_child(x); x.position = p; d.brazo = x
+	if op.has("boton"): d.n.add_child(Modelos.pieza("boton_base")); var x := Modelos.pieza("boton"); d.n.add_child(x); d.boton = x
+	if op.has("pato"): var x := Modelos.pieza("rel_%d_4" % (mapa + 1)); d.n.add_child(x); x.position = Vector3(0, 0.55, 0); botin.append({"q": "pato", "n": x, "id": "%d_4" % (mapa + 1), "t": 3.0})
 
 func _bandera(d: Dictionary) -> void:
 	var g := Node3D.new(); d.n.add_child(g); g.position = Vector3(d.r * 0.65, 0, 0); g.add_child(Modelos.pieza("banderin_palo")); var t2 := Modelos.pieza("banderin"); t2.position = Vector3(0, 2.0, 0); g.add_child(t2); d.tela = t2
@@ -119,16 +217,28 @@ func _haz(col: Color, alto: float, r: float) -> MeshInstance3D:
 func _moneda(p: Vector3, espera: float) -> void:
 	var m := Modelos.pieza("moneda"); m.scale = Vector3.ONE * 0.01; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); m.position = p; botin.append({"q": "moneda", "n": m}); var tw := create_tween(); tw.tween_interval(espera + 0.7); tw.tween_property(m, "scale", Vector3.ONE * 0.9, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-func _bolas(o: Vector3, a: Vector3, b: Vector3) -> void:
-	## Funfear catches you in a ball pit.
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; var s := SphereMesh.new(); s.radius = 0.62; s.height = 1.24; s.radial_segments = 10; s.rings = 5; mm.mesh = s; var ps: Array[Vector3] = []; var r := RandomNumberGenerator.new(); r.seed = 3
-	while ps.size() < 1500:
-		var p := o + a * r.randf_range(-6, 24) + b * r.randf_range(-24, 27); var libre := true
-		for z in [1, 2]: var c: Vector3 = juego.mundo.islas[z].c; if Vector2(p.x - c.x, p.z - c.z).length() < float(juego.mundo.islas[z].R) + (1.6 if z == 1 else 9.0): libre = false
-		if libre: p.y = r.randf_range(-0.75, -0.2); ps.append(p)
-	mm.instance_count = ps.size(); var cs := [Color("ff5a7a"), Color("ffd23a"), Color("5ac8ff"), Color("8aff8a"), Color("c08aff")]
-	for i in ps.size(): mm.set_instance_transform(i, Transform3D(Basis(), ps[i])); mm.set_instance_color(i, cs[i % 5].srgb_to_linear())
-	var x := MultiMeshInstance3D.new(); x.multimesh = mm; var mt := StandardMaterial3D.new(); mt.vertex_color_use_as_albedo = true; mt.roughness = 0.45; x.material_override = mt; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(x)
+func _bolas(r: Array, o: Vector3) -> void:
+	## Funfear catches you in a ball pit, as long as the route above it.
+	var s := SphereMesh.new(); s.radius = 0.64; s.height = 1.28; s.radial_segments = 8; s.rings = 3; var hay := {}; var ps: Array[Vector3] = []; var rd := RandomNumberGenerator.new(); rd.seed = 3; var paso := 1.12
+	for q in r:
+		var a: Vector3 = r[q.de].p if q.de >= 0 else o; var b: Vector3 = q.p; if q.op.has("w"): a = b
+		var an := 5.6 + (2.8 if q.op.has("orb") or q.op.has("w") else 0.0); var n := maxi(1, int(Vector2(b.x - a.x, b.z - a.z).length() / 2.5))
+		for i in n + 1:
+			var c := a.lerp(b, float(i) / n); var k := int(an / paso)
+			for x in range(-k, k + 1):
+				for y in range(-k, k + 1): var cx := int(roundf(c.x / paso)) + x; var cz := int(roundf(c.z / (paso * 0.87))) + y; var w := Vector2((cx + 0.5 * (cz & 1)) * paso, cz * paso * 0.87); if not hay.has(Vector2i(cx, cz)) and w.distance_to(Vector2(c.x, c.z)) < an: hay[Vector2i(cx, cz)] = w
+	for w in hay.values():
+		var libre := true
+		for z in 3: var c: Vector3 = juego.mundo.islas[z].c; if w.distance_to(Vector2(c.x, c.z)) < float(juego.mundo.islas[z].R) + (1.4 if z < 2 else 14.6): libre = false
+		if libre: ps.append(Vector3(w.x, rd.randf_range(-0.35, 0.12), w.y)); if rd.randf() < 0.22: ps.append(Vector3(w.x + 0.5, rd.randf_range(0.5, 0.8), w.y + 0.3))
+	var cs := [Color("ff5a7a"), Color("ffd23a"), Color("5ac8ff"), Color("8aff8a"), Color("c08aff")]; var mt := StandardMaterial3D.new(); mt.vertex_color_use_as_albedo = true; mt.roughness = 0.4; mt.emission_enabled = true; mt.emission = Color(0.05, 0.04, 0.07)
+	# In squares, so what is behind the camera costs nothing.
+	var trozos := {}; for p in ps: var k := Vector2i(int(floorf(p.x / 24.0)), int(floorf(p.z / 24.0))); if not trozos.has(k): trozos[k] = []; 
+	for p in ps: trozos[Vector2i(int(floorf(p.x / 24.0)), int(floorf(p.z / 24.0)))].append(p)
+	for k in trozos:
+		var tr: Array = trozos[k]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = s; mm.instance_count = tr.size(); for i in tr.size(): mm.set_instance_transform(i, Transform3D(Basis(), tr[i])); mm.set_instance_color(i, cs[rd.randi() % 5].srgb_to_linear())
+		var x := MultiMeshInstance3D.new(); x.multimesh = mm; x.material_override = mt; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.add_to_group("bolas_" + String(r[0].get("cual", ""))); add_child(x)
+	if juego.bot: print("[bot] piscina: %d bolas" % ps.size())
 
 func cerrojo(si: bool) -> void:
 	## Padlock floating at the first gate until the key turns up.
@@ -136,8 +246,8 @@ func cerrojo(si: bool) -> void:
 	elif not si and candado: candado.queue_free(); candado = null
 
 func adornar(z: int) -> void:
-	## Jars to smash round the edge, and the duck in the second zone.
-	for q in botin.duplicate(): if q.q in ["jarra", "pato"]: botin.erase(q); q.n.queue_free()
+	## Jars to smash round the edge.
+	for q in botin.duplicate(): if q.q == "jarra": botin.erase(q); q.n.queue_free()
 	var isl: Dictionary = juego.mundo.islas[z]; var c: Vector3 = isl.c; var r := RandomNumberGenerator.new(); r.randomize(); var pr: Array = []
 	for i in 240:
 		if pr.size() >= 10: break
@@ -148,49 +258,99 @@ func adornar(z: int) -> void:
 		if p.distance_to(isl.forja) < 4.2 or p.distance_to(isl.campana) < 3.0: ok = false
 		if ok: p.y = juego.mundo.suelo(p); pr.append(p)
 	for p in pr: var m := Modelos.pieza("rompe%d" % (mapa + 1)); add_child(m); m.position = p; m.rotation.y = r.randf() * TAU; m.scale = Vector3.ONE * r.randf_range(0.95, 1.2); botin.append({"q": "jarra", "n": m})
-	if z == 1:
-		# Behind the prop farthest from the centre of attention: you hear it before you see it.
-		var mejor := Vector3.ZERO; var md := -1.0
-		for o in isl.obst: var q := Vector3(o.x, 0, o.z); var d: float = q.distance_to(Vector3(isl.campana.x, 0, isl.campana.z)) + q.distance_to(Vector3(isl.forja.x, 0, isl.forja.z)); if o.r < 1.2 and d > md and Vector2(o.x - c.x, o.z - c.z).length() < float(juego.mundo.radio(z, q - Vector3(c.x, 0, c.z))) - 2.2: md = d; mejor = q + (q - Vector3(c.x, 0, c.z)).normalized() * (float(o.r) + 0.75)
-		if md > 0.0:
-			var m := Modelos.pieza("rel_%d_4" % (mapa + 1)); add_child(m); mejor.y = c.y; var ys: float = juego.mundo.suelo(mejor); mejor.y = (ys if absf(ys - c.y) < 0.9 else c.y) + 0.55; m.position = mejor; botin.append({"q": "pato", "n": m, "id": "%d_4" % (mapa + 1), "t": 3.0})
-			if juego.bot: print("[bot] pato %d en %s, a %.1f del borde" % [mapa + 1, (mejor - c).snapped(Vector3.ONE * 0.1), float(juego.mundo.radio(z, mejor - c)) * 0.975 - 0.7 - Vector2(mejor.x - c.x, mejor.z - c.z).length()])
 
 func hundir() -> void:
 	## The way back falls apart.
 	for i in plats.size():
-		var d := plats[i]; d.lista = false; d.cs.disabled = true; var tw := create_tween(); tw.tween_interval(0.06 * i); tw.tween_callback(func(): Sfx.en("piedra%d" % (i % 3), d.n.global_position, 0.0, 0.7, 0.1); Fx.particulas("polvo", d.n.global_position)); tw.tween_property(d.n, "position:y", d.n.position.y - 45.0, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN); tw.tween_callback(d.n.hide)
-		if d.has("trampa"): d.trampa.hide()
+		var d := plats[i]; d.lista = false; d.cs.disabled = true; var tw := create_tween(); tw.tween_interval(0.025 * (plats.size() - i)); tw.tween_callback(func(): if i % 4 == 0: Sfx.en("piedra%d" % (i % 3), d.n.global_position, 0.0, 0.7, 0.1)); tw.tween_callback(func(): Fx.particulas("polvo", d.n.global_position)); tw.tween_property(d.n, "position:y", d.n.position.y - 45.0, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN); tw.tween_callback(d.n.hide)
+		for k in ["trampa", "brazo", "eje"]: if d.has(k): d[k].hide()
+	for x in get_children(): if String(x.name).begins_with("pilares"): x.hide()
 
 # --- Every frame -------------------------------------------------------------------------------------
+func _pos(d: Dictionary) -> Vector3:
+	var op: Dictionary = d.op
+	if op.has("cab"): return juego.mundo.cabina(int(op.cab)) + Vector3(0, 0.5, 0)
+	if op.has("orb"): var w := t * TAU / float(op.orb[2]) + TAU * int(d.orden) / int(op.orb[1]); return d.casa + Vector3(cos(w), 0, sin(w)) * float(op.orb[0])
+	return d.casa + d.mov * sin(t * TAU / float(op.get("per", 4.0)) + d.fase)
+
+func resta(d: Dictionary) -> float:
+	## Seconds a step will still be there. 0 = not there now.
+	if d.op.has("rit"): var x := fposmod(t / RIT + float(d.op.rit), 1.0); return (HAY - x) * RIT if x < HAY else 0.0
+	if d.op.has("g"): return float(grupos.get(int(d.op.g), 0.0))
+	return 99.0
+
+func _aparece(d: Dictionary, queda: float) -> void:
+	var si := queda > 0.0
+	if si != d.hay:
+		d.hay = si; if d.tw: d.tw.kill()
+		d.tw = create_tween(); d.tw.tween_property(d.m, "scale", Vector3.ONE if si else Vector3(0.55, 0.3, 0.55), 0.16).set_trans(Tween.TRANS_BACK if si else Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		if d.n.position.distance_to(juego.jugador.global_position) < 20.0: Sfx.en("piedra%d" % (int(d.casa.x) & 1), d.n.position, -5.0, 1.7 if si else 1.0)
+	d.m.transparency = 0.0 if si and (queda > 0.7 or fmod(queda, 0.2) > 0.1) else (0.35 if si else 0.86)
+
 func _physics_process(dt: float) -> void:
-	t += dt; var j: Jugador = juego.jugador; var h := j.global_position; var sobre := -1
+	t += dt; var j: Jugador = juego.jugador; var h := j.global_position; var sobre := -1; bajo = INF
+	for g in grupos.keys():
+		var antes: float = grupos[g]; grupos[g] = maxf(0.0, antes - dt)
+		if antes > 0.0 and int(antes * (4.0 if antes < 2.5 else 2.0)) != int(grupos[g] * (4.0 if antes < 2.5 else 2.0)): Sfx.ui("ui_no", -14.0, 2.2 if antes > 2.5 else 2.8)
 	for i in plats.size():
 		var d := plats[i]; if not d.lista: continue
-		var n: AnimatableBody3D = d.n; var pos: Vector3 = d.casa + d.mov * sin(t * TAU / float(d.op.get("per", 4.0)) + d.fase)
+		var n: AnimatableBody3D = d.n; var pos := _pos(d); var queda := resta(d)
 		if d.cae >= 0.0:
 			d.cae += dt
 			if d.cae < 0.65: pos += Vector3(sin(t * 60.0), 0, cos(t * 53.0)) * 0.05
 			elif d.cae < 3.2: pos.y -= pow(d.cae - 0.65, 2.0) * 14.0
 			else: d.cae = -1.0; d.m.scale = Vector3.ONE * 0.05; create_tween().tween_property(d.m, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if d.op.has("rit") or d.op.has("g"): _aparece(d, queda)
 		# One way: solid only from above, so nobody bumps their head.
-		d.cs.disabled = h.y < pos.y - 0.4 or d.cae > 1.0
-		n.position = pos; d.m.scale.y = lerpf(d.m.scale.y, 1.0, 1.0 - exp(-10.0 * dt)); var v := h - pos
-		if absf(v.y) < 0.35 and Vector2(v.x, v.z).length() < (float(d.r) + 0.45 if d.tipo != "viga" else 2.9) and j.is_on_floor(): sobre = i
+		d.cs.disabled = h.y < pos.y - 0.4 or d.cae > 1.0 or queda <= 0.0
+		n.position = pos; if d.tipo == "bote" or d.tipo == "vuelta": d.m.scale.y = lerpf(d.m.scale.y, 1.0 if d.tipo == "bote" else 1.35, 1.0 - exp(-10.0 * dt))
+		var v := h - pos; var ll := Vector2(v.x, v.z).length(); if ll < 13.0: bajo = minf(bajo, d.casa.y if not d.op.has("cab") else pos.y)
+		if ll > 24.0: continue
+		if absf(v.y) < 0.35 and ll < (float(d.r) + 0.45 if d.tipo != "viga" else 2.9) and j.is_on_floor(): sobre = i
 		if d.has("trampa"): _golpea_trampa(d, j)
 		if d.has("tela"): d.tela.rotation.y = 0.35 * sin(t * 3.0 + d.fase)
+		if d.has("brazo"): _barre(d, j, dt)
 	if sobre >= 0: _pisa(sobre, j)
 	_mira_botin(dt, j)
 	if con_llave: var q := h + Vector3(0, 2.6, 0) - j.mira * 1.1 + Vector3(0, 0.15 * sin(t * 3.0), 0); con_llave.global_position = con_llave.global_position.lerp(q, 1.0 - exp(-7.0 * dt)); con_llave.rotation.y += dt * 2.0
 	if candado: candado.position.y += sin(t * 2.0) * 0.002
-	if en_ruta and h.y < pozo: caer()
+	if en_ruta and juego.modo == "libre" and h.y < maxf(pozo, bajo - 10.0 if bajo < INF else -INF): caer()
+
+func giro_brazo(d: Dictionary) -> float: return t * float(d.op.barre)
+
+func _barre(d: Dictionary, j: Jugador, _dt: float) -> void:
+	## Sweeping arm: jump over it or it takes you off the edge.
+	var a := giro_brazo(d); d.brazo.rotation.y = a; var v: Vector3 = j.global_position - d.casa; if v.y > 0.85 or v.y < -0.6 or j.invul > 0.0: return
+	var eje := Vector3(cos(a), 0, -sin(a)); var l := v.dot(eje); v.y = 0; var lado := v - eje * l
+	if absf(l) < 3.5 and lado.length() < 0.42: var w := signf(float(d.op.barre)); var dir := Vector3(-sin(a), 0, -cos(a)) * w * signf(l); j.empellon((dir + eje * signf(l) * 0.6).normalized() * 14.0, Partida.vida_max() * 0.06)
 
 func _pisa(i: int, j: Jugador) -> void:
 	var d := plats[i]
+	if d.tipo == "vuelta" and juego.modo == "libre": d.m.scale.y = 0.4; Sfx.en("trampolin", d.n.global_position, 6.0, 0.7); juego.volar(vuelve_a()); return
+	if d.has("boton") and Vector2(j.global_position.x - d.casa.x, j.global_position.z - d.casa.z).length() < 1.25:
+		var g := int(d.op.boton[0]); if float(grupos.get(g, 0.0)) <= 0.0: Sfx.en("control", d.casa, 4.0, 1.5); Fx.anillo(d.casa, 5.0, Color("ff7a5a"), 0.5); Fx.texto(d.casa + Vector3(0, 3.0, 0), "¡Corre!", 40, Color("ffb09a"), 1.0)
+		grupos[g] = float(d.op.boton[1]); d.boton.position.y = -0.14; create_tween().tween_property(d.boton, "position:y", 0.0, 0.5).set_delay(0.6)
 	if d.tipo == "bote" and j.velocity.y <= 0.5: j.rebotar(17.2); d.m.scale.y = 0.45; Sfx.en("trampolin", d.n.global_position, 3.0); Fx.anillo(d.n.global_position, 2.2, Color.WHITE, 0.35); Fx.particulas("confeti" if mapa == 2 else "polvo", d.n.global_position); return
 	if d.op.has("cae") and d.cae < 0.0: d.cae = 0.0; Sfx.en("piedra1", d.n.global_position, -2.0, 1.5)
 	if d.op.has("cp") and cp_i != i:
-		cp_i = i; cp = d.casa + Vector3(0, 0.3, 0); d.tela.material_override = Fx._solido(Color("ffd23a"), 1.0); Sfx.en("control", d.casa, 2.0, 1.0, 0.0); Fx.anillo(d.casa, 3.4, Color("ffd23a"), 0.6); Fx.texto(d.casa + Vector3(0, 3.0, 0), "Punto de control", 34, Color("ffe08a"), 1.1)
+		cp_i = i; cp = d.casa + Vector3(0, 0.3, 0); d.tela.material_override = Fx._solido(Color("ffd23a"), 1.0); Sfx.en("control", d.casa, 2.0, 1.0, 0.0); Fx.anillo(d.casa, 3.4, Color("ffd23a"), 0.6); Fx.texto(d.casa + Vector3(0, 3.0, 0), _nombre_cp(i), 34, Color("ffe08a"), 1.1)
+
+func _nombre_cp(i: int) -> String:
+	## Checkpoints on the main way are counted; the detours are not.
+	var k := 0
+	for x in plats.size():
+		if plats[x].op.has("rama"): break
+		if plats[x].cual == plats[i].cual and plats[x].op.has("cp"): k += 1
+		if x == i: return "Punto de control %d de %d" % [k, cps]
+	return "Punto de control"
+
+func vuelve_a() -> Vector3: var pu: Dictionary = juego.mundo.puentes[0]; var p: Vector3 = pu.a - pu.d * 6.0; p.y = juego.mundo.suelo(p) + 0.05; return p
+
+func abre_vuelta() -> void:
+	## Key in hand: a big spring next to it flies you home.
+	for d in plats:
+		if not d.op.has("llave"): continue
+		var v: Vector3 = vuelve_a() - d.casa; v.y = 0; v = v.normalized(); _plataforma("vuelta", d.casa + v * 4.4, {}, {"f": v, "l": Vector3(-v.z, 0, v.x)}, "llave", plats.find(d), 0.3, d.casa); return
 
 func _golpea_trampa(d: Dictionary, j: Jugador) -> void:
 	# Swings across the beam; a clear gap opens twice per cycle.
@@ -244,7 +404,7 @@ func libre(p: Vector3, en_suelo: bool) -> bool:
 			if en_suelo and p.y < c.y + 1.0: en_ruta = false
 			return en_ruta or mapa == 1 and p.y > c.y + 1.0
 	if en_ruta: return true
-	for d in plats: if d.lista and Vector2(p.x - d.casa.x, p.z - d.casa.z).length() < 4.0: en_ruta = true; return true
+	for d in plats: if d.lista and Vector2(p.x - d.n.position.x, p.z - d.n.position.z).length() < 5.8: en_ruta = true; return true
 	return false
 
 func pasillo(p: Vector3) -> Vector3:

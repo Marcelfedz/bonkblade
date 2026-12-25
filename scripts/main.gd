@@ -92,6 +92,7 @@ func _estados_iniciales() -> void:
 	if args.has("portal"): mundo.abrir_portal(isla)
 	if args.has("forja"): get_tree().create_timer(1.0).timeout.connect(func(): abrir_forja(); if args.forja != "1": _demo_forja(args.forja))
 	if args.has("puente"): get_tree().create_timer(1.0).timeout.connect(_puente)
+	if args.has("abre"): rutas.abrir("llave", 0, true); rutas.abrir("parkour", 1, true); rutas.abrir("secreto", 1, true)
 	if args.has("shots"): _capturas()
 
 func _teclas() -> void:
@@ -121,6 +122,7 @@ func _demo_forja(k: String) -> void: await get_tree().create_timer(2.0).timeout;
 
 func colocar() -> void:
 	## Puts everything where the save says.
+	rutas.paisaje()
 	isla = clampi(int(Partida.d.isla), 0, 2) if not Partida.repaso else 0; ronda = int(Partida.d.ronda) if not Partida.repaso else 0
 	if isla > 0: mundo.construir(0, true)
 	else: rutas.cerrojo(true)
@@ -204,15 +206,22 @@ func _interludio() -> void:
 	br.clear(); br_k = 0; caidas = 0; interludio = "llave" if isla == 0 else "parkour"; modo = "cine"; jugador.estado = "cine"; hud.bandas(true); saltar = false; await _espera(0.9); var pu: Dictionary = mundo.puentes[isla]; var l := Vector3(-pu.d.z, 0, pu.d.x)
 	if interludio == "llave":
 		mundo.barrera(true, 0); Sfx.en("cadenas", pu.a, 2.0); plano(pu.a - pu.d * 9.0 + l * 2.5 + Vector3(0, 3.4, 0), pu.a + Vector3(0, 2.0, 0), pu.a - pu.d * 7.4 + Vector3(0, 2.9, 0), pu.a + Vector3(0, 2.6, 0), 1.9, 58, 52); hud.rotulo("Puerta cerrada", "Hay una llave escondida cerca", 1.7); await _espera(2.1)
-		rutas.abrir("llave", 0); var k: Vector3 = _plataforma_de("llave").casa; var c: Vector3 = mundo.islas[0].c; var h := (c - k); h.y = 0; h = h.normalized(); var lk := Vector3(-h.z, 0, h.x)
-		Sfx.en("temblor", k, 0.0); plano(k + h * 17.0 + lk * 6.0 + Vector3(0, 1.5, 0), k + Vector3(0, -3.0, 0), k + h * 11.0 + lk * 2.0 + Vector3(0, 3.0, 0), k + Vector3(0, 1.0, 0), 3.0, 60, 48); await _espera(3.2); hud.pista("Sube a por la llave"); var v: Vector3 = rutas.plats[0].casa - jugador.global_position; yaw = atan2(-v.x, -v.z)
+		rutas.abrir("llave", 0); var c: Vector3 = mundo.islas[0].c
+		# Fly over the whole way: the length of the trip is the message.
+		Sfx.en("temblor", c, 0.0); sobrevuela("llave", 6.0); hud.rotulo("La llave está lejos", ["En la copa del árbol gigante", "En lo alto de la torre del reloj", "Arriba del todo de la noria"][mundo.mapa], 3.0, 1.6); await _espera(6.2); hud.pista("Sigue las plataformas hasta la llave"); var v: Vector3 = rutas.plats[0].casa - jugador.global_position; yaw = atan2(-v.x, -v.z)
 	else:
 		rutas.abrir("parkour", 1); rutas.abrir("secreto", 1); if mundo.mapa > 0: mundo._abre(1, true)
-		Sfx.en("temblor", pu.a, 2.0); var fin: Vector3 = mundo.islas[2].c; var alto := Vector3(0, 13.0, 0); plano(pu.b + pu.d * 3.0 + l * 9.0 + alto, pu.b - pu.d * 8.0 + l * 6.0 + Vector3(0, 6, 0), pu.a - pu.d * 1.0 - l * 7.0 + alto, pu.a + pu.d * 9.0 + l * 2.0 + Vector3(0, 6, 0), 4.2, 66, 62); hud.rotulo("Salta hasta la guarida", String(Partida.jefe()) + " te espera al otro lado", 2.2); await _espera(4.4); hud.pista("Llega al otro lado · quizá haya algo escondido"); yaw = atan2(-pu.d.x, -pu.d.z); fin = fin
+		Sfx.en("temblor", pu.a, 2.0); sobrevuela("parkour", 7.0); hud.rotulo("Un largo camino", String(Partida.jefe()) + " te espera al otro lado", 2.6); await _espera(7.2); hud.pista("Llega a la guarida · los desvíos esconden tesoros"); yaw = atan2(-pu.d.x, -pu.d.z)
 	cine = {}; hud.bandas(false); jugador.estado = "mover"; modo = "libre"; saltar = false; pitch = -0.32; hud.estado_ronda()
 
 func coge_llave() -> void:
-	Sfx.ui("llave", 0.0); Fx.anillo(jugador.global_position, 6.0, Color("ffd25a"), 0.7); Fx.particulas("magia", jugador.global_position + Vector3(0, 1.4, 0), Vector3.UP, Color("ffd25a"), 2.0); hud.rotulo("¡Tienes la llave!", "Llévala a la puerta", 1.6); hud.pista("Vuelve a la puerta con la llave")
+	Sfx.ui("llave", 0.0); Fx.anillo(jugador.global_position, 6.0, Color("ffd25a"), 0.7); Fx.particulas("magia", jugador.global_position + Vector3(0, 1.4, 0), Vector3.UP, Color("ffd25a"), 2.0); hud.rotulo("¡Tienes la llave!", "Llévala a la puerta", 1.6); hud.pista("El trampolín grande te lleva de vuelta a la puerta"); rutas.abre_vuelta()
+
+func volar(a: Vector3) -> void:
+	## Ballistic trip home, with the whole map below.
+	modo = "cine"; var de := jugador.global_position; var alto := maxf(9.0, de.distance_to(a) * 0.16); var dura := 2.2 + de.distance_to(a) / 70.0; jugador.set_physics_process(false); jugador.velocity = Vector3.ZERO; jugador.girar_a(a - de); jugador.modelo.rotation.y = atan2(jugador.mira.x, jugador.mira.z); jugador.anim("Jump_Idle", 0.1); yaw = atan2(-(a - de).x, -(a - de).z); pitch = -0.5; Fx.fov_extra = 26.0; Fx.particulas("confeti", de, Vector3.UP, Color.WHITE, 2.0); Sfx.ui("supernova", -8.0, 1.4)
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS); t.tween_method(func(k: float): var p := de.lerp(a, k); p.y = lerpf(de.y, a.y, k) + 4.0 * alto * k * (1.0 - k); jugador.global_position = p; jugador.modelo.rotation.x = lerpf(-0.5, 0.7, k); Fx.fov_extra = maxf(Fx.fov_extra, 10.0); if randf() < 0.3: Fx.particulas("magia", p, Vector3.UP, Color("ffe08a"), 0.7), 0.0, 1.0, dura); await t.finished
+	jugador.modelo.rotation.x = 0.0; jugador.set_physics_process(true); jugador.aire = true; jugador.velocity = Vector3(0, -3, 0); rutas.en_ruta = false; rutas.cp_i = -1; modo = "libre"; pitch = -0.32; Fx.sacudir(0.5); Fx.anillo(a, 5.0, Color("ffe08a"), 0.5); Fx.particulas("polvo", a, Vector3.UP, Color.WHITE, 1.6); Sfx.en("golpe_pesado", a, 0.0, 0.9)
 
 func _abre_cerrojo() -> void:
 	modo = "cine"; jugador.estado = "cine"; var k := rutas.con_llave; rutas.con_llave = null; var c := rutas.candado; var p := c.global_position; var d: Vector3 = mundo.puentes[0].d; hud.bandas(true); plano(cam.global_position, p, p - d * 4.2 + Vector3(0, 0.7, 0) + Vector3(-d.z, 0, d.x) * 1.4, p, 0.8, cam.fov, 44)
@@ -237,6 +246,19 @@ func gana_monedas(n: int) -> void: Partida.d.monedas = int(Partida.d.monedas) + 
 func plano(p0: Vector3, m0: Vector3, p1: Vector3, m1: Vector3, s: float, fov0 := 55.0, fov1 := 55.0) -> void:
 	cine = {"p0": p0, "m0": m0, "p1": p1, "m1": m1, "s": s, "t": 0.0, "f0": fov0, "f1": fov1}
 
+func sobrevuela(cual: String, s: float) -> void:
+	## Camera follows the main steps of a route from above and behind.
+	var v: Array[Vector3] = []; var r := rutas.traza(cual, isla)
+	for q in r:
+		if q.op.has("rama") or q.op.has("hito") and cual == "llave" or q.op.has("cab"): break
+		v.append(q.p)
+	# Smooth the zigzag out.
+	for k in 3: var w: Array[Vector3] = v.duplicate(); for i in range(1, v.size() - 1): v[i] = (w[i - 1] + w[i] * 2.0 + w[i + 1]) / 4.0
+	cine = {"via": v, "s": s, "t": 0.0, "f0": 66.0, "f1": 58.0}; if cual == "llave": cine.fin = _plataforma_de("llave").casa
+
+func _en_via(v: Array, x: float) -> Vector3:
+	var f := clampf(x, 0.0, 1.0) * (v.size() - 1); var i := mini(int(f), v.size() - 2); return v[i].lerp(v[i + 1], smoothstep(0.0, 1.0, f - i) * 0.5 + (f - i) * 0.5)
+
 func orbita(c: Vector3, r0: float, r1: float, a0: float, a1: float, y0: float, y1: float, ym: float, s: float, f0: float, f1: float) -> void:
 	cine = {"orb": true, "c": c, "r0": r0, "r1": r1, "a0": a0, "a1": a1, "y0": y0, "y1": y1, "ym": ym, "s": s, "t": 0.0, "f0": f0, "f1": f1}
 
@@ -252,6 +274,7 @@ func _puente() -> void:
 	hud.rotulo(Partida.islas()[isla + 1].nombre, "Zona desbloqueada", 2.2); await _espera(1.5); cine = {}; hud.bandas(false); jugador.estado = "mover"; modo = "libre"; var d: Vector3 = pu.d; yaw = atan2(-d.x, -d.z); hud.pista("Cruza el puente" if int(Partida.d.mundo) == 0 else "Sigue adelante"); saltar = false; hud.estado_ronda()
 
 func _llegada(k: int) -> void:
+	if args.get("meta", "") in ["llave", "fin"]: print("[bot] BIEN llega a la zona %d en %.0f s con %d caidas" % [k + 1, t_total, caidas]); get_tree().quit()
 	isla = k; ronda = int(Partida.d.ronda); mundo.tono_meta = k; _herrero(); jugador.curar(Partida.vida_max()); hud.rotulo(Partida.islas()[k].nombre, "Zona %d de 3" % (k + 1)); hud.pista("Golpea la campana para empezar la ronda"); hud.estado_ronda(); Sfx.ui("ronda", -6.0); rutas.adornar(k); rutas.en_ruta = false; rutas.cp_i = -1
 
 func _entrada_jefe() -> void:
@@ -504,15 +527,21 @@ func _process(dt: float) -> void:
 		# Hero in the foreground on the right, the way ahead behind.
 		var h := jugador.global_position; var fr := Vector3(sin(yaw), 0, cos(yaw)); var la := Vector3(fr.z, 0, -fr.x); zoom_menu = lerpf(zoom_menu, 1.0 if hud.menu.pagina == "personaje" else 0.0, 1.0 - exp(-6.0 * real)); var d := lerpf(6.4, 4.7, zoom_menu); var vaiven := sin(Time.get_ticks_msec() * 0.0004) * 0.35
 		p = h + fr * d + la * vaiven + Vector3(0, lerpf(1.5, 1.7, zoom_menu), 0); m = h + la * lerpf(-1.75, -1.15, zoom_menu) + Vector3(0, lerpf(1.95, 1.35, zoom_menu), 0); f = 48.0; jugador.girar_a(fr.rotated(Vector3.UP, giro_menu)); cam_pos = Vector3.ZERO
+	elif args.has("planta"):
+		# Whole map from above, or from a corner with --planta=x,y,z,mx,my,mz
+		var q := String(args.planta).split_floats(","); hud.visible = false; p = Vector3(-30, 190, -80) if q.size() < 6 else Vector3(q[0], q[1], q[2]); m = Vector3(-30, 0, -81) if q.size() < 6 else Vector3(q[3], q[4], q[5]); f = 75.0; mundo.env.fog_enabled = q.size() >= 6
 	elif args.has("postal"): var c: Vector3 = mundo.islas[isla].c; hud.visible = false; var po: Array = [[Vector3(17, 9, 27), Vector3(-3, 1.5, -6)], [Vector3(34, 24, 52), Vector3(-4, 2, -34)], [Vector3(20, 11, 30), Vector3(-10, 3, -24)]][mundo.mapa]; p = c + po[0]; m = c + po[1]; f = 50.0
 	elif not cine.is_empty():
 		cine.t += real; var k := smoothstep(0.0, 1.0, clampf(cine.t / cine.s, 0, 1)); 
 		if cine.has("orb"): var an := lerpf(cine.a0, cine.a1, k); var rr := lerpf(cine.r0, cine.r1, k); p = cine.c + Vector3(sin(an) * rr, lerpf(cine.y0, cine.y1, k), cos(an) * rr); m = cine.c + Vector3(0, cine.ym, 0)
+		elif cine.has("via"):
+			var q := _en_via(cine.via, k * 0.94 - 0.0); var sig := _en_via(cine.via, k * 0.94 + 0.16); var at := q - sig; at.y = 0; at = at.normalized() if at.length() > 0.5 else Vector3(0, 0, 1); p = q + at * 11.0 + Vector3(0, 9.0, 0); m = sig + Vector3(0, 1.0, 0); if cine.has("fin"): m = m.lerp(cine.fin, smoothstep(0.35, 0.95, k)); p.y = minf(p.y, sig.y + 9.0)
+			p = cam_pos.lerp(p, 1.0 - exp(-4.0 * real)) if cine.t > real * 1.5 else p; m = cam_mira.lerp(m, 1.0 - exp(-4.0 * real)) if cine.t > real * 1.5 else m
 		else: p = cine.p0.lerp(cine.p1, k); m = cine.m0.lerp(cine.m1, k)
 		f = lerpf(cine.f0, cine.f1, k); cam_pos = p; cam_mira = m
 	else:
 		var h := jugador.get_global_transform_interpolated().origin + Vector3(0, 1.75, 0); var d := Vector3(0, 0, 1).rotated(Vector3.RIGHT, pitch).rotated(Vector3.UP, yaw); var L := 8.2 if golem == null or not is_instance_valid(golem) else float([11.5, 13.0, 14.0][mundo.mapa]); if L > 12.0: h.y += 1.3
-		if rutas.en_ruta: L = 10.0
+		if rutas.en_ruta: L = 10.5
 		abierto = lerpf(abierto, 2.6 if rutas.en_ruta else 1.0, 1.0 - exp(-4.0 * real)); RenderingServer.global_shader_parameter_set("agujero", abierto)
 		if cam_pos == Vector3.ZERO: cam_mira = h
 		cam_mira = cam_mira.lerp(h, 1.0 - exp(-14.0 * real)); var lado := Vector3(1, 0, 0).rotated(Vector3.UP, yaw) * 0.55; p = cam_mira + lado + d * L; var suelo := mundo.islas[isla].c.y + 0.5 as float; if p.y < suelo and mundo.isla_en(p) >= 0 and not rutas.en_ruta: p.y = suelo
@@ -520,7 +549,7 @@ func _process(dt: float) -> void:
 			# Indoors: come closer instead of going through a wall.
 			var q := L; while q > 2.6 and not mundo.dentro(cam_mira + lado + d * q): q -= 0.3
 			cam_L = minf(q, lerpf(cam_L, q, 1.0 - exp(-5.0 * real))); p = cam_mira + lado * clampf(cam_L / 6.0, 0.2, 1.0) + d * cam_L + Vector3(0, clampf((6.0 - cam_L) * 0.28, 0.0, 1.2), 0); if p.y < cam_mira.y - 1.3: p.y = cam_mira.y - 1.3
-		cam_pos = p; m = cam_mira + lado
+		p.y = minf(p.y, mundo.techo(p)); cam_pos = p; m = cam_mira + lado
 	f += Fx.fov_extra; var s := Fx.golpe_cam * Fx.golpe_cam; var n := func(o: float) -> float: return sin(ruido_t * 1.1 + o * 7.1) * 0.6 + sin(ruido_t * 2.3 + o * 3.7) * 0.4
 	cam.global_position = p + Fx.empuje_cam; if p.distance_to(m) > 0.01: cam.look_at(m)
 	cam.rotate_object_local(Vector3.RIGHT, n.call(1.0) * s * 0.035); cam.rotate_object_local(Vector3.UP, n.call(2.0) * s * 0.035); cam.rotate_object_local(Vector3.BACK, n.call(3.0) * s * 0.05); cam.fov = lerpf(cam.fov, f, 1.0 - exp(-12.0 * real)) if cine.is_empty() else f
@@ -588,27 +617,39 @@ func camino(i: int) -> Array[int]:
 func _bot_ruta(dt: float) -> void:
 	## Climbs a route jump by jump: if the bot can do it with plain and double jumps, so can a player.
 	var c := jugador.ctl; var p := jugador.global_position; var z: Vector3 = mundo.islas[isla].c; br_t += dt
-	if rutas.con_llave and rutas.candado: c.mov = _hacia(z if p.y > z.y + 1.2 else rutas.candado.global_position); return
+	if rutas.con_llave and rutas.candado and args.get("meta", "") != "1":
+		if args.get("meta", "") == "llave" and not bot_ini.has("ll"): bot_ini.ll = true; print("[bot] LLEGA a la llave en %.0f s con %d caidas" % [t_total, caidas])
+		if not rutas.en_ruta: c.mov = _hacia(rutas.candado.global_position); return
+		var u: Dictionary = rutas.plats[-1]; c.mov = _hacia(u.n.position) if u.lista else Vector3.ZERO; if jugador.is_on_floor() and u.lista and p.distance_to(u.n.position) < 4.0: c.saltar = true
+		return
 	if br.is_empty():
-		var fin := -1; var quiero: String = args.get("meta", "")
-		for i in rutas.plats.size(): var d := rutas.plats[i]; if quiero != "" and d.op.has("cofre") and str(int(d.op.cofre)) == quiero: fin = i
-		if fin < 0: for i in rutas.plats.size(): var d := rutas.plats[i]; if d.op.has("llave") or d.cual == "parkour" and not d.op.has("rama"): fin = i
+		var fin := -1; var quiero: String = args.get("meta", ""); if quiero in ["llave", "fin"]: quiero = ""
+		for i in rutas.plats.size(): var d := rutas.plats[i]; if quiero != "" and (d.op.has("cofre") and str(int(d.op.cofre)) == quiero or quiero == "4" and d.op.has("pato")): fin = i
+		if fin < 0: for i in rutas.plats.size(): var d := rutas.plats[i]; if d.op.has("llave") or d.op.has("fin"): fin = i
 		br = camino(fin); br_k = 0; br_t = 0.0; print("[bot] ruta %s: %d plataformas" % [interludio, br.size()])
-	if br_k > 0 and jugador.is_on_floor() and not rutas.en_ruta and p.y < z.y + 0.9: print("[bot] cae al suelo yendo a %d" % br_k); caidas += 1; br_k = 0; rutas.cp_i = -1
-	if br_t > 60.0 or caidas > 12: print("[bot] ATASCADO en la plataforma %d de %d, caidas=%d pos=%s" % [br_k, br.size(), caidas, p]); get_tree().quit(); return
+	if br_k > 0 and br_k < br.size() and jugador.is_on_floor() and not rutas.en_ruta and p.y < z.y + 0.9: print("[bot] cae al suelo yendo a %d" % br_k); caidas += 1; br_k = 0; rutas.cp_i = -1
+	if br_t > 75.0 or caidas > 25: print("[bot] ATASCADO en la plataforma %d de %d, caidas=%d pos=%s" % [br_k, br.size(), caidas, p]); get_tree().quit(); return
 	if br_k >= br.size():
-		if args.has("meta"): print("[bot] %s cofre %s: %.0f s, %d caidas, tesoros=%s" % ["BIEN" if not Partida.d.tesoros.is_empty() else "MAL", args.meta, br_t, caidas, Partida.d.tesoros]); get_tree().quit(); return
+		if args.has("meta") and not args.meta in ["llave", "fin"]: print("[bot] %s cofre %s: %.0f s, %d caidas, tesoros=%s" % ["BIEN" if not Partida.d.tesoros.is_empty() else "MAL", args.meta, br_t, caidas, Partida.d.tesoros]); get_tree().quit(); return
 		c.mov = _hacia(mundo.islas[2].c if interludio == "parkour" else z); if jugador.is_on_floor() and interludio == "parkour" and p.distance_to(rutas.plats[br[-1]].n.position) > 0.9 or jugador.velocity.y < 0.0 and not jugador.dos and jugador.aire: c.saltar = true
 		return
 	var d := rutas.plats[br[br_k]]; var q: Vector3 = d.n.position; var v := q - p; var h := v.y; v.y = 0; var l := v.length(); var r: float = d.r
-	if l < r * (0.8 if d.tipo != "viga" else 2.0) and absf(h) < 0.6 and jugador.is_on_floor() and d.tipo != "bote" or d.tipo == "bote" and jugador.resorte > 0.0: br_k += 1; br_t = 0.0; print("[bot] piso %d %s" % [br_k - 1, p.snapped(Vector3.ONE * 0.1)]) if args.has("dbg") else null; return
-	c.mov = v.normalized() * clampf(l / 0.8, 0.0, 1.0)
-	if jugador.is_on_floor():
+	if l < r * (0.8 if d.tipo != "viga" else 2.0) + (0.8 if d.tipo == "xl" else 0.0) and absf(h) < 0.6 and jugador.is_on_floor() and d.tipo != "bote" or d.tipo == "bote" and jugador.resorte > 0.0 and l < r + 1.0: br_k += 1; br_t = 0.0; print("[bot] piso %d %s" % [br_k - 1, p.snapped(Vector3.ONE * 0.1)]) if args.has("dbg") else null; return
+	if args.has("dbg") and br_t > 6.0 and fmod(t_total, 1.0) < dt: print("[bot] espera %d %s l=%.1f h=%.1f suelo=%s est=%s ruta=%s p=%s q=%s vel=%s" % [br_k, d.tipo, l, h, jugador.is_on_floor(), jugador.estado, rutas.en_ruta, p.snapped(Vector3.ONE * 0.1), q.snapped(Vector3.ONE * 0.1), jugador.velocity.snapped(Vector3.ONE * 0.1)])
+	c.mov = v.normalized() * clampf(l / 0.8, 0.0, 1.0); var qued := rutas.resta(d); var suelo := jugador.is_on_floor()
+	var aqui: Dictionary = rutas.plats[br[maxi(0, br_k - 1)]]
+	for x in [d, aqui]:
+		# Sweeping arm about to arrive: hop.
+		if suelo and x.has("brazo") and Vector2(p.x - x.casa.x, p.z - x.casa.z).length() < 4.0:
+			var w: float = x.op.barre; var ph := atan2(-(p.z - x.casa.z), p.x - x.casa.x); var falta := fposmod((ph - rutas.giro_brazo(x)) * signf(w), PI) / absf(w); if falta < 0.26: c.saltar = true; return
+	if suelo and br_k > 0 and h > 0.6 and l < r + 1.2: c.saltar = true; return
+	if suelo:
 		if br_k == 0: c.saltar = l < r + 3.4
 		else:
-			var a := rutas.plats[br[br_k - 1]]; var o: Vector3 = p - a.n.position; o.y = 0; var borde := o.dot(v.normalized()); var lim: float = float(a.r) - 0.35
-			if a.tipo == "viga": lim = 1.9 * absf((a.vigas as Vector3).dot(v.normalized()))
-			if d.mov != Vector3.ZERO and l > r + 5.2: c.mov = Vector3.ZERO; if borde > lim: return
+			var o: Vector3 = p - aqui.n.position; o.y = 0; var borde := o.dot(v.normalized()); var lim: float = float(aqui.r) - 0.35
+			if aqui.tipo == "viga": lim = maxf(0.2, 2.3 * absf((aqui.vigas as Vector3).dot(v.normalized())))
+			var hueco := l + borde - lim - r; var movil: bool = d.mov.length() > 3.0 or d.op.has("orb") or d.op.has("cab") or aqui.mov.length() > 3.0 or aqui.op.has("orb") or aqui.op.has("cab")
+			if qued < 1.3 or movil and (hueco > 4.6 or h > 2.6 or h < -4.0): c.mov = _hacia(aqui.n.position) * 0.9; return
 			if borde > lim: c.saltar = true
 	elif jugador.velocity.y < 1.0 and not jugador.dos and (l > r + 0.9 or h > -0.2): c.saltar = true
 

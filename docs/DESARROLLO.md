@@ -16,7 +16,7 @@ WASD mover, ratón cámara, clic atacar, Espacio saltar (dos veces: doble salto;
 - Un mapa nuevo: entrada en `MUNDOS` (partida.gd), tonos en `mundo.gd`, islas `mN_isla1..3` y `decorN` en `art/world.py`, cuerpo del jefe en `art/weapons.py` (`golem`).
 - `scripts/modelos.gd` mide cada animación de ataque: de ahí salen la ventana de golpe y la malla del tajo.
 - Castillo y feria: `art/lugares.py` (`cas1..3`, `cas_mundo`, `fer1..3`, `fer_mundo`). Juguetes, gárgola, dragón, payaso y ropa de la tienda: `art/criaturas.py`. Música por mapa: `art/audio.py mapa 1|2`.
-- `scripts/rutas.gd`: llave, parkour, cofres, reliquias, jarrones y pato. Cada ruta es una lista `[pieza, avance, lado, altura, opciones]` (`mov` se mueve, `cae`, `cp` punto de control, `trampa`, `rama`, `cofre`). `scripts/tutorial.gd`: las lecciones. Modelos: `art/parkour.py`.
+- `scripts/rutas.gd`: llave, parkour, rutas secretas, cofres, reliquias, jarrones y pato. Cada ruta se escribe como una tortuga: `[pieza, distancia, giro, sube, opciones]`, cada paso desde el anterior; las opciones están explicadas arriba del archivo. El camino del jefe y el de la noria se curvan solos hasta encajar entre sus dos extremos. `scripts/tutorial.gd`: las lecciones. Modelos: `art/parkour.py` y `art/parajes.py` (árbol, torre del reloj, ballena, brazos giratorios).
 - Precios de la ropa: `CABEZAS`, `ESPALDAS` y `TRAJES` en `partida.gd`.
 - Arte y sonido se generan (`PY=../abuela-express/art/.venv/Scripts/python.exe`): `$PY art/weapons.py`, `$PY art/world.py isla1|…|m2_isla1|…|m3_isla3|decor|decor2|decor3`, `$PY art/audio.py sfx|musica`; después, `godot --headless --import`.
 
@@ -30,6 +30,9 @@ WASD mover, ratón cámara, clic atacar, Espacio saltar (dos veces: doble salto;
 Opciones de arranque: `--mundo --isla --ronda --espada --martillo --ballesta --vida --energia --almas --vuelta --arma --bono=calavera,doble,escudo,furia --menu --pagina=personaje|mapas --bot=viaje`.
 
     ./correr.sh 60 --bot=1 --mundo=2 --isla=2 --ronda=4 --meta=3   # el bot sube hasta el cofre 3 (ronda=4: tramo entre zonas)
+    ./rutas.sh                                      # mide todos los saltos: "!!" demasiado lejos, "ATAJO", "choca"
+    ./bots.sh                                       # bots por las 3 llaves, 3 caminos, 9 cofres y 3 patos
+    godot --path . -- --nosave --mundo=3 --jugar --planta --abre --shots=3   # mapa entero desde arriba
     ./correr.sh 60 --alumno --tope=70               # completa el tutorial
     ./chequea.sh                                    # errores de sintaxis de todos los scripts
 

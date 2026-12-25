@@ -28,6 +28,8 @@ var islas: Array[Dictionary] = []
 var m := 0                   # theme: 0-2 islands, 3 castle, 4 fair
 var mapa := 0
 var giran: Array = []
+var noria: Node3D
+var cabinas: Array = []
 var vagones: Array = []
 var via: PackedVector3Array = []
 var t_via := 0.0
@@ -54,7 +56,7 @@ func _ambiente() -> void:
 	var s := Sky.new(); s.sky_material = cielo; s.radiance_size = Sky.RADIANCE_SIZE_64; s.process_mode = Sky.PROCESS_MODE_QUALITY
 	env = Environment.new(); env.background_mode = Environment.BG_SKY; env.sky = s; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_white = 1.6; env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_bloom = 0.04; env.glow_hdr_threshold = 1.05; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
-	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_depth_begin = 60.0; env.fog_depth_end = 330.0; env.fog_density = 0.6; env.fog_sky_affect = 0.0; env.fog_height = -14.0; env.fog_height_density = 0.05
+	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_depth_begin = 75.0; env.fog_depth_end = 400.0; env.fog_density = 0.6; env.fog_sky_affect = 0.0; env.fog_height = -14.0; env.fog_height_density = 0.05
 	env.adjustment_enabled = true; env.adjustment_saturation = 1.12; env.adjustment_contrast = 1.04
 	var w := WorldEnvironment.new(); w.environment = env; add_child(w)
 	sol = DirectionalLight3D.new(); sol.shadow_enabled = true; sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sol.directional_shadow_max_distance = 52.0; sol.shadow_blur = 1.2; sol.shadow_bias = 0.05; sol.shadow_normal_bias = 1.2; add_child(sol)
@@ -108,12 +110,13 @@ func _cargar() -> void:
 	for i in 2:
 		var a: Vector3 = islas[i].c; var b: Vector3 = islas[i + 1].c; var d := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
 		var p0 := a + d * (float(islas[i].R) - 0.7); var p1 := b - d * (float(islas[i + 1].R) - 0.7)
-		var cu := StaticBody3D.new(); add_child(cu); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(3.2, 0.4, p0.distance_to(p1) + 1.4); cs.shape = bx; cs.disabled = true; cu.add_child(cs); cu.look_at_from_position((p0 + p1) / 2 - Vector3(0, 0.2, 0), p1 - Vector3(0, 0.2, 0))
-		var N := int(p0.distance_to(p1) / 1.55); var ls: Array[MeshInstance3D] = []
+		var ini := p0; if i == 1: p0 = p1 - d * 15.0      # only the last stretch: the rest is parkour
+		var cu := StaticBody3D.new(); add_child(cu); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(3.2, 0.4, p0.distance_to(p1) + 1.4); cs.shape = bx; cs.disabled = i == 0; cu.add_child(cs); cu.look_at_from_position((p0 + p1) / 2 - Vector3(0, 0.2, 0), p1 - Vector3(0, 0.2, 0))
+		var N := int(p0.distance_to(p1) / 1.55) ; var ls: Array[MeshInstance3D] = []
 		for k in N:
-			var m := MeshInstance3D.new(); m.mesh = losa; add_child(m); var pos := p0.lerp(p1, (k + 0.5) / N); m.look_at_from_position(pos, pos + d); m.rotate_object_local(Vector3.UP, 0.12 * sin(k * 2.7)); m.scale = Vector3.ONE * (1.0 + 0.1 * sin(k * 1.9)); m.set_meta("y", pos.y + 0.02); m.visible = false; ls.append(m)
-		puentes.append({"a": p0, "b": p1, "d": d, "losas": ls, "col": cs, "hecho": false})
-		for q in [p0 + d * 0.3, p1 - d * 0.3]: _barrera(q, d)
+			var m := MeshInstance3D.new(); m.mesh = losa; add_child(m); var pos := p0.lerp(p1, (k + 0.5) / N); m.look_at_from_position(pos, pos + d); m.rotate_object_local(Vector3.UP, 0.12 * sin(k * 2.7)); m.scale = Vector3.ONE * (1.0 + 0.1 * sin(k * 1.9)); m.set_meta("y", pos.y + 0.02); m.visible = i == 1; ls.append(m)
+		puentes.append({"a": ini, "b": p1, "d": d, "losas": ls, "col": cs, "hecho": false, "llega": p0 - d * 2.8 + Vector3(0, 0.3, 0)})
+		for q in [ini + d * 0.3, p1 - d * 0.3]: _barrera(q, d)
 
 func _barrera(q: Vector3, d: Vector3) -> void:
 			var v := MeshInstance3D.new(); var pl := QuadMesh.new(); pl.size = Vector2(6.0, 4.2); v.mesh = pl; v.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var sm := ShaderMaterial.new(); sm.shader = Fx.sh.barrera; sm.set_shader_parameter("ruido", Fx.ruido); v.material_override = sm; add_child(v); v.look_at_from_position(q + Vector3(0, 1.9, 0), q + Vector3(0, 1.9, 0) + d); v.visible = false; barreras.append(v)
@@ -123,29 +126,39 @@ func _pasos() -> void:
 	var ruta: String = ["", "res://models/cas_mundo.glb", "res://models/fer_mundo.glb"][mapa]; var e := MeshInstance3D.new(); e.mesh = _malla(ruta, "entorno"); e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(e)
 	for i in 2:
 		var a: Vector3 = islas[i].c; var b: Vector3 = islas[i + 1].c; var d := Vector3(b.x - a.x, 0, b.z - a.z).normalized(); var p0 := a + d * (radio(i, d) - 0.7); var p1 := b - d * (radio(i + 1, -d) - 0.7)
-		var ps := MeshInstance3D.new(); ps.mesh = _malla(ruta, "paso%d" % (i + 1)); add_child(ps); ps.visible = i == 0; var cu := StaticBody3D.new(); add_child(cu); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var pe := b - d * (radio(i + 1, -d) + 0.05); bx.size = Vector3(5.0, 0.4, p0.distance_to(pe) + 0.5); cs.shape = bx; cs.disabled = i == 1; cu.add_child(cs); cu.look_at_from_position((p0 + pe) / 2 - Vector3(0, 0.17, 0), pe - Vector3(0, 0.17, 0))
+		var ps := MeshInstance3D.new(); ps.mesh = _malla(ruta, "paso%d" % (i + 1)); add_child(ps); var cu := StaticBody3D.new(); add_child(cu); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var pe := b - d * (radio(i + 1, -d) + 0.05); var de := p0 if i == 0 else pe - d * (10.0 if mapa == 1 else 14.0); bx.size = Vector3(5.4, 0.4, de.distance_to(pe) + 0.5); cs.shape = bx; cu.add_child(cs); cu.look_at_from_position((de + pe) / 2 - Vector3(0, 0.17, 0), pe - Vector3(0, 0.17, 0))
 		var g := Node3D.new(); add_child(g); g.position = p0 + d * 1.35; g.rotation.y = atan2(-d.x, -d.z); var hojas: Array = []
 		for n in (["reja"] if i == 0 else ["puerta_i", "puerta_d"]):
 			var h := MeshInstance3D.new(); h.mesh = _malla(ruta, n); g.add_child(h); hojas.append(h)
 			if i == 1: h.position.x = -2.35 if n == "puerta_i" else 2.35
-		puentes.append({"a": p0, "b": p1, "d": d, "losas": [], "col": cs, "hecho": false, "hojas": hojas}); _barrera(p0 + d * 0.3, d); _barrera(p1 - d * 0.3, d)
+		puentes.append({"a": p0, "b": p1, "d": d, "losas": [], "col": cs, "hecho": false, "hojas": hojas, "llega": de - d * 2.6 + Vector3(0, 0.35, 0)}); _barrera(p0 + d * 0.3, d); _barrera(p1 - d * 0.3, d)
 	if mapa == 2: _feria(ruta)
 
 func _feria(ruta: String) -> void:
-	var pie := MeshInstance3D.new(); pie.mesh = _malla(ruta, "noria_pie"); pie.position = Vector3(-62, 0.2, -52); pie.rotation.y = 1.25; add_child(pie); var rueda := MeshInstance3D.new(); rueda.mesh = _malla(ruta, "noria"); rueda.position = pie.position + Vector3(0, 16.6, 0); rueda.rotation.y = 1.25; add_child(rueda); giran.append([rueda, "noria"])
+	var pie := MeshInstance3D.new(); pie.mesh = _malla(ruta, "noria_pie"); pie.position = Vector3(-78, -0.3, 0); pie.rotation.y = PI / 2; add_child(pie); var rueda := MeshInstance3D.new(); rueda.mesh = _malla(ruta, "noria"); rueda.position = Vector3(-78, 16.6, 0); rueda.rotation.y = PI / 2; add_child(rueda); noria = rueda
 	var cab := _malla(ruta, "cabina")
-	for i in 12: var c := MeshInstance3D.new(); c.mesh = cab; var mt := StandardMaterial3D.new(); mt.albedo_color = [Color("ff5a7a"), Color("ffd23a"), Color("5ac8ff"), Color("9dff8a")][i % 4]; mt.roughness = 0.6; c.material_override = mt; add_child(c); c.set_meta("i", i); giran.append([c, "cabina", rueda])
+	for i in 12: var c := MeshInstance3D.new(); c.mesh = cab; var mt := StandardMaterial3D.new(); mt.albedo_color = [Color("ff5a7a"), Color("ffd23a"), Color("5ac8ff"), Color("9dff8a")][i % 4]; mt.roughness = 0.6; c.material_override = mt; add_child(c); c.set_meta("i", i); cabinas.append(c)
 	var car := MeshInstance3D.new(); car.mesh = _malla(ruta, "carrusel"); car.position = Vector3(28.5, 0, 13); add_child(car); giran.append([car, "carrusel"]); var l := OmniLight3D.new(); l.position = car.position + Vector3(0, 4, 0); l.light_color = Color("ffe0a0"); l.omni_range = 13.0; l.light_energy = 2.5; add_child(l)
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://models/fer_mundo.json")); for q in j.via: via.append(Vector3(q[0], q[1], q[2]))
 	var vm := _malla(ruta, "vagon")
 	for i in 5: var v := MeshInstance3D.new(); v.mesh = vm; var mt := StandardMaterial3D.new(); mt.albedo_color = [Color("ff5a5a"), Color("ffd23a"), Color("5ac8ff"), Color("9dff8a"), Color("c08aff")][i]; mt.roughness = 0.5; v.material_override = mt; v.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(v); vagones.append(v)
 
+func cabina(i: int) -> Vector3:
+	var a := noria.rotation.z + TAU * i / 12.0; return noria.position + Vector3(0, sin(a) * 15.0 - 0.4, -cos(a) * 15.0)
+
+func _physics_process(dt: float) -> void:
+	# The big wheel can be ridden: it moves with the physics.
+	if noria: noria.rotation.z += dt * 0.2; for i in cabinas.size(): cabinas[i].position = cabina(i)
+
+func techo(p: Vector3) -> float:
+	## Canvas of the big top: the camera stays under it.
+	if mapa != 2: return INF
+	var r := Vector2(p.x - islas[2].c.x, p.z - islas[2].c.z).length(); return (lerpf(31.0, 24.0, r / 22.0) if r < 11.0 else remap(r, 11.0, 22.0, 32.0, 24.0) if r < 22.0 else remap(r, 22.0, 31.0, 24.0, 17.0)) - 1.6 if r < 31.0 else INF
+
 func _anima_feria(dt: float) -> void:
 	for q in giran:
 		match q[1]:
-			"noria": q[0].rotation.z += dt * 0.16
 			"carrusel": q[0].rotation.y += dt * 0.5
-			"cabina": var r: Node3D = q[2]; var a: float = r.rotation.z + TAU * int(q[0].get_meta("i")) / 12.0; q[0].position = r.position + Vector3(cos(a), 0, 0).rotated(Vector3.UP, r.rotation.y) * 15.0 + Vector3(0, sin(a) * 15.0 - 0.4, 0)
 	if via.size() > 0:
 		# The train speeds up downhill, like it should.
 		var n := via.size(); var alto := via[int(t_via) % n].y; t_via = fposmod(t_via + dt * (5.0 + (18.0 - alto) * 0.75), n)
@@ -182,14 +195,14 @@ func _hierba(n: Node3D, j: Dictionary, i: int) -> void:
 
 func _decorado() -> void:
 	nube_mat = ShaderMaterial.new(); nube_mat.shader = load("res://shaders/nube.gdshader")
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = _malla("res://models/decor.glb", "nube"); mm.instance_count = 80 if mapa == 0 else [0, 0, 26][mapa]; var r := RandomNumberGenerator.new(); r.seed = 4
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = _malla("res://models/decor.glb", "nube"); mm.instance_count = 120 if mapa == 0 else [0, 0, 34][mapa]; var r := RandomNumberGenerator.new(); r.seed = 4
 	for i in mm.instance_count:
-		var a := r.randf() * TAU; var d := 28.0 + 190.0 * sqrt(r.randf()); var alto := i % 9 == 0 or mapa > 0
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(1.6, 4.2) * (0.7 if alto else 1.5)), Vector3(cos(a) * d, (r.randf_range(12, 34) if mapa == 0 else r.randf_range(44, 80)) if alto else r.randf_range(-46, -27), sin(a) * d - 50)))
+		var a := r.randf() * TAU; var d := 28.0 + 225.0 * sqrt(r.randf()); var alto := i % 9 == 0 or mapa > 0
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(1.6, 4.2) * (0.7 if alto else 1.5)), Vector3(cos(a) * d, (r.randf_range(12, 34) if mapa == 0 else r.randf_range(44, 80)) if alto else r.randf_range(-46, -27), sin(a) * d - 90)))
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = nube_mat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 	if mapa > 0: aplicar(0.0); return
 	var dec: String = ["res://models/decor.glb", "res://models/decor2.glb", "res://models/decor3.glb"][m]
-	for q in [["mini1", Vector3(-44, 5, -14), 1.0], ["mini2", Vector3(40, 9, -12), 1.1], ["mini3", Vector3(-38, 12, -62), 1.1], ["mini1", Vector3(56, 15, -78), 1.2], ["mini2", Vector3(-50, -4, 28), 1.3], ["mini3", Vector3(33, 2, 34), 1.0], ["mini2", Vector3(-46, 20, -120), 1.2], ["coloso", Vector3(-85, -6, -215), 1.0]]:
+	for q in [["mini1", Vector3(-52, 9, -30), 1.1], ["mini2", Vector3(46, 9, -8), 1.2], ["mini3", Vector3(-62, 16, -84), 1.3], ["mini1", Vector3(84, 26, -150), 1.6], ["mini2", Vector3(-18, -8, 66), 1.3], ["mini3", Vector3(38, 2, 40), 1.1], ["mini2", Vector3(-82, 30, -150), 1.4], ["mini3", Vector3(30, 34, -210), 1.3], ["coloso", Vector3(-120, 6, -300), 1.2]]:
 		var m := MeshInstance3D.new(); m.mesh = _malla(dec, q[0]); m.position = q[1]; m.scale = Vector3.ONE * q[2]; m.rotation.y = q[1].x; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
 		if q[0] != "coloso": var t := create_tween().set_loops(); var y: float = q[1].y; t.tween_property(m, "position:y", y + 0.9, 4.0 + absf(q[1].x) * 0.03).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT); t.tween_property(m, "position:y", y, 4.0 + absf(q[1].x) * 0.03).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	aplicar(0.0)

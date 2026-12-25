@@ -25,8 +25,9 @@ func _ready() -> void:
 	for m in esc.find_children("*", "MeshInstance3D", true, false): piezas[String(m.name)] = m.mesh
 	esc.free(); esc = load("res://models/criaturas.glb").instantiate()
 	for m in esc.find_children("*", "MeshInstance3D", true, false): piezas[String(m.name)] = m.mesh
-	esc.free(); esc = load("res://models/parkour.glb").instantiate()
-	for m in esc.find_children("*", "MeshInstance3D", true, false): piezas[String(m.name)] = m.mesh
+	for f in ["parkour", "parajes"]:
+		esc.free(); esc = load("res://models/%s.glb" % f).instantiate()
+		for m in esc.find_children("*", "MeshInstance3D", true, false): piezas[String(m.name)] = m.mesh
 	esc.free()
 	for k in piezas: Modelos.materiales(piezas[k])
 	_tipo("chispa", 9, 26, func(p: ParticleProcessMaterial): _mat(p, 6.0, 13.0, 38.0, -14.0, 0.5, 1.2), _caja(Vector3(0.05, 0.05, 0.34)), 0.32, true)

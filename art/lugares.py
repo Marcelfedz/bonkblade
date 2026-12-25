@@ -11,8 +11,8 @@ from kit import *
 
 # Godot centres; shapes: ("rect", half x, half z) or ("circ", radius)
 Z = {
-    "cas1": dict(c=(0, 0, 0), s=("rect", 17, 17)), "cas2": dict(c=(0, 0, -46), s=("rect", 13.5, 22)), "cas3": dict(c=(0, 5, -104), s=("circ", 22)),
-    "fer1": dict(c=(0, 0, 0), s=("circ", 18.5)), "fer2": dict(c=(10, 0, -47), s=("circ", 19)), "fer3": dict(c=(-4, 0, -99), s=("circ", 21.5)),
+    "cas1": dict(c=(0, 0, 0), s=("rect", 17, 17)), "cas2": dict(c=(0, 0, -46), s=("rect", 13.5, 22)), "cas3": dict(c=(0, 22, -196), s=("circ", 22)),
+    "fer1": dict(c=(0, 0, 0), s=("circ", 18.5)), "fer2": dict(c=(10, 0, -47), s=("circ", 19)), "fer3": dict(c=(-29, 0, -191.8), s=("circ", 21.5)),
 }
 ST, ST2, ST3 = rgb("7f8296"), rgb("a8abba"), rgb("5c5f74")
 WD, WD2 = rgb("6d4a35"), rgb("936848")
@@ -247,37 +247,39 @@ def cas3():
     finish(m, "cas3", out, ent + .62, 15.6, math.pi / 2 - 1.0, 12.0)
 
 
-def ring_terrain(m, cy, r0, r1, col, col2, amp, seed, z=-1.6, hole=None):
-    NS, NR = 72, 13; prev = None
+def ring_terrain(m, cy, r0, r1, col, col2, amp, seed, z=-1.6, ys=1.6):
+    NS, NR = 96, 13; prev = None
     for i in range(NR + 1):
         t = i / NR; r = r0 + (r1 - r0) * t ** 1.5; row = []
-        for j in range(NS): a = j * TAU / NS; x, y = r * math.cos(a), cy + r * 1.25 * math.sin(a); row.append(V((x, y, z + amp * max(0, t - .18) ** 1.2 * (1.1 + 1.5 * noise.noise(V((x * .021, y * .021, seed))) + .4 * noise.noise(V((x * .07, y * .07, seed)))))))
+        for j in range(NS): a = j * TAU / NS; x, y = r * math.cos(a), cy + r * ys * math.sin(a); row.append(V((x, y, z + amp * max(0, t - .18) ** 1.2 * (1.1 + 1.5 * noise.noise(V((x * .021, y * .021, seed))) + .4 * noise.noise(V((x * .07, y * .07, seed)))))))
         if prev:
             for j in range(NS): k = (j + 1) % NS; c = mix(col, col2, t + .25 * m.r.uniform(-1, 1)); m.face((prev[j], row[j], row[k]), c, "solid", .06); m.face((prev[j], row[k], prev[k]), c, "solid", .06)
         prev = row
 
 
 def cas_mundo():
-    out = {}; m = Mesh(1); ring_terrain(m, 52, 30, 210, rgb("2f4a4a"), rgb("4a5878"), 46, 4, -5.0)
-    m.cyl(75, 75, .2, rgb("26405e"), at(0, 52, -6.0, s=(1, 1.25, 1)), n=40, slot="water"); r = random.Random(4)
-    for i in range(110):
-        a = r.uniform(0, TAU); q = r.uniform(62, 120); x, y = q * math.cos(a), 52 + 1.25 * q * math.sin(a); t = ((q - 30) / 180) ** (1 / 1.5); z = -5 + 46 * max(0, t - .18) ** 1.2 * (1.1 + 1.5 * noise.noise(V((x * .021, y * .021, 4)))); pine(m, x, y, z - .5, r.uniform(1.3, 2.4), ("22433f", "3a6a60"), rgb("3a2f36"), i)
+    out = {}; m = Mesh(1); ring_terrain(m, 70, 95, 265, rgb("2f4a4a"), rgb("4a5878"), 46, 4, -6.6)
+    m.cyl(112, 112, .2, rgb("26405e"), at(0, 70, -6.0, s=(1, 1.6, 1)), n=56, slot="water"); r = random.Random(4)
+    for i in range(150):
+        a = r.uniform(0, TAU); q = r.uniform(121, 175); x, y = q * math.cos(a), 70 + 1.6 * q * math.sin(a); t = ((q - 95) / 170) ** (1 / 1.5); z = -6.6 + 46 * max(0, t - .18) ** 1.2 * (1.1 + 1.5 * noise.noise(V((x * .021, y * .021, 4)))); pine(m, x, y, z - .5, r.uniform(1.3, 2.4), ("22433f", "3a6a60"), rgb("3a2f36"), i)
     for i in range(16):  # village
-        a = -.75 + .1 * i; q = 62 + 7 * (i % 3); x, y = q * math.cos(a), 20 + 1.1 * q * math.sin(a); z = -4.2; F = at(x, y, z, rz=a + .3 * (i % 4)); m.box((3.6, 3.0, 2.6), rgb("b9a88c"), F @ at(z=1.3), bev=.08); m.cyl(2.9, .1, 2.2, rgb(("7a3a3a", "3f5078")[i % 2]), F @ at(z=3.6, rz=.785), n=4); [m.box((.08, .6, .7), rgb("ffcf70"), F @ at(-1.82, q2, 1.4), slot="glow", bev=.02) for q2 in (-.7, .7)]
+        a = -.75 + .1 * i; q = 66 + 7 * (i % 3); x, y = q * math.cos(a), 20 + 1.1 * q * math.sin(a); z = -4.9; m.cyl(5.2, 6.5, 2.4, rgb("3f5a4a"), at(x, y, z - 1.1), n=9); F = at(x, y, z, rz=a + .3 * (i % 4)); m.box((3.6, 3.0, 2.6), rgb("b9a88c"), F @ at(z=1.3), bev=.08); m.cyl(2.9, .1, 2.2, rgb(("7a3a3a", "3f5078")[i % 2]), F @ at(z=3.6, rz=.785), n=4); [m.box((.08, .6, .7), rgb("ffcf70"), F @ at(-1.82, q2, 1.4), slot="glow", bev=.02) for q2 in (-.7, .7)]
     # Body of the castle: skirts under every zone, side towers, great tower under the arena.
     for (cx, cy, hx, hy) in ((0, 0, 18.4, 18.4), (0, 46, 14.8, 23.4)): masonry(m, cx - hx, cy - hy, cx - hx, cy + hy, 7, cren=False, z0=-7.1, bw=4, bh=2.3); masonry(m, cx + hx, cy - hy, cx + hx, cy + hy, 7, cren=False, z0=-7.1, bw=4, bh=2.3); masonry(m, cx - hx, cy - hy, cx + hx, cy - hy, 7, cren=False, z0=-7.1, bw=4, bh=2.3)
-    for i in range(5): m.cyl(24.4 - .2 * i, 24.2 - .2 * i, 2.5, mix(ST, ST3, .2 * (i % 3)), at(0, 104, -6.4 + 2.5 * i, rz=.1 * i), n=32, bev=.08, top=ST2)
-    for x, y, rr, h in ((-19.5, 30, 3.0, 17), (19.5, 30, 3.0, 17), (-19.5, 62, 3.6, 24), (19.5, 62, 3.6, 24), (-30, 90, 4.2, 30), (31, 98, 4.2, 26), (-23, 122, 3.6, 20), (24, 126, 4.4, 34)): tower(m, x, y, rr, h, z0=-7, roof=("2f4a78", "7a2540")[int(x > 0)])
+    for i in range(12): m.cyl(25.6 - .12 * i - (1.2 if i % 4 else 0), 25.5 - .12 * i - (1.2 if i % 4 else 0), 2.5, mix(ST, ST3, .2 * (i % 3)), at(0, 196, -6.9 + 2.5 * i, rz=.1 * i), n=32, bev=.08, top=ST2)
+    for i in range(36): a = i * 2.399; m.box((.3, 1.0, 2.0), rgb("ffc870"), at(24.4 * math.cos(a), 24.4 * math.sin(a) + 196, -2 + 20 * (i / 36), rz=a), slot="glow", bev=.05)
+    for x, y, rr, h in ((-19.5, 30, 3.0, 17), (19.5, 30, 3.0, 17), (-19.5, 62, 3.6, 24), (19.5, 62, 3.6, 24), (-31, 182, 4.2, 44), (32, 190, 4.2, 38), (-26, 216, 3.6, 34), (27, 218, 4.4, 50), (-48, 120, 3.4, 26), (-62, 158, 3.8, 32), (-44, 84, 3.0, 20)): tower(m, x, y, rr, h, z0=-7, roof=("2f4a78", "7a2540")[int(x > 0)])
     m.build("entorno", ao=.5, dist=4, rays=8)
     # Passage 1: gatehouse tunnel (z -18..-24 in Godot). Passage 2: stairs to the terrace.
     m = Mesh(2)
     for sx in (-1, 1): masonry(m, sx * 3.0, 17.2, sx * 3.0, 24, 5.2, th=.9, cren=False)
     for i in range(4): m.box((5.2, 1.6, .12), rgb("6f7286"), at(0, 18 + 1.65 * i, .0), slot="ground", bev=.03)
     m.box((7.4, 6.8, .8), ST3, at(0, 20.6, 5.7), slot="prop", bev=.1); m.build("paso1", ao=.6, dist=3, rays=12)
-    m = Mesh(3); n = 14; y0, y1 = 68.4, 82.4
-    for i in range(n): m.box((5.6, (y1 - y0) / n + .06, .5), mix(rgb("6f7286"), ST2, .3 * (i % 2)), at(0, y0 + (y1 - y0) * (i + .5) / n, 5.0 * (i + .5) / n - .22), slot="ground", bev=.05, top=ST2); m.box((1.3, (y1 - y0) / n + .04, .3), rgb("a02a3a"), at(0, y0 + (y1 - y0) * (i + .5) / n, 5.0 * (i + .5) / n - .09), slot="ground", bev=.02)
+    m = Mesh(3); y1 = 196 - 21.5  # landing bridge at the foot of the dragon's terrace
+    for i in range(6): m.box((5.6, 1.66, .5), mix(rgb("6f7286"), ST2, .3 * (i % 2)), at(0, y1 - .8 - 1.7 * i, 21.76), slot="ground", bev=.06, top=ST2); m.box((1.5, 1.66, .1), rgb("a02a3a"), at(0, y1 - .8 - 1.7 * i, 22.0), slot="ground", bev=.02)
     for sx in (-1, 1):
-        for i in range(7): m.box((.9, 2.0, 8.4 + .7 * i), ST, at(sx * 3.3, y0 + 1.0 + 2 * i, -4.0 + .36 * i + .5), slot="prop", bev=.08, top=ST2)
+        for i in range(4): m.box((.7, .7, 1.5), ST, at(sx * 2.7, y1 - 1.4 - 2.7 * i, 22.5), slot="prop", bev=.08, top=ST2)
+        for i in range(7): m.cyl(1.2, 1.2, 4.0, mix(ST, ST3, .3 * (i % 2)), at(sx * 1.4, y1 - 8.0, 19.4 - 4.0 * i), n=10, bev=.06)
     m.build("paso2", ao=.6, dist=3, rays=12)
     m = Mesh(4)
     for i in range(7): m.box((.16, .16, 5.2), rgb("4a4a5c"), at(-2.4 + .8 * i, 0, 2.6), bev=.02); m.cyl(.02, .12, .35, rgb("4a4a5c"), at(-2.4 + .8 * i, 0, -.1), n=4)
@@ -362,14 +364,14 @@ def fer3():
     cols = (RED, CRE)
     for i in range(32):  # open canvas roof: every other strip, high above the ring
         a, b = i * TAU / 32, (i + 1) * TAU / 32; f = lambda r, h, q: V((r * math.cos(q), r * math.sin(q), h)); c = cols[i % 2]
-        for (r0, h0, r1, h1) in ((31, 11, 22, 15.5), (22, 15.5, 11, 21)):
+        for (r0, h0, r1, h1) in ((31, 17, 22, 24), (22, 24, 11, 32)):
             m.face([f(r0, h0, a), f(r1, h1, a), f(r1, h1, b), f(r0, h0, b)], c, "solid", .03); m.face([f(r0, h0, b), f(r1, h1, b), f(r1, h1, a), f(r0, h0, a)], mix(c, (0, 0, 0), .25), "solid", .03)
-        m.face([f(31, 11, a), f(31, 9.3, (a + b) / 2), f(31, 11, b)], c, "solid"); m.face([f(31, 11, b), f(31, 9.3, (a + b) / 2), f(31, 11, a)], c, "solid")
-    m.ring(11, .3, GOLD, at(z=21), n=32); m.ring(22, .14, GOLD, at(z=15.4), n=32)
+        m.face([f(31, 17, a), f(31, 15, (a + b) / 2), f(31, 17, b)], c, "solid"); m.face([f(31, 17, b), f(31, 15, (a + b) / 2), f(31, 17, a)], c, "solid")
+    m.ring(11, .3, GOLD, at(z=32), n=32); m.ring(22, .14, GOLD, at(z=23.9), n=32)
     for i in range(8):
-        a = d0 + (i + .5) * TAU / 8; x, y = 24.6 * math.cos(a), 24.6 * math.sin(a); m.cyl(.35, .28, 14.5, CRE, at(x, y, 7.2), n=8, slot="solid")
-        for k in range(8): m.cyl(.37, .37, .75, RED, at(x, y, .9 + 1.7 * k), n=8, slot="solid")
-        bulb_string(m, V((x, y, 13.6)), V((11 * math.cos(a), 11 * math.sin(a), 20.4)), 9, .3); 
+        a = d0 + (i + .5) * TAU / 8; x, y = 24.6 * math.cos(a), 24.6 * math.sin(a); m.cyl(.35, .28, 22, CRE, at(x, y, 11), n=8, slot="solid")
+        for k in range(12): m.cyl(.37, .37, .75, RED, at(x, y, .9 + 1.7 * k), n=8, slot="solid")
+        bulb_string(m, V((x, y, 20.8)), V((11 * math.cos(a), 11 * math.sin(a), 31.2)), 9, .3); 
         if i % 2 == 0: out["luces"].append([*g(.78 * x, .78 * y, 6.5), ("ffd8a0", "ff9ac0", "a0d8ff", "ffe0a0")[i // 2], 17])
     for i, a in enumerate((d0 + 1.9, d0 - 1.9, d0 + 2.7)):  # ball stands and fire hoop
         x, y = 18 * math.cos(a), 18 * math.sin(a)
@@ -379,12 +381,15 @@ def fer3():
 
 
 def fer_mundo():
-    out = {}; m = Mesh(1); ring_terrain(m, 50, 36, 220, rgb("2a3f5a"), rgb("3a3468"), 30, 9, -.25); m.cyl(60, 60, .2, rgb("33466a"), at(0, 50, -.33, s=(1, 1.3, 1)), n=40); r = random.Random(4)
-    for i in range(150):
-        a = r.uniform(0, TAU); q = r.uniform(64, 118); x, y = q * math.cos(a), 50 + 1.25 * q * math.sin(a); t = ((q - 36) / 184) ** (1 / 1.5); z = -.25 + 30 * max(0, t - .18) ** 1.2 * (1.1 + 1.5 * noise.noise(V((x * .021, y * .021, 9)))); pine(m, x, y, z - .4, r.uniform(1.4, 2.6), ("1f3050", "2f4a78"), rgb("241f38"), i)
-    for i, (x, y, s) in enumerate(((-34, 6, 4), (-30, 74, 4.5), (38, 70, 5), (42, 4, 4), (-44, 34, 5.5), (32, 100, 4))): tent(m, x, y, s, (RED, rgb("3f8fd0"), rgb("8a4fc8"), rgb("e8803a"))[i % 4], z=-.2)
+    out = {}; m = Mesh(1); ring_terrain(m, 75, 108, 285, rgb("2a3f5a"), rgb("3a3468"), 34, 9, -.6); NG = 30; C2 = [[V((-126 + 252 * i / NG + (3 * noise.noise(V((i * .7, j * .7, 1))) if 0 < i < NG else 0), 75 + 1.6 * (-126 + 252 * j / NG) + (4 * noise.noise(V((i * .7, j * .7, 5))) if 0 < j < NG else 0), -.58)) for i in range(NG + 1)] for j in range(NG + 1)]
+    for j in range(NG):
+        for i in range(NG):
+            a, b, c, d = C2[j][i], C2[j][i + 1], C2[j + 1][i + 1], C2[j + 1][i]; f = lambda p: mix(rgb("2c3f63"), rgb("4a5a86"), .5 + .9 * noise.noise(V((p.x * .03, p.y * .03, 3)))); m.face((a, b, c), f(b), "solid", .07); m.face((a, c, d), f(d), "solid", .07); r = random.Random(4)
+    for i in range(190):
+        a = r.uniform(0, TAU); q = r.uniform(118, 185); x, y = q * math.cos(a), 75 + 1.6 * q * math.sin(a); t = ((q - 108) / 177) ** (1 / 1.5); z = -.6 + 34 * max(0, t - .18) ** 1.2 * (1.1 + 1.5 * noise.noise(V((x * .021, y * .021, 9)))); pine(m, x, y, z - .4, r.uniform(1.4, 2.6), ("1f3050", "2f4a78"), rgb("241f38"), i)
+    for i, (x, y, s) in enumerate(((-34, -26, 5), (-78, 108, 7), (40, 70, 5), (44, 4, 4), (62, 34, 5.5), (36, 112, 6), (-66, 150, 8), (30, 160, 7), (-70, -42, 7))): tent(m, x, y, s, (RED, rgb("3f8fd0"), rgb("8a4fc8"), rgb("e8803a"))[i % 4], z=-.6)
     # Rollercoaster: closed curve round the first two zones, with its rails, ties and supports.
-    P = [V(p) for p in ((30, -20, 5), (36, 6, 14), (45, 30, 6), (50, 54, 17), (38, 82, 8), (10, 90 - 14, 13) if False else (36, 88, 9), (28, 78, 5), (31, 60, 9), (31, 30, 4), (27, 6, 9), (22, -24, 15), (0, -34, 6), (-24, -26, 13), (-32, -4, 5), (-27, 22, 11), (-22, 50, 5), (-34, 58, 12), (-42, 30, 7), (-42, -6, 16), (-30, -38, 7), (0, -46, 12), (24, -38, 6))]
+    P = [V(p) for p in ((30, -20, 5), (36, 6, 14), (45, 30, 6), (50, 54, 17), (38, 82, 8), (10, 90 - 14, 13) if False else (36, 88, 9), (28, 78, 5), (31, 60, 9), (31, 30, 4), (27, 6, 9), (22, -24, 15), (4, -36, 8), (-14, -48, 14), (0, -58, 6), (24, -50, 12), (38, -38, 6), (28, -28, 9))]
     pts = []
     for i in range(len(P)):
         a, b, c, d = P[i - 1], P[i], P[(i + 1) % len(P)], P[(i + 2) % len(P)]
@@ -398,11 +403,11 @@ def fer_mundo():
         if i % 3 == 0: m.rock(.15, rgb(("ffd860", "6fe0ff")[(i // 3) % 2]), M @ at(0, .85, .1), slot="glow", rough=0)
     m.build("entorno", ao=0)
     for k, nm in ((1, "paso1"), (2, "paso2")):
-        c0, c1 = Z[f"fer{k}"]["c"], Z[f"fer{k + 1}"]["c"]; a, b = V((c0[0], -c0[2], 0)), V((c1[0], -c1[2], 0)); d = (b - a).normalized(); r0, r1 = Z[f"fer{k}"]["s"][1], Z[f"fer{k + 1}"]["s"][1]; p, q = a + d * (r0 - .5), b - d * (r1 - .5); L = (q - p).length; F = Matrix.Translation(p) @ Matrix.Rotation(math.atan2(d.y, d.x), 4, "Z"); m = Mesh(20 + k)
+        c0, c1 = Z[f"fer{k}"]["c"], Z[f"fer{k + 1}"]["c"]; a, b = V((c0[0], -c0[2], 0)), V((c1[0], -c1[2], 0)); d = (b - a).normalized(); r0, r1 = Z[f"fer{k}"]["s"][1], Z[f"fer{k + 1}"]["s"][1]; p, q = (a + d * (r0 - .5)) if k == 1 else b - d * (r1 + 14), b - d * (r1 - .5); aw, ah = (2.9, 4.0) if k == 1 else (4.6, 8.5); L = (q - p).length; F = Matrix.Translation(p) @ Matrix.Rotation(math.atan2(d.y, d.x), 4, "Z"); m = Mesh(20 + k)
         for i in range(int(L / 1.1)): m.box((1.04, 4.6, .14), mix(WD2, WD, m.r.random()), F @ at(.55 + 1.1 * i, 0, -.03), slot="ground", bev=.03)
         for i in range(4):  # tunnel of lit arches
             x = 1.2 + i * (L - 2.4) / 3
-            for j in range(9): t = math.pi * j / 8; m.box((.3, .9, .3), rgb(("d8406a", "6a4fb0")[i % 2]), F @ at(x, 2.9 * math.cos(t), .4 + 4.0 * math.sin(t) ** .8, rx=t - math.pi / 2 + (math.pi / 2)), slot="prop", bev=.05); m.rock(.17, rgb(("ffd860", "ff8ab0", "6fe0ff")[(i + j) % 3]), F @ at(x - .25, 2.7 * math.cos(t), .4 + 3.8 * math.sin(t) ** .8), slot="glow", rough=0)
+            for j in range(9): t = math.pi * j / 8; m.box((.3, .9 if k == 1 else 1.9, .3), rgb(("d8406a", "6a4fb0")[i % 2]), F @ at(x, aw * math.cos(t), .4 + ah * math.sin(t) ** .8, rx=t - math.pi / 2 + (math.pi / 2)), slot="prop", bev=.05); m.rock(.17, rgb(("ffd860", "ff8ab0", "6fe0ff")[(i + j) % 3]), F @ at(x - .25, (aw - .2) * math.cos(t), .4 + (ah - .2) * math.sin(t) ** .8), slot="glow", rough=0)
         m.build(nm, ao=.4, dist=2, rays=10)
     m = Mesh(4)  # turnstile gate: candy bars that sink
     for i in range(7): m.cyl(.16, .16, 3.4, RED if i % 2 else CRE, at(-2.4 + .8 * i, 0, 1.7), n=8, bev=.03); m.rock(.24, rgb("ffd860"), at(-2.4 + .8 * i, 0, 3.5), slot="glow", rough=0)
@@ -422,7 +427,7 @@ def fer_mundo():
     for sy in (-1, 1):
         for sx in (-1, 1): m.box((.55, .55, 18.5), rgb("6a4fb0"), at(sx * 4.2, sy * 2.3, 8.4, ry=-sx * .47), bev=.06)
     m.box((13, 8, 1.0), rgb("d8406a"), at(z=.3), bev=.12); m.build("noria_pie")
-    m = Mesh(8); m.cyl(1.25, 1.0, 1.0, (1, 1, 1), at(z=-1.6), n=10, bev=.06); m.cyl(1.4, .1, .8, (1, 1, 1), at(z=.1), n=10); [m.box((.07, .07, 1.5), CRE, at(1.05 * math.cos(q), 1.05 * math.sin(q), -.6), bev=0) for q in (0, 1.57, 3.14, 4.71)]; m.build("cabina")
+    m = Mesh(8); m.cyl(1.25, 1.0, 1.0, (1, 1, 1), at(z=-1.6), n=10, bev=.06); m.cyl(1.35, 1.55, .35, (1, 1, 1), at(z=.24), n=12, bev=.05); m.cyl(1.2, 1.2, .06, CRE, at(z=.44), n=12); m.cyl(.5, .5, .06, GOLD, at(z=.48), n=5); [m.box((.07, .07, 1.5), CRE, at(1.05 * math.cos(q), 1.05 * math.sin(q), -.6), bev=0) for q in (0, 1.57, 3.14, 4.71)]; m.build("cabina")
     m = Mesh(9); m.cyl(6.4, 6.4, .5, rgb("d8406a"), at(z=.4), n=24, bev=.1, top=rgb("e8b13c")); m.cyl(1.2, 1.2, 4.6, rgb("ffe9b0"), at(z=2.8), n=12)
     for i in range(24): a, b = i * TAU / 24, (i + 1) * TAU / 24; f = lambda r, h, q: V((r * math.cos(q), r * math.sin(q), h)); c = RED if i % 2 else CRE; m.face([f(6.9, 5.2, a), f(6.9, 5.2, b), f(0, 8.4, a)], c, "solid"); m.face([f(6.9, 5.2, b), f(6.9, 5.2, a), f(0, 5.4, a)], mix(c, (0, 0, 0), .3), "solid"); m.face([f(6.9, 5.2, a), f(6.9, 4.5, (a + b) / 2), f(6.9, 5.2, b)], c, "solid"); m.rock(.16, rgb("ffd860"), at(6.9 * math.cos(a), 6.9 * math.sin(a), 5.1), slot="glow", rough=0)
     for i in range(8):
