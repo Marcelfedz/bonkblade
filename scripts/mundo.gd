@@ -195,11 +195,12 @@ func _hierba(n: Node3D, j: Dictionary, i: int) -> void:
 
 func _decorado() -> void:
 	nube_mat = ShaderMaterial.new(); nube_mat.shader = load("res://shaders/nube.gdshader")
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = _malla("res://models/decor.glb", "nube"); mm.instance_count = 120 if mapa == 0 else [0, 0, 34][mapa]; var r := RandomNumberGenerator.new(); r.seed = 4
-	for i in mm.instance_count:
-		var a := r.randf() * TAU; var d := 28.0 + 225.0 * sqrt(r.randf()); var alto := i % 9 == 0 or mapa > 0
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(1.6, 4.2) * (0.7 if alto else 1.5)), Vector3(cos(a) * d, (r.randf_range(12, 34) if mapa == 0 else r.randf_range(44, 80)) if alto else r.randf_range(-46, -27), sin(a) * d - 90)))
-	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = nube_mat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+	nube_mat.set_shader_parameter("ruido", Fx.ruido); var formas := [_malla("res://models/nubes.glb", "nube1"), _malla("res://models/nubes.glb", "nube2"), _malla("res://models/nubes.glb", "nube3")]; var r := RandomNumberGenerator.new(); r.seed = 4
+	var cuantas: int = [120, 0, 34][mapa]
+	for i in cuantas:
+		# One node each: hidden ones cost nothing and distant ones use fewer triangles.
+		var a: float = r.randf() * TAU; var d := 28.0 + 225.0 * sqrt(r.randf()); var alto := i % 9 == 0 or mapa > 0; var n := MeshInstance3D.new(); n.mesh = formas[i % 3]; n.material_override = nube_mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+		n.transform = Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(1.6, 4.2) * (0.7 if alto else 1.5)), Vector3(cos(a) * d, (r.randf_range(12, 34) if mapa == 0 else r.randf_range(44, 80)) if alto else r.randf_range(-46, -27), sin(a) * d - 90))
 	if mapa > 0: aplicar(0.0); return
 	var dec: String = ["res://models/decor.glb", "res://models/decor2.glb", "res://models/decor3.glb"][m]
 	for q in [["mini1", Vector3(-52, 9, -30), 1.1], ["mini2", Vector3(46, 9, -8), 1.2], ["mini3", Vector3(-62, 16, -84), 1.3], ["mini1", Vector3(84, 26, -150), 1.6], ["mini2", Vector3(-18, -8, 66), 1.3], ["mini3", Vector3(38, 2, 40), 1.1], ["mini2", Vector3(-82, 30, -150), 1.4], ["mini3", Vector3(30, 34, -210), 1.3], ["coloso", Vector3(-120, 6, -300), 1.2]]:
