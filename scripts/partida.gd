@@ -35,19 +35,27 @@ const ENEMIGO := {
 const MUNDOS := [
 	{"nombre": "Skyshards", "sub": "Islas con un clima en cada vuelta", "jefe": "Magmaw", "vida": 1.0, "dano": 1.0, "almas": 1.0, "jefe_vida": 3000.0, "islas": [
 		{"nombre": "Meadowdrift", "rondas": [{"esbirro": 6}, {"esbirro": 9, "picaro": 2}, {"esbirro": 9, "picaro": 4, "guerrero": 1}], "vida": 1.0, "dano": 1.0},
-		{"nombre": "Rustleaf Ruins", "rondas": [{"esbirro": 9, "picaro": 4, "mago": 2}, {"esbirro": 7, "picaro": 6, "mago": 3, "guerrero": 2}, {"esbirro": 11, "picaro": 6, "mago": 4, "guerrero": 3}], "vida": 1.6, "dano": 1.3},
+		{"nombre": "Rustleaf Ruins", "rondas": [{"esbirro": 9, "picaro": 4, "mago": 2}, {"esbirro": 7, "picaro": 6, "mago": 3, "guerrero": 2}, {"mini": "rattle"}], "vida": 1.6, "dano": 1.3},
 		{"nombre": "Cinderheart", "rondas": [{"picaro": 8, "mago": 4, "guerrero": 4}, {"esbirro": 12, "picaro": 6, "mago": 4, "guerrero": 5}, {"jefe": 1}], "vida": 2.4, "dano": 1.55}]},
 	{"nombre": "Gloomhold", "sub": "Un castillo maldito y su dragón", "jefe": "Scorchwing", "vida": 2.0, "dano": 1.5, "almas": 1.6, "jefe_vida": 7000.0, "islas": [
-		{"nombre": "Hollow Courtyard", "rondas": [{"guardia": 6}, {"guardia": 6, "ballestero": 3}, {"guardia": 7, "ballestero": 4, "gargola": 3}], "vida": 1.0, "dano": 1.0},
+		{"nombre": "Hollow Courtyard", "rondas": [{"guardia": 6}, {"guardia": 6, "ballestero": 3}, {"mini": "clank"}], "vida": 1.0, "dano": 1.0},
 		{"nombre": "The Long Hall", "rondas": [{"guardia": 7, "gargola": 4, "hechicero": 2}, {"ballestero": 6, "guardia": 5, "verdugo": 2}, {"guardia": 8, "hechicero": 3, "gargola": 5, "verdugo": 2}], "vida": 1.25, "dano": 1.12},
 		{"nombre": "Dragon's Roost", "rondas": [{"gargola": 9, "ballestero": 5, "verdugo": 2}, {"guardia": 9, "hechicero": 4, "verdugo": 4, "gargola": 4}, {"jefe": 1}], "vida": 1.55, "dano": 1.25}]},
 	{"nombre": "Funfear", "sub": "La feria cerró. Los juguetes no.", "jefe": "Mister Boing", "vida": 4.0, "dano": 2.1, "almas": 2.6, "jefe_vida": 12500.0, "islas": [
 		{"nombre": "Broken Carousel", "rondas": [{"osito": 8}, {"osito": 8, "soldado": 4}, {"osito": 8, "peonza": 4, "pato": 3}], "vida": 1.0, "dano": 1.0},
 		{"nombre": "Giggle Alley", "rondas": [{"soldado": 7, "peonza": 4, "caja": 2}, {"osito": 9, "pato": 6, "caja": 2}, {"osito": 8, "soldado": 6, "peonza": 5, "caja": 3}], "vida": 1.25, "dano": 1.12},
-		{"nombre": "The Last Big Top", "rondas": [{"peonza": 8, "soldado": 6, "pato": 4}, {"osito": 12, "caja": 4, "soldado": 5, "pato": 5}, {"jefe": 1}], "vida": 1.55, "dano": 1.25}]},
+		{"nombre": "The Last Big Top", "rondas": [{"mini": "oso"}, {"osito": 12, "caja": 4, "soldado": 5, "pato": 5}, {"jefe": 1}], "vida": 1.55, "dano": 1.25}]},
 ]
 ## Skyshards changes season with every lap: names, boss and who joins the rounds.
 const TEMAS := [{}, {"islas": ["Frostdrift", "Longship Graveyard", "Aurora Peak"], "jefe": "Glacius", "extra": "bomba"}, {"islas": ["Glowmire", "Capwood", "Rootheart"], "jefe": "Shroomking", "extra": "bruja"}]
+## One mini boss per map, two in the mine.
+const MINIS := {
+	"rattle": {"nombre": "King Rattlebone", "vida": 1500, "dano": 15.0, "almas": 60, "escala": 1.95, "radio": 1.1, "alto": 4.4, "color": Color("ffd27a")},
+	"clank": {"nombre": "Sir Clankalot", "vida": 3000, "dano": 25.0, "almas": 70, "escala": 1.85, "radio": 1.1, "alto": 4.3, "color": Color("c9a4ff")},
+	"oso": {"nombre": "Big Cuddles", "vida": 5600, "dano": 36.0, "almas": 80, "escala": 2.7, "radio": 1.7, "alto": 5.4, "color": Color("ff9ac0")},
+	"topo": {"nombre": "Foreman Drillbert", "vida": 8500, "dano": 48.0, "almas": 90, "escala": 1.7, "radio": 1.7, "alto": 4.6, "color": Color("ffb84a")},
+	"arana": {"nombre": "Itsy & Bitsy", "vida": 5200, "dano": 46.0, "almas": 60, "escala": 1.7, "radio": 1.5, "alto": 2.9, "color": Color("7de8ff")},
+}
 ## Timed pickups dropped by enemies.
 const BONOS := {
 	"calavera": {"nombre": "Muerte súbita", "texto": "Todo cae de un golpe", "dura": 10.0, "color": Color("ff4d5e")},
@@ -115,7 +123,7 @@ func islas() -> Array:
 	var r: Array = mundo().islas.duplicate(true)
 	for i in 3:
 		r[i].nombre = TEMAS[t].islas[i]
-		for q in r[i].rondas: if not q.has("jefe"): q[TEMAS[t].extra] = (3 + i) if t == 1 else 1 + i
+		for q in r[i].rondas: if not q.has("jefe") and not q.has("mini"): q[TEMAS[t].extra] = (3 + i) if t == 1 else 1 + i
 	_cache[t] = r; return r
 func vuelta() -> int: return int(d.vueltas[int(d.mundo)])
 func mult_vida(isla: int) -> float: return float(mundo().vida) * float(islas()[isla].vida) * pow(2.0, vuelta())

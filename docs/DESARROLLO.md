@@ -35,6 +35,7 @@ Opciones de arranque: `--mundo --isla --ronda --espada --martillo --ballesta --v
     godot --path . -- --nosave --mundo=3 --jugar --planta --abre --shots=3   # mapa entero desde arriba
     ./correr.sh 60 --alumno --tope=70               # completa el tutorial
     ./chequea.sh                                    # errores de sintaxis de todos los scripts
+    ./mb.sh nombre mapa zona ronda espada vida      # un bot contra un mini jefe o una ronda; resultado en shots/mbnombre.txt
 
 ## Trampa de GDScript
 

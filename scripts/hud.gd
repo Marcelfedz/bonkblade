@@ -132,7 +132,7 @@ func falta_energia() -> void: falta = 1.0
 func estado_ronda() -> void:
 	var rs: Array = Partida.islas()[juego.isla].rondas; var n: int = juego.enemigos.size() + juego.cola.size(); var zona: String = Partida.islas()[juego.isla].nombre; var rel := "Reliquias %d de 3" % Partida.tesoros(int(Partida.d.mundo))
 	if juego.modo == "tutorial": l_ronda.text = "Tutorial"; l_ronda2.text = zona
-	elif juego.modo == "ronda": l_ronda.text = "Ronda %d de %d" % [mini(juego.ronda + 1, rs.size()), rs.size()]; l_ronda2.text = "Quedan %d" % n if juego.golem == null else ""
+	elif juego.modo == "ronda": l_ronda.text = "Ronda %d de %d" % [mini(juego.ronda + 1, rs.size()), rs.size()]; l_ronda2.text = "Quedan %d" % n if juego.golem == null and juego.minis.is_empty() else ""
 	elif juego.interludio != "" or juego.mundo.portal: l_ronda.text = "Explora"; l_ronda2.text = zona + "   ·   " + rel
 	else: l_ronda.text = "Ronda %d de %d" % [mini(juego.ronda + 1, rs.size()), rs.size()]; l_ronda2.text = zona + "   ·   " + rel
 
@@ -181,7 +181,7 @@ func rotulo(t: String, s := "", dura := 2.0, alto := 0.27) -> void:
 	if tw_r: tw_r.kill()
 	l_grande.text = t; l_sub.text = s; l_grande.scale = Vector2.ONE * 1.5; l_grande.modulate.a = 0; l_sub.modulate.a = 0; tw_r = create_tween().set_ignore_time_scale(true); tw_r.tween_property(l_grande, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); tw_r.parallel().tween_property(l_grande, "modulate:a", 1.0, 0.14); tw_r.tween_property(l_sub, "modulate:a", 1.0, 0.25); tw_r.tween_interval(dura); tw_r.tween_property(l_grande, "modulate:a", 0.0, 0.35); tw_r.parallel().tween_property(l_sub, "modulate:a", 0.0, 0.35)
 
-func nombre_jefe(t: String) -> void: rotulo(t, "Jefe de " + String(Partida.mundo().nombre), 1.7); l_grande.scale = Vector2.ONE * 3.2; Sfx.ui("golpe_pesado", 4.0, 0.8); Fx.sacudir(0.7); l_jefe.text = t
+func nombre_jefe(t: String, sub := "") -> void: rotulo(t, sub if sub != "" else "Jefe de " + String(Partida.mundo().nombre), 1.7, 0.27 if sub == "" else 0.66); l_grande.scale = Vector2.ONE * 3.2; Sfx.ui("golpe_pesado", 4.0, 0.8); Fx.sacudir(0.7); l_jefe.text = t
 func jefe(x: float, nuevo := false) -> void:
 	if nuevo: j_v = 0.0; j_lag = 0.0; l_jefe.visible = true; create_tween().tween_method(func(k: float): j_v = k; j_lag = k, 0.0, 1.0, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); return
 	j_v = x if x < 0.0 else clampf(x, 0, 1); if x < 0.0: l_jefe.visible = false

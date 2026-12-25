@@ -22,6 +22,8 @@ var sh_barra: Shader
 var rojo: StandardMaterial3D
 var aviso: StandardMaterial3D
 var golem: Jefe
+var minis: Array = []           # mini bosses on stage
+var mini_total := 1.0
 var herrero: Node3D
 var martillo_h: Node3D
 var expuesta: Node3D
@@ -162,6 +164,7 @@ func iniciar_ronda() -> void:
 	if mundo.portal or interludio != "": return
 	var r: Dictionary = Partida.islas()[isla].rondas[ronda]; hud.pista("")
 	if r.has("jefe"): _entrada_jefe(); return
+	if r.has("mini"): _entrada_mini(r.mini); return
 	modo = "ronda"; cola = []; for k in r: for i in r[k]: cola.append(k)
 	cola.shuffle(); t_sale = 1.0; mundo.barrera(true, isla); Sfx.musica(0.55, 1.0, 0.0); Sfx.ui("ronda", -4.0); hud.rotulo("Ronda %d" % (ronda + 1), "%d enemigos" % cola.size(), 1.6); hud.estado_ronda()
 
@@ -172,10 +175,10 @@ func _punto_libre() -> Vector3:
 		if s > md or i == 0: md = s; mejor = p
 	mejor.y = mundo.suelo(mejor) + 0.05; return mejor
 
-func crear(t: String, p := Vector3.INF, almas := -1) -> void:
+func crear(t: String, p := Vector3.INF, almas := -1) -> Enemigo:
 	var e := Enemigo.new(); e.preparar(self, t, isla); if almas >= 0: e.almas = almas
 	if p == Vector3.INF: p = _punto_libre()
-	e.position = p; add_child(e); enemigos.append(e); e.reset_physics_interpolation()
+	e.position = p; add_child(e); enemigos.append(e); e.reset_physics_interpolation(); return e
 
 func pedir_turno(e) -> bool:
 	turnos = turnos.filter(func(x): return is_instance_valid(x) and not x.muerto); if e in turnos: return true
@@ -295,6 +298,48 @@ func _entrada_jefe() -> void:
 	if saltar: await get_tree().create_timer(0.9).timeout
 	cine = {}; hud.bandas(false); jugador.estado = "mover"; modo = "ronda"; golem.estado = "va"; golem.espera = 1.0; golem.meta = golem.BASE.duplicate(); enemigos.append(golem); yaw = atan2(-hacia.x, -hacia.z); pitch = -0.3; hud.estado_ronda(); saltar = false
 
+func _pon_mini(id: String, p: Vector3, n := 2) -> Mini:
+	var m := Mini.new(); m.iniciar(self, id, n); m.position = Vector3(p.x, mundo.suelo(p), p.z); return m
+
+func _entrada_mini(id: String) -> void:
+	## Shorter than a boss entrance: drop in, name, bar, go.
+	modo = "cine"; jugador.estado = "cine"; hud.bandas(true); saltar = false; Sfx.musica(0.0, 0.0, 0.0); mundo.barrera(true, isla); var c: Vector3 = mundo.islas[isla].c; var a: Vector3 = jugador.global_position - c; a.y = 0; a = a.normalized() if a.length() > 1.0 else Vector3(0, 0, 1); var l := Vector3(-a.z, 0, a.x); minis = []
+	if id == "arana": var x := _pon_mini(id, c - a * 3.0 + l * 3.6); var y := _pon_mini(id, c - a * 3.0 - l * 3.6); y.hermana = x; add_child(y); x.hermana = y; x.set_meta("sola", true); add_child(x); minis = [x, y]
+	else: var x := _pon_mini(id, c - a * 3.0); add_child(x); minis = [x]
+	var h: Vector3 = mundo.contener(c + a * 7.5, isla, true, 1.5); h.y = mundo.suelo(h) + 0.05; jugador.global_position = h; jugador.velocity = Vector3.ZERO; jugador.reset_physics_interpolation(); jugador.girar_a(-a); mini_total = 0.0; var al: float = minis[0].alto; var g: Vector3 = c - a * 3.0
+	for m in minis: m.mira = a; m.rotation.y = atan2(a.x, a.z); mini_total += m.vida_max * (1.0 if id != "oso" else 1.72); enemigos.append(m); m.reset_physics_interpolation()
+	g.y = minis[0].position.y; plano(g + a * (al * 1.5 + 2.0) + l * 2.4 + Vector3(0, 0.8, 0), g + Vector3(0, al * 1.6, 0), g + a * (al * 1.6 + 2.4) + l * 2.0 + Vector3(0, 1.0, 0), g + Vector3(0, al * 0.55, 0), 1.3, 58, 50)
+	for m in minis:
+		var y: float = m.position.y; m.position.y = y + (16.0 if id != "topo" else 0.0); m.reset_physics_interpolation(); m.hondo = 1.0 if id == "topo" else 0.0; var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS); t.tween_interval(0.35 + 0.2 * minis.find(m)); if id == "topo": t.tween_property(m, "hondo", 0.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		else: t.tween_property(m, "position:y", y, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.tween_callback(func(): m.bulto = 0.6; Sfx.en("golpe_pesado", m.global_position, 6.0, 0.8); Fx.anillo(m.global_position, 8.0, m.tono, 0.6); Fx.particulas("cascote", m.global_position, Vector3.UP); Fx.particulas("polvo", m.global_position, Vector3.UP, Color(0.9, 0.86, 0.8), 2.0); Fx.sacudir(0.8))
+	await _espera(1.35); for m in minis: m.presentarse()
+	hud.nombre_jefe(Partida.MINIS[id].nombre, "Mini jefe"); await _espera(0.5); hud.jefe(1.0, true); Sfx.musica(0.0, 1.0, 0.7); await _espera(1.4)
+	if saltar: await get_tree().create_timer(0.9).timeout
+	for m in minis: m.position.y = mundo.suelo(m.position); m.piso_y = m.position.y; m.hondo = 0.0; m.estado = "va"; m.espera = 0.6 + 0.8 * minis.find(m)
+	cine = {}; hud.bandas(false); jugador.estado = "mover"; modo = "ronda"; yaw = atan2(a.x, a.z); pitch = -0.32; hud.estado_ronda(); saltar = false
+
+func barra_mini() -> void:
+	## One bar for all of them, counting the halves still inside Big Cuddles.
+	var s := 0.0; for m in minis: if is_instance_valid(m) and not m.muerto: s += maxf(0.0, m.vida) + (m.vida_max * 0.72 if m.cual == "oso" and m.nivel == 2 else 0.0)
+	hud.jefe(s / mini_total)
+
+func mini_cae(m: Mini) -> void:
+	if bot: print("[bot] MINI %s cae t=%.0f vida=%.0f/%.0f espada=%d" % [m.cual, t_total, jugador.vida, Partida.vida_max(), Partida.nivel("espada")])
+	minis.erase(m); Fx.lento(0.15, 0.5); hud.destello(0.5, 0.3); Fx.empujon((jugador.global_position - m.global_position).normalized() * 0.5); var p := m.global_position
+	if m.cual == "oso":
+		if m.nivel == 2: for s in [-1.0, 1.0]: var x := _pon_mini("oso", mundo.contener(p + Vector3(2.6 * s, 0, 0), isla, true, 1.5), 1); add_child(x); x.estado = "va"; x.espera = 0.9 + 0.5 * s; x.bulto = 0.4; minis.append(x); enemigos.append(x)
+		else: for s in [-1.0, 1.0]: crear("osito", mundo.contener(p + Vector3(1.2 * s, 0.2, 0), isla, true, 1.0), 3)
+	m.reventar(); barra_mini(); if not minis.is_empty(): baja(m); return
+	var nombre: String = Partida.MINIS[m.cual].nombre; hud.jefe(-1.0); hud.rotulo("¡%s ha caído!" % nombre, "", 1.5); Sfx.ui("tesoro", -4.0); Sfx.musica(0.4, 0.6, 0.0); if m.cual != "oso": for e in enemigos.duplicate(): if e is Enemigo: e.recibir(99999, Vector3(0, 4, 0), true)
+	var cz := Modelos.pieza("corazon"); add_child(cz); cz.scale = Vector3.ONE * 2.0; cz.global_position = p + Vector3(0, 1, 0); almas_vivas.append({"m": cz, "v": Vector3(0, 7, 0), "x": 0, "t": 0.0, "iman": false})
+	baja(m)
+
+func grandes() -> Array:
+	var v: Array = minis.filter(func(x): return is_instance_valid(x) and not x.muerto)
+	if golem and is_instance_valid(golem): v.append(golem)
+	return v
+
 func jefe_cae() -> void:
 	## Finale in five beats: frozen last blow, the boss's own way of dying, light breaking out, silence and blast, the hero.
 	var g: Jefe = golem; enemigos.erase(g); cola = []; modo = "cine"; jugador.invul = 99.0; jugador.estado = "cine"; jugador.cargado = false; jugador._aura(false); jugador.tajo.visible = false; saltar = false; bonos.clear(); hud.jefe(0.0); hud.bandas(true); Sfx.musica(0.0, 0.0, 0.0)
@@ -322,7 +367,7 @@ func _viajar() -> void:
 	modo = "cine"; jugador.estado = "cine"; Sfx.ui("hechizo", 2.0, 0.6); Sfx.ui("superada", -4.0); Fx.sacudir(0.6); Fx.fov_extra = 40.0; hud.fundido(true); await get_tree().create_timer(0.9).timeout; reintentar(true)
 
 func derrota() -> void:
-	id_partida += 1; modo = "muerto"; Sfx.musica(0.0, 0.0, 0.0); Sfx.ui("muerte"); if bot: print("[bot] DERROTA isla=%d ronda=%d t=%.0f espada=%d jefe=%.2f" % [isla + 1, ronda + 1, t_total, Partida.nivel("espada"), golem.vida / golem.vida_max if golem else 1.0]); get_tree().quit(); return
+	id_partida += 1; modo = "muerto"; Sfx.musica(0.0, 0.0, 0.0); Sfx.ui("muerte"); if bot: print("[bot] DERROTA %s isla=%d ronda=%d t=%.0f espada=%d jefe=%.2f" % [minis.map(func(x): return "%s %.2f" % [x.cual, x.vida / x.vida_max]), isla + 1, ronda + 1, t_total, Partida.nivel("espada"), golem.vida / golem.vida_max if golem else 1.0]); get_tree().quit(); return
 	Partida.guardar(); await get_tree().create_timer(1.6, true, false, true).timeout; hud.fin(false)
 
 func reintentar(directo := false) -> void:
@@ -421,7 +466,9 @@ func _tiros(dt: float) -> void:
 		if t.malo:
 			if t.tipo == "bola": m.rotation += Vector3(3, 5, 0) * dt
 			var v := jugador.global_position + Vector3(0, 1.0, 0) - m.global_position
-			if v.length() < 0.85: if jugador.recibir(t.x, m.global_position - t.d) or jugador.invul <= 0.0: fin = true
+			if v.length() < 0.85:
+				if jugador.recibir(t.x, m.global_position - t.d): jugador.frio = maxf(jugador.frio, float(t.get("frio", 0.0))); fin = true
+				elif jugador.invul <= 0.0: fin = true
 			if m.global_position.y < mundo.islas[isla].c.y - 0.2: fin = true
 			if fin: Fx.particulas("magia", m.global_position, Vector3.UP, t.col)
 		else:
@@ -541,7 +588,8 @@ func _process(dt: float) -> void:
 		else: p = cine.p0.lerp(cine.p1, k); m = cine.m0.lerp(cine.m1, k)
 		f = lerpf(cine.f0, cine.f1, k); cam_pos = p; cam_mira = m
 	else:
-		var h := jugador.get_global_transform_interpolated().origin + Vector3(0, 1.75, 0); var d := Vector3(0, 0, 1).rotated(Vector3.RIGHT, pitch).rotated(Vector3.UP, yaw); var L := 8.2 if golem == null or not is_instance_valid(golem) else float([11.5, 13.0, 14.0][mundo.mapa]); if L > 12.0: h.y += 1.3
+		var h := jugador.get_global_transform_interpolated().origin + Vector3(0, 1.75, 0); var d := Vector3(0, 0, 1).rotated(Vector3.RIGHT, pitch).rotated(Vector3.UP, yaw); var L := 8.2 if golem == null or not is_instance_valid(golem) else float([11.5, 13.0, 14.0][mundo.mapa]); if not minis.is_empty(): L = 10.5
+		if L > 12.0: h.y += 1.3
 		if rutas.en_ruta: L = 10.5
 		abierto = lerpf(abierto, 2.6 if rutas.en_ruta else 1.0, 1.0 - exp(-4.0 * real)); RenderingServer.global_shader_parameter_set("agujero", abierto)
 		if cam_pos == Vector3.ZERO: cam_mira = h
@@ -555,10 +603,11 @@ func _process(dt: float) -> void:
 	cam.global_position = p + Fx.empuje_cam; if p.distance_to(m) > 0.01: cam.look_at(m)
 	cam.rotate_object_local(Vector3.RIGHT, n.call(1.0) * s * 0.035); cam.rotate_object_local(Vector3.UP, n.call(2.0) * s * 0.035); cam.rotate_object_local(Vector3.BACK, n.call(3.0) * s * 0.05); cam.fov = lerpf(cam.fov, f, 1.0 - exp(-12.0 * real)) if cine.is_empty() else f
 	if expuesta: expuesta.rotation.y += real * 1.1; expuesta.position.y += sin(Time.get_ticks_msec() * 0.002) * 0.0008
-	if golem and is_instance_valid(golem) and cine.is_empty():
+	for gr in (grandes() if cine.is_empty() else []):
 		# See through whatever part of the boss stands between the camera and the hero.
 		var o := jugador.global_position + Vector3(0, 1.2, 0); var ej := (o - cam.global_position); var lo := ej.length(); ej /= maxf(lo, 0.1)
-		for x in golem.mallas:
+		for x in gr.mallas:
+			if not is_instance_valid(x): continue
 			var q: Vector3 = x.global_transform * x.mesh.get_aabb().get_center() - cam.global_position; var pr := q.dot(ej); x.transparency = move_toward(x.transparency, 0.72 if pr < lo - 1.0 and (q - ej * pr).length() < 2.0 or q.length() < 3.5 else 0.0, real * 5.0)
 	herrero.visible = cam.global_position.distance_to(herrero.global_position + Vector3(0, 1.2, 0)) > 2.6
 	if modo == "libre": hud.aviso_forja(cerca_forja())
@@ -591,7 +640,7 @@ func _bot(dt: float) -> void:
 	for o in enemigos:
 		if o is Enemigo and (o.estado == "avisa" and o.reloj < 0.18 or o.gira > 0.0) and o.global_position.distance_to(p) < 4.0: peligro = true; huye += (p - o.global_position).normalized()
 	for t in tiros: if t.malo and t.m.global_position.distance_to(p) < 2.4: peligro = true; huye += t.d.cross(Vector3.UP)
-	if golem and is_instance_valid(golem) and golem.estado == "ataque" and golem.global_position.distance_to(p) < 7.5: huye = (p - golem.global_position).normalized(); if fmod(t_total, 0.9) < dt * 3: peligro = true
+	for gr in grandes(): if gr.estado == "ataque" and gr.debil == 1.0 and gr.global_position.distance_to(p) < 7.5: huye = (p - gr.global_position).normalized(); if fmod(t_total, 0.9) < dt * 3: peligro = true
 	var lejos := 6.5 if jugador.arma == "ballesta" else 1.4
 	if peligro and not torpe and bot_t <= 0.0: huye.y = 0; c.mov = huye.normalized().rotated(Vector3.UP, 0.5); c.esquivar = true; bot_t = 0.55
 	elif l > lejos: c.mov = v.normalized()
