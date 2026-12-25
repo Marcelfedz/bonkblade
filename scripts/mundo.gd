@@ -108,6 +108,7 @@ func _cargar() -> void:
 						for ix in arr[Mesh.ARRAY_INDEX]: suelo.append(arr[Mesh.ARRAY_VERTEX][ix])
 					else: suelo.append_array(arr[Mesh.ARRAY_VERTEX])
 			Modelos.materiales(m.mesh)
+			if mapa == 0 and i == 2: _volcan(m, c)
 			if String(m.name).begins_with("campana"): m.queue_free()
 			else: m.extra_cull_margin = 2.0
 			if String(m.name).begins_with("techo"): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -139,6 +140,11 @@ func _cargar() -> void:
 
 func _barrera(q: Vector3, d: Vector3) -> void:
 			var v := MeshInstance3D.new(); var pl := QuadMesh.new(); pl.size = Vector2(6.0, 4.2); v.mesh = pl; v.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var sm := ShaderMaterial.new(); sm.shader = Fx.sh.barrera; sm.set_shader_parameter("ruido", Fx.ruido); v.material_override = sm; add_child(v); v.look_at_from_position(q + Vector3(0, 1.9, 0), q + Vector3(0, 1.9, 0) + d); v.visible = false; barreras.append(v)
+
+func _volcan(x: MeshInstance3D, c: Vector3) -> void:
+	for q in x.mesh.get_surface_count():
+		var n: String = x.mesh.surface_get_material(q).resource_name; if not n in ["ground", "lava"]: continue
+		var r := ShaderMaterial.new(); r.shader = load("res://shaders/suelo_lava.gdshader"); r.set_shader_parameter("ruido", Fx.ruido); r.set_shader_parameter("celdas", Fx.celdas); r.set_shader_parameter("c1", Modelos.LAVAS[m][0]); r.set_shader_parameter("c2", Modelos.LAVAS[m][1]); r.set_shader_parameter("fijo", n == "lava"); r.set_shader_parameter("roca", [Color("4a3448"), Color("6f86a8"), Color("2c3f58")][m]); r.set_shader_parameter("centro", Vector2(c.x, c.z)); x.set_surface_override_material(q, r)
 
 func _pasos() -> void:
 	## Castle and fair: zones joined by a passage with a gate that opens.
