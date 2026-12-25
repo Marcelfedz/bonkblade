@@ -14,6 +14,8 @@
 
 - **Quinta versión (2026-12-25):** mundos más grandes; la llave está lejos (copa del árbol gigante, torre del reloj, noria en marcha) y el camino al jefe es una ruta larga con curva; plataformas que parpadean, giran o viajan, brazos giratorios y botones contrarreloj; reliquias y patos en desvíos difíciles; trampolín que te devuelve volando; carpa más alta y piscinas de bolas visibles.
 
+- **Sexta versión (2026-12-25):** mapa 4, **Underbonk**, una mina de seis salas con un objetivo distinto en cada una (horda, romper nidos, mini jefe, aguantar con vagonetas, parejas de mini jefes, jefe final); cinco enemigos nuevos, parkour sobre un lago de lava con chorros, pared hueca con reliquia, música propia y el gusano Gulpworm.
+
 - **5.2 (2026-12-25):** un mini jefe por mapa, cada uno con su truco (`scripts/mini.gd`): King Rattlebone (guardianes), Sir Clankalot (solo cae si se estampa) y Big Cuddles (se divide).
 
 - **5.1 (2026-12-25):** ya no hay puntos sin retorno: trampolín «Volver» junto a los cofres y tras los tramos contrarreloj, y «Volver a la isla» en el menú de pausa; nubes suaves nuevas (`art/nubes.py`).
@@ -30,7 +32,7 @@
 ### Mundo
 - Elementos del mapa con los que jugar: trampas del castillo, coches de choque, carrusel, noria.
 - Vueltas de Gloomhold y Funfear con cambios propios (nieve, incendio, carnaval).
-- Mapa 4: ciudad submarina, fábrica de robots o plató de televisión.
+- Mapa 5: ciudad submarina, fábrica de robots o plató de televisión.
 - Más variedad entre zonas: palancas, puzles, laberinto del castillo, montaña rusa jugable.
 - Más de un recorrido de parkour por mapa, elegido al azar.
 - Recompensa especial por completar todas las reliquias.
