@@ -4,6 +4,7 @@ var golpe_cam := 0.0          # trauma 0..1
 var empuje_cam := Vector3.ZERO
 var fov_extra := 0.0
 var ruido: NoiseTexture2D
+var celdas: NoiseTexture2D   # cracked plates: 0 on the cracks
 var blanco: StandardMaterial3D
 var tinte := {}
 var tipos := {}
@@ -19,6 +20,7 @@ func _ready() -> void:
 	fuente = load("res://ui/title.woff2")
 	var n := FastNoiseLite.new(); n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; n.frequency = 0.012; n.fractal_octaves = 4
 	ruido = NoiseTexture2D.new(); ruido.width = 256; ruido.height = 256; ruido.seamless = true; ruido.generate_mipmaps = true; ruido.noise = n
+	var c := FastNoiseLite.new(); c.seed = 5; c.noise_type = FastNoiseLite.TYPE_CELLULAR; c.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB; c.frequency = 0.021; c.fractal_type = FastNoiseLite.FRACTAL_NONE; celdas = NoiseTexture2D.new(); celdas.width = 512; celdas.height = 512; celdas.seamless = true; celdas.generate_mipmaps = true; celdas.noise = c
 	for k in ["tajo", "anillo", "barrera"]: sh[k] = load("res://shaders/%s.gdshader" % k)
 	blanco = _solido(Color(1, 1, 1), 1.05)
 	var esc: Node = load("res://models/armas.glb").instantiate()
