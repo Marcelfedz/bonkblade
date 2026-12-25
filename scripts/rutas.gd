@@ -45,7 +45,7 @@ const PARKOUR := [
 	[["m", 3.6, 0, 0.2], ["s", 6.4, 30, 0.9], ["s", 6.5, -56, 0.9, {"cae": 1}], ["l", 7.0, 26, 0.6, {"cp": 1}], ["va", 15.4, 0, 0.5, {"mov": Vector3(8.5, 0, 0), "per": 9.0}], ["l", 15.4, 0, 0.6, {"cp": 1, "hito": ["aro_min", -3.2, 0, 1.6, 0]}],
 	["m", 7.0, 44, 0.7, {"chorro": 0.0}], ["m", 7.0, -66, 0.7, {"chorro": 0.5}], ["m", 7.0, 40, 0.7, {"chorro": 0.0}], ["l", 7.2, -18, 0.6, {"cp": 1}], ["s", 10.8, 0, 0.4, {"orb": [4.2, 3, 8.0]}], ["m", 10.8, 0, 0.6, {"cp": 1}], ["viga", 7.6, -34, 0.5, {"trampa": 1}], ["viga", 7.8, 0, 0.5, {"trampa": 1}], ["m", 6.8, 40, 0.5, {"cp": 1}],
 	["va", 15.4, 0, 0.8, {"mov": Vector3(8.5, 0, 0), "per": 8.0}], ["xl", 15.8, 0, 0.6, {"barre": 1.35, "cp": 1}], ["m", 8.0, 0, 0.5, {"cp": 1}], ["s", 6.5, -46, 0.9, {"rit": 0.0}], ["s", 6.5, 56, 0.9, {"rit": 0.5}], ["m", 6.6, 20, 0.8, {"chorro": 0.3}], ["s", 6.5, -40, 0.9, {"cae": 1}], ["l", 7.0, 20, 0.5, {"cp": 1, "fin": 1}],
-	["s", 7.4, 85, 0.9, {"rama": 11}], ["m", 7.4, -20, 0.6, {"cp": 1, "boton": [2, 9.0]}], ["s", 7.4, 50, 1.0, {"g": 2}], ["s", 7.4, -50, 1.0, {"g": 2}], ["s", 7.4, -50, 1.0, {"g": 2}], ["s", 7.4, 50, 1.0, {"g": 2}], ["m", 7.4, 0, 0.8, {"chorro": 0.0}], ["l", 7.8, 0, 0.6, {"cofre": 3, "cp": 1}],
+	["m", 0, 0, 0, {"rama": 11, "rumbo": 90.0, "w": Vector3(83.4, -5.8, -217.3), "chorro": 0.5}], ["m", 0, 0, 0, {"w": Vector3(89.0, -5.2, -223.3), "cp": 1, "boton": [2, 8.5]}], ["s", 0, 0, 0, {"w": Vector3(93.6, -4.8, -229.0), "g": 2}], ["s", 0, 0, 0, {"w": Vector3(98.0, -4.4, -223.5), "g": 2}], ["l", 0, 0, 0, {"w": Vector3(112.0, -4.14, -223.5), "cofre": 3, "cp": 1}],
 	["s", 6.4, -125, -3.2, {"rama": 5}], ["m", 6.6, -30, -2.0, {"pato": 1}]]]
 const SECRETO := [
 	[["m", 3.6, 0, 0.8], ["s", 7.0, 24, 1.2], ["s", 7.2, -40, 1.2, {"cae": 1}], ["bote", 6.6, 0, 0.2], ["m", 6.4, 40, 4.8, {"cp": 1}], ["s", 7.2, -50, 1.0, {"mov": Vector3(0, 0, 2.6), "per": 4.0}], ["viga", 8.0, 20, 0.4, {"trampa": 1}], ["m", 7.4, 30, 0.5, {"cp": 1, "boton": [3, 9.0]}], ["s", 7.2, -40, 1.1, {"g": 3}], ["s", 7.2, 40, 1.1, {"g": 3}], ["s", 7.2, 40, 1.1, {"g": 3}], ["s", 7.2, -40, 1.1, {"g": 3}], ["l", 7.6, 0, 0.6, {"cp": 1}],
@@ -57,7 +57,7 @@ const SECRETO := [
 	["xl", 9.6, 0, 0.4, {"barre": 1.8}], ["s", 11.8, 0, 0.5, {"orb": [4.4, 2, 6.5]}], ["s", 10.8, 20, 0.8, {"mov": Vector3(0, 1.2, 0), "per": 3.2}], ["l", 7.6, 0, 0.8, {"cofre": 2, "cp": 1}]], []]
 const RELIQUIAS := {"1_1": "Cloud in a Jar", "1_2": "Star Compass", "1_3": "Sunbeetle", "1_4": "Captain Quack", "2_1": "Dragon Egg", "2_2": "King's Goblet", "2_3": "Grandma's Croquette", "2_4": "Sir Quackalot", "3_1": "Golden Ticket", "3_2": "Haunted Music Box", "3_3": "Admiral Teddy", "3_4": "Party Quack", "4_1": "Golden Pickaxe", "4_2": "Purple Geode", "4_3": "Lucky Boot", "4_4": "Digger Quack"}
 const PISTAS := {"1": "Lejos: una rama arriba del todo, camino de la llave", "2": "Una subida secreta sale de la segunda zona", "3": "Un desvío difícil en el camino del jefe", "4": "Camino del jefe, mira hacia abajo: hace cuac"}
-const PISTAS4 := {"1": "Glimmer Gallery: hay una pared que suena a hueco", "2": "Lo guardan dos hermanas de ocho patas", "3": "Un desvío difícil sobre el lago de lava", "4": "Lago de lava, mira hacia abajo: hace cuac"}
+const PISTAS4 := {"1": "Glimmer Gallery: hay una pared que suena a hueco", "2": "Lo guardan dos hermanas de ocho patas", "3": "Una de las cascadas de lava tapa algo", "4": "Lago de lava, mira hacia abajo: hace cuac"}
 var juego
 var mapa := 0
 var plats: Array[Dictionary] = []
@@ -76,6 +76,7 @@ var bajo := INF                # lowest step near the hero: how deep a fall may 
 var plano := {}                # laid-out routes
 var tic := 0.0
 var cps := 0
+var hueco := 0.0             # how far the lava curtain is open
 
 func _ready() -> void: mapa = int(Partida.d.mundo)
 
@@ -221,7 +222,7 @@ func _trampa(d: Dictionary) -> void:
 	if mapa == 0: x.mesh = Fx.piezas["fer_trampa"]; var mt := StandardMaterial3D.new(); mt.albedo_color = Color("8a8494"); mt.roughness = 0.9; x.material_override = mt
 
 func _chorro(d: Dictionary) -> void:
-	d.n.add_child(Modelos.pieza("rejilla")); var f := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.75; cm.bottom_radius = 0.5; cm.height = 5.0; cm.radial_segments = 10; cm.rings = 6; f.mesh = cm; f.material_override = Modelos.mat("lava"); f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; d.n.add_child(f); f.position.y = 2.5; f.visible = false; d.fuego = f; var l := OmniLight3D.new(); l.light_color = Color("ff8a3a"); l.omni_range = 7.0; l.light_energy = 0.0; l.position.y = 1.0; d.n.add_child(l); d.brillo = l
+	d.n.add_child(Modelos.pieza("rejilla")); var f := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.75; cm.bottom_radius = 0.5; cm.height = 5.0; cm.radial_segments = 14; cm.rings = 8; cm.cap_top = false; f.mesh = cm; var fm := ShaderMaterial.new(); fm.shader = load("res://shaders/lava_cae.gdshader"); fm.set_shader_parameter("ruido", Fx.ruido); fm.set_shader_parameter("ancho", 5.0); fm.set_shader_parameter("tubo", 1.0); f.material_override = fm; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; d.n.add_child(f); f.position.y = 2.5; f.visible = false; d.fuego = f; var l := OmniLight3D.new(); l.light_color = Color("ff8a3a"); l.omni_range = 7.0; l.light_energy = 0.0; l.position.y = 1.0; d.n.add_child(l); d.brillo = l
 
 const CHORRO := 3.6          # seconds between jets, and how long each one burns
 func calma(d: Dictionary) -> float:
@@ -362,9 +363,16 @@ func _physics_process(dt: float) -> void:
 		if d.has("fuego"): _quema(d, j)
 	if sobre >= 0: _pisa(sobre, j)
 	_mira_botin(dt, j)
+	if mapa == 3 and juego.mundo.cortina.size() > 0: _cortina(dt, j)
 	if con_llave: var q := h + Vector3(0, 2.6, 0) - j.mira * 1.1 + Vector3(0, 0.15 * sin(t * 3.0), 0); con_llave.global_position = con_llave.global_position.lerp(q, 1.0 - exp(-7.0 * dt)); con_llave.rotation.y += dt * 2.0
 	if candado: candado.position.y += sin(t * 2.0) * 0.002
 	if en_ruta and juego.modo == "libre" and h.y < maxf(pozo, bajo - 10.0 if bajo < INF else -INF): caer()
+
+func _cortina(dt: float, j: Jugador) -> void:
+	## The button parts the lava in front of the grotto; the way out opens it too.
+	var g: Array = juego.mundo.cav.gruta; var h := j.global_position; var abre: bool = float(grupos.get(2, 0.0)) > 0.0; var antes := hueco; hueco = move_toward(hueco, 1.0 if abre else 0.0, dt * (1.6 if abre else 2.2)); juego.mundo.descorre(smoothstep(0.0, 1.0, hueco))
+	if antes == 0.0 and hueco > 0.0: Sfx.en("fuego", Vector3(g[0], g[1] + 3.0, g[2]), 8.0, 0.6); Sfx.en("temblor", Vector3(g[0], g[1], g[2]), 4.0, 1.2); Fx.sacudir(0.4)
+	if hueco < 0.55 and h.x > float(g[0]) - 3.4 and h.x < float(g[0]) - 0.7 and absf(h.z - float(g[2])) < 6.0 and h.y > float(g[1]) - 4.0 and h.y < float(g[1]) + 9.0 and j.invul <= 0.0 and juego.modo == "libre": Fx.particulas("fuego", h + Vector3(0, 1, 0), Vector3.LEFT, Color("ff8a2e"), 2.0); j.empellon(Vector3(-13.0 if h.x < float(g[0]) - 1.6 else 13.0, 0, 0), Partida.vida_max() * 0.08)
 
 func giro_brazo(d: Dictionary) -> float: return t * float(d.op.barre)
 
@@ -477,6 +485,7 @@ func libre(p: Vector3, en_suelo: bool) -> bool:
 
 func pasillo(p: Vector3) -> Vector3:
 	## The castle gate is narrow.
+	if mapa == 3: p = juego.mundo.roca_libre(p)
 	if not mapa in [1, 3] or juego.interludio != "parkour": return p
 	var pu: Dictionary = juego.mundo.puentes[juego.mundo.pk]; var v: Vector3 = p - pu.a; var s := v.dot(pu.d); var b := Vector3(-pu.d.z, 0, pu.d.x); var l := v.dot(b); return p - b * (l - clampf(l, -1.9, 1.9)) if s > -0.4 and s < 1.7 else p
 
