@@ -57,6 +57,7 @@ var resorte := 0.0           # just bounced: the jump key must not cut the fligh
 var margen := 0.0            # coyote time
 var pide_salto := 0.0
 var dos := false
+var a_campana := false       # this bolt is for the bell
 
 func _ready() -> void:
 	collision_layer = 0; collision_mask = 1; floor_snap_length = 0.6; floor_max_angle = deg_to_rad(60)
@@ -234,11 +235,15 @@ func _atacar() -> void:
 	var lista: Array = COMBO[arma]; if paso_combo >= lista.size(): paso_combo = 0
 	var g: Dictionary = golpes[arma][paso_combo]; var q: Array = lista[paso_combo]; buffer = 0.0; dados = {}; _disparo = false
 	var dir: Vector3 = ctl.mov.normalized() if ctl.mov.length() > 0.1 else mira
-	var e := objetivo(dir, 16.0 if arma == "ballesta" else 4.6)
+	var e := objetivo(dir, 16.0 if arma == "ballesta" else 4.6); a_campana = false
 	if e:
 		var v: Vector3 = e.global_position - global_position; v.y = 0; girar_a(v); var hueco: float = v.length() - e.radio - 1.5
 		if arma != "ballesta" and hueco > 0.0: impulso = mira * minf(hueco * 5.5, 13.0)
-	else: girar_a(dir); if arma != "ballesta": impulso = mira * 5.0
+	elif arma == "ballesta":
+		# Nobody to shoot at: aim where the camera looks, and lock on to the bell if it is about there.
+		if ctl.mov.length() < 0.1: dir = Vector3(-sin(juego.yaw), 0, -cos(juego.yaw))
+		var b: Vector3 = juego.mundo.islas[juego.isla].campana - global_position; b.y = 0; a_campana = juego.modo == "libre" and juego.interludio == "" and b.length() < 40.0 and dir.angle_to(b) < 0.42; girar_a(b if a_campana else dir)
+	else: girar_a(dir); impulso = mira * 5.0
 	var fu := 1.35 if juego.bonos.has("furia") else 1.0; estado = "atacar"; reloj = 0.0; anim(q[0], 0.06, q[1] * fu, true)
 	var desde: float = maxf(0.0, g.a - 0.17 * q[1]) if arma != "ballesta" else 0.0
 	ap.seek(desde, true); reloj = desde
@@ -314,6 +319,7 @@ func _impacto(radio: float, mult: float, k: float) -> void:
 
 func _disparar() -> void:
 	var p: Vector3 = mano.global_position + mira * 0.7; var n := 3 if Partida.nivel(arma) >= 5 else 1; Sfx.en("disparo", p); Fx.particulas("chispa", p, mira, Partida.color(arma), 0.7); Fx.empujon(-mira * 0.13); Fx.sacudir(0.1); impulso = -mira * 2.2
+	if a_campana: juego.proyectil(p, (juego.mundo.islas[juego.isla].campana + Vector3(0, 2.5, 0) - p).normalized(), Partida.dano(arma), "virote", Partida.color(arma), 44.0); return
 	for i in n: juego.proyectil(p, mira.rotated(Vector3.UP, (i - (n - 1) / 2.0) * 0.16), Partida.dano(arma), "virote", Partida.color(arma), 26.0)
 
 func _especial() -> void:
