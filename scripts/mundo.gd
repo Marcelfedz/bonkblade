@@ -56,6 +56,9 @@ var nube_mat: ShaderMaterial
 var tono := 0.0
 var tono_meta := 0.0
 var calor := 0.0
+var cav := {}                # lava cavern: shape, falls, grotto
+var cortina: Array[ShaderMaterial] = []   # the fall that hides the grotto
+var brasas: GPUParticles3D
 var calor_meta := 0.0
 var losa: Mesh
 var campanas: Array[Node3D] = []
@@ -81,6 +84,7 @@ func aplicar(x: float) -> void:
 	for p in [["alto", "alto"], ["medio", "medio"], ["bajo", "bajo"], ["sol_c", "sol"]]: cielo.set_shader_parameter(p[0], c.call(p[1]))
 	cielo.set_shader_parameter("estrellas", lerpf(a.est, b.est, k)); cielo.set_shader_parameter("luna", lerpf(a.get("luna", 0.0), b.get("luna", 0.0), k)); cielo.set_shader_parameter("aurora", lerpf(a.get("aur", 0.0), b.get("aur", 0.0), k)); sol.light_color = c.call("sol"); sol.light_energy = lerpf(lerpf(a.e_sol, b.e_sol, k), LAVA.e_sol, calor); sol.rotation_degrees = a.ang.lerp(b.ang, k)
 	env.ambient_light_color = c.call("amb"); env.ambient_light_energy = lerpf(lerpf(a.e_amb, b.e_amb, k), LAVA.e_amb, calor); env.fog_light_color = c.call("niebla")
+	for q in ["water", "lago"]: Modelos.mat(q).set_shader_parameter("cielo", c.call("bajo").lerp(c.call("medio"), 0.4))
 	nube_mat.set_shader_parameter("luz", c.call("nl")); nube_mat.set_shader_parameter("sombra", c.call("ns")); nube_mat.set_shader_parameter("lejos", c.call("niebla")); nube_mat.set_shader_parameter("sol", sol.basis.z)
 
 func _process(dt: float) -> void:
@@ -148,6 +152,46 @@ func _pasos() -> void:
 			if n != "reja": h.position.x = -2.35 if n == "puerta_i" else 2.35
 		puentes.append({"a": p0, "b": p1, "d": d, "losas": [], "col": cs, "hecho": false, "hojas": hojas, "llega": de - d * 2.6 + Vector3(0, 0.35, 0)}); _barrera(p0 + d * 0.3, d); _barrera(p1 - d * 0.3, d)
 	if mapa == 2: _feria(ruta)
+	if mapa == 3: env.background_mode = Environment.BG_COLOR; env.background_color = Color("0b060b"); _caverna(ruta)
+
+func _caverna(ruta: String) -> void:
+	cav = JSON.parse_string(FileAccess.get_file_as_string("res://models/min_mundo.json")); var w := MeshInstance3D.new(); w.mesh = _malla(ruta, "muro"); var rm: ShaderMaterial = Modelos.mat("roca").duplicate(); rm.set_shader_parameter("lava_y", cav.lago[1]); w.material_override = rm; w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(w)
+	for i in [3, 4]: for x in islas[i].nodo.find_children("techo_fuera*", "MeshInstance3D", true, false): x.material_override = rm
+	var lago := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(cav.lago[3], cav.lago[4]) * 2.0; lago.mesh = pm; var lm: ShaderMaterial = Modelos.mat("lavalago"); lago.material_override = lm; lago.position = Vector3(cav.lago[0], cav.lago[1], cav.lago[2]); lago.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(lago)
+	var im: Array = []; for q in cav.caidas: im.append(_cascada(Vector3(q[0], q[1], q[2]), q[3], q[4], q[5] > 0))
+	while im.size() < 8: im.append(Vector4.ZERO)
+	lm.set_shader_parameter("caidas", im); var g: Array = cav.gruta; var cu := StaticBody3D.new(); add_child(cu); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(19.0, 1.0, 12.0); cs.shape = bx; cs.position = Vector3(g[0] + 8.2, g[1] - 0.5, g[2]); cu.add_child(cs)
+	for q in cav.luces: var o := OmniLight3D.new(); o.position = Vector3(q[0], q[1], q[2]); o.light_color = Color(String(q[3])); o.omni_range = q[4]; o.light_energy = 2.2; o.distance_fade_enabled = true; o.distance_fade_begin = 70.0; add_child(o)
+	# Embers drifting up from the whole lake.
+	brasas = _chispas(130, 9.0, Vector3(52, 1, 40), Vector2(1.0, 3.4), 0.35, 0.16, 70.0); brasas.position = lago.position + Vector3(0, 2, 0)
+
+func _chispas(n: int, vida: float, caja: Vector3, vel: Vector2, sube: float, tam: float, alcance: float) -> GPUParticles3D:
+	var c := GPUParticles3D.new(); c.amount = n; c.lifetime = vida; c.preprocess = vida; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.visibility_aabb = AABB(Vector3(-alcance, -8, -alcance), Vector3(alcance * 2, 60, alcance * 2)); var p := ParticleProcessMaterial.new(); p.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; p.emission_box_extents = caja; p.direction = Vector3.UP; p.spread = 32.0; p.initial_velocity_min = vel.x; p.initial_velocity_max = vel.y; p.gravity = Vector3(0, sube, 0); p.scale_min = 0.4; p.scale_max = 1.2; p.turbulence_enabled = n > 60; p.turbulence_noise_strength = 1.2; p.turbulence_influence_min = 0.05; p.turbulence_influence_max = 0.12
+	var gr := Gradient.new(); gr.offsets = PackedFloat32Array([0.0, 0.55, 1.0]); gr.colors = PackedColorArray([Color(2.0, 1.1, 0.35), Color(1.5, 0.35, 0.05), Color(0.35, 0.03, 0.0)]); var gt := GradientTexture1D.new(); gt.gradient = gr; gt.use_hdr = true; p.color_ramp = gt; var cv := Curve.new(); cv.add_point(Vector2(0, 1)); cv.add_point(Vector2(0.7, 0.8)); cv.add_point(Vector2(1, 0)); var ct := CurveTexture.new(); ct.curve = cv; p.scale_curve = ct
+	c.process_material = p; var me := SphereMesh.new(); me.radius = tam; me.height = tam * 2.0; me.radial_segments = 6; me.rings = 3; c.draw_pass_1 = me; var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.vertex_color_use_as_albedo = true; c.material_override = mt; add_child(c); return c
+
+func _cascada(p: Vector3, a: float, ancho: float, tapa: bool) -> Vector4:
+	## Pours out of the wall, bends over the lip and drops to the lake: a full sheet and a ragged one in front.
+	var n := Vector3(-cos(a), 0, sin(a)); var l := Vector3(sin(a), 0, cos(a)); var y0: float = cav.lago[1]; var alto := p.y - y0; var C := 14; var F := 34; var g: Array = cav.gruta; var pie := Vector3.ZERO
+	for capa in 2:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var W := ancho * (1.0 - 0.18 * capa)
+		for f in F + 1:
+			var s := float(f) / F; var v := s * s * (alto + 2.5) if s > 0.0 else 0.0; var d := -2.2 + minf(v, 2.2) + 1.5 * (1.0 - exp(-maxf(0.0, v - 1.6) * 0.32)) + 0.55 * capa; var y := p.y - maxf(0.0, v - 1.5) + 0.25 * sin(clampf(v / 1.6, 0, 1) * PI)
+			for k in C + 1: var u := float(k) / C; var q := p + n * (d - 1.5 * pow(absf(2.0 * u - 1.0), 2.2) * smoothstep(1.0, 9.0, v)) + l * (u - 0.5) * W * (1.0 + 0.16 * s); q.y = y - 1.7 * pow(absf(2.0 * u - 1.0), 2.4) * smoothstep(0.0, 1.5, v) + 0.35 * sin(u * 9.0 + capa * 2.0) * smoothstep(0.0, 1.0, v) * (1.0 - smoothstep(1.0, 6.0, v)); st.set_uv(Vector2(u, v)); st.add_vertex(q); pie = p + n * d
+		for f in F: for k in C: var i := f * (C + 1) + k; for x in [i, i + 1, i + C + 2, i, i + C + 2, i + C + 1]: st.add_index(x)
+		st.generate_normals(); var m := MeshInstance3D.new(); m.mesh = st.commit(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/lava_cae.gdshader"); sm.set_shader_parameter("ruido", Fx.ruido); sm.set_shader_parameter("ancho", W); sm.set_shader_parameter("capa", float(capa)); sm.set_shader_parameter("base", y0); sm.set_shader_parameter("dintel", float(g[1]) + 5.6); m.material_override = sm; m.extra_cull_margin = 1.0; add_child(m); if tapa: cortina.append(sm)
+	pie.y = y0; var c := _chispas(34, 1.5, Vector3(ancho * 0.36, 0.3, ancho * 0.36), Vector2(5.0, 13.0), -15.0, 0.24, 14.0); c.position = pie + n * 0.8; var o := OmniLight3D.new(); o.light_color = Color("ff7a2a"); o.omni_range = 26.0; o.light_energy = 5.0; o.position = pie + n * 5.0 + Vector3(0, 7, 0); o.distance_fade_enabled = true; o.distance_fade_begin = 90.0; add_child(o); return Vector4(pie.x, pie.z, ancho * 0.6, 1.0)
+
+func descorre(x: float) -> void: for m in cortina: m.set_shader_parameter("abre", x)
+
+func roca_libre(p: Vector3, radio := 0.7) -> Vector3:
+	## Keeps the hero inside the lava cavern: the walls are walls, except the mouth of the grotto.
+	if cav.is_empty(): return p
+	var g: Array = cav.gruta; if p.x > float(g[0]) - 9.0 and p.x < float(g[0]) - 1.2 and absf(p.z - float(g[2])) < 4.6 and p.y > float(g[1]) - 0.9: return p
+	if p.x >= float(g[0]) - 1.2 and absf(p.z - float(g[2])) < 6.5 and p.y > float(g[1]) - 0.9 and p.y < float(g[1]) + 7.0: return Vector3(minf(p.x, float(g[0]) + float(g[4])), p.y, float(g[2]) + clampf(p.z - float(g[2]), -float(g[3]), float(g[3])))
+	var e: Array = cav.elipse; var v := Vector2((p.x - e[0]) / e[2], (p.z - e[1]) / e[3]); var l := v.length(); if l < 0.7: return p
+	var a := fposmod(atan2(-v.y, v.x), TAU) / TAU * 72.0; var k := int(a); var lim: float = lerpf(cav.muro[k % 72], cav.muro[(k + 1) % 72], a - k) - (radio + 0.6) / 80.0
+	return p if l < lim else Vector3(e[0] + v.x / l * lim * e[2], p.y, e[1] + v.y / l * lim * e[3])
 
 func _feria(ruta: String) -> void:
 	var pie := MeshInstance3D.new(); pie.mesh = _malla(ruta, "noria_pie"); pie.position = Vector3(-78, -0.3, 0); pie.rotation.y = PI / 2; add_child(pie); var rueda := MeshInstance3D.new(); rueda.mesh = _malla(ruta, "noria"); rueda.position = Vector3(-78, 16.6, 0); rueda.rotation.y = PI / 2; add_child(rueda); noria = rueda

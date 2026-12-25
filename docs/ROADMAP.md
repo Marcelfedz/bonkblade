@@ -14,6 +14,8 @@
 
 - **Quinta versión (2026-12-25):** mundos más grandes; la llave está lejos (copa del árbol gigante, torre del reloj, noria en marcha) y el camino al jefe es una ruta larga con curva; plataformas que parpadean, giran o viajan, brazos giratorios y botones contrarreloj; reliquias y patos en desvíos difíciles; trampolín que te devuelve volando; carpa más alta y piscinas de bolas visibles.
 
+- **6.1 (2026-12-25):** la ballesta toca la campana y rompe jarrones de lejos; lava, agua y roca nuevas (`shaders/lava_lago`, `lava_cae`, `agua`, `roca`); caverna de paredes suaves que ya no se atraviesan; la reliquia 3 de Underbonk está en una gruta tras una cascada que se abre con un botón.
+
 - **Sexta versión (2026-12-25):** mapa 4, **Underbonk**, una mina de seis salas con un objetivo distinto en cada una (horda, romper nidos, mini jefe, aguantar con vagonetas, parejas de mini jefes, jefe final); cinco enemigos nuevos, parkour sobre un lago de lava con chorros, pared hueca con reliquia, música propia y el gusano Gulpworm.
 
 - **5.2 (2026-12-25):** un mini jefe por mapa, cada uno con su truco (`scripts/mini.gd`): King Rattlebone (guardianes), Sir Clankalot (solo cae si se estampa) y Big Cuddles (se divide).

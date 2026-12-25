@@ -14,6 +14,37 @@ CR = {"min1": "ffb84a", "min2": "5ce0ff", "min3": "ffa03a", "min4": "8dff9a", "m
 B = lambda n: V((Z[n]["c"][0], -Z[n]["c"][2], Z[n]["c"][1]))
 
 
+class Suave:
+    """Smooth-shaded skins with shared vertices and a colour per vertex; the rock shader adds the relief."""
+    def __init__(self): self.v, self.f, self.c = [], [], []
+
+    def grid(self, rows, col, flip=False, closed=True, skip=None):
+        n = len(self.v); M = len(rows[0]); self.v += [p for q in rows for p in q]; self.c += [col(p) for q in rows for p in q]
+        for i in range(len(rows) - 1):
+            for j in range(M if closed else M - 1):
+                k = (j + 1) % M; q = (n + i * M + j, n + i * M + k, n + (i + 1) * M + k, n + (i + 1) * M + j)
+                if skip and skip(sum((self.v[x] for x in q), V((0, 0, 0))) / 4): continue
+                self.f.append(q[::-1] if flip else q)
+
+    def bola(self, r, xf, col, seed=0, rough=.35, sub=3):
+        b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=sub, radius=r); n = len(self.v); o = V((seed * 7.3, seed * 3.1, seed * 1.7)); b.verts.ensure_lookup_table()
+        for v in b.verts: d = v.co / r; self.v.append(xf @ (v.co * (1 + rough * noise.noise(d * 1.1 + o) + rough * .45 * noise.noise(d * 2.6 + o)))); self.c.append(col(self.v[-1]))
+        self.f += [tuple(n + v.index for v in f.verts) for f in b.faces]; b.free()
+
+    def torno(self, x, y, prof, col, N=22, rough=.12, seed=0):
+        """A pillar turned on a lathe: prof = [(radius, z)...]."""
+        rows = []
+        for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+            K = max(2, int(abs(z1 - z0) / 1.6))
+            for i in range(K): t = i / K; u = t * t * (3 - 2 * t); rows.append((r0 + (r1 - r0) * u, z0 + (z1 - z0) * t))
+        rows.append(prof[-1]); self.grid([[V((x + q * k * math.cos(j * TAU / N), y + q * k * math.sin(j * TAU / N), z)) for j in range(N) for k in [1 + rough * noise.noise(V((math.cos(j * TAU / N) * 1.4, math.sin(j * TAU / N) * 1.4, z * .16 + seed * 3.3))) * 2]] for q, z in rows], col); n = len(self.v); self.v.append(V((x, y, prof[-1][1] + .1))); self.c.append(col(self.v[-1])); self.f += [(n - N + j, n - N + (j + 1) % N, n) for j in range(N)]
+
+    def build(self, name, slot="roca"):
+        me = bpy.data.meshes.new(name); me.from_pydata(self.v, [], self.f); me.materials.append(bpy.data.materials.get(slot) or bpy.data.materials.new(slot)); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.update(); a = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+        for l in me.loops: a.data[l.index].color = (*self.c[l.vertex_index], 1)
+        me.color_attributes.active_color = a; o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o
+
+
 def way(a, b):
     d = B(b) - B(a); return math.atan2(d.y, d.x)
 
@@ -64,15 +95,16 @@ def room(name, seed, gates, floor, props, forge_at, bell_at, H=13.2):
     props(m, out, solid, P, r)
     for q in gates: x, y = P(q, R - .1); frame(m, at(x, y, 0, rz=q + math.pi / 2), 2.85, 5.0, "ffd27a"); out["luces"].append([*g(*P(q, R - 1.4), 3.6), "ffc070", 9])
     # Rock shell and roof: no collision and no shadow of their own.
-    t = Mesh(seed + 50); K = [(.35, -.4), (.5, 1.2), (1.1, 3.0), (1.6, 5.3), (1.5, 7.6), (.2, H - 3.6), (-R * .2, H - 1.9), (-R * .5, H - .6), (-R + .01, H)]; N = 52; prev = None; hw = 3.05 / R
-    for i, (o, z) in enumerate(K):
-        row = [V(((R + o + (max(0, .9 * noise.noise(V((math.cos(j * TAU / N) * 3, math.sin(j * TAU / N) * 3, z * .4 + seed)))) + r.uniform(0, .3)) * (i < 8)) * math.cos(j * TAU / N), (R + o + (max(0, .9 * noise.noise(V((math.cos(j * TAU / N) * 3, math.sin(j * TAU / N) * 3, z * .4 + seed)))) + r.uniform(0, .3)) * (i < 8)) * math.sin(j * TAU / N), z + (r.uniform(-.35, .35) if 0 < i < 8 and abs(z - 5.3) > .1 else 0))) for j in range(N)]
-        if prev:
-            for j in range(N):
-                k = (j + 1) % N
-                if i <= 3 and near((j + .5) * TAU / N, gates, hw): continue
-                c = mix(mix(R1, rgb(col), .1), R3, i / 9 + r.uniform(-.12, .12)); t.face((prev[j], row[j], row[k]), c, "prop" if i < 6 else "solid", .09); t.face((prev[j], row[k], prev[k]), mix(c, R2, .25), "prop" if i < 6 else "solid", .09)
-        prev = row
+    t = Mesh(seed + 50); sv = Suave(); hw = 3.05 / R; N = 128; tc = rgb(col)
+    K = [(.35, -.5), (.45, 1.0), (.9, 2.6), (1.5, 4.4), (1.75, 6.2), (1.3, 7.8), (.1, H - 3.4), (-R * .16, H - 2.0), (-R * .42, H - .8), (-R * .72, H - .15), (-R + .01, H)]
+    def perfil(z0):  # smooth curve through K, by index
+        x = z0 * (len(K) - 1); k = min(int(x), len(K) - 2); f = x - k; p = [K[max(0, min(len(K) - 1, k + d))] for d in (-1, 0, 1, 2)]; h = lambda a, b, c, d: .5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f ** 3); return h(*[q[0] for q in p]), h(*[q[1] for q in p])
+    rows = []
+    for i in range(37):
+        o, z = perfil(i / 36); pared = max(0, 1 - max(0, i - 24) / 12) * min(1, .25 + i / 8); row = []
+        for jj in range(N): a = jj * TAU / N; n = V((math.cos(a) * 2.6, math.sin(a) * 2.6, z * .22 + seed)); b = max(0, 1.9 * noise.noise(n)) + .7 * max(0, noise.noise(n * 2.3)) + .28 * abs(noise.noise(n * 5)); q = max(0, R + o + b * pared); row.append(V((q * math.cos(a), q * math.sin(a), z + (.5 * noise.noise(n * 1.7) if 3 < i < 34 else 0))))
+        rows.append(row)
+    pc = lambda p: mix(mix(mix(R1, R2, .35), tc, .12), R3, max(0, min(1, p.z / H)) ** 1.4 * .85); sv.grid(rows, pc, flip=True, skip=lambda c: c.z < 5.15 and near(math.atan2(c.y, c.x), gates, hw))
     for i in range(26): a, q = r.uniform(0, TAU), R * .85 * math.sqrt(r.random()); h = r.uniform(1, 3.4); t.cyl(.03, r.uniform(.25, .6), h, mix(R1, R3, r.random()), at(q * math.cos(a), q * math.sin(a), H - .4 - 2.2 * (q / R) ** 2 - h / 2 + .4), n=6, top=R2)
     for i in range(9):  # crystals growing out of the wall
         a = i * TAU / 9 + r.uniform(-.2, .2)
@@ -82,18 +114,14 @@ def room(name, seed, gates, floor, props, forge_at, bell_at, H=13.2):
         a = i * TAU / 30 + r.uniform(-.06, .06)
         if near(a, gates, hw * 1.45): continue
         if i % 5 == 2: F = at(*P(a, R + .75), 0, rz=a + math.pi / 2); t.box((.55, .5, 11), WD, F @ at(z=5.4, rx=.05), slot="prop", bev=.07, top=WD2); t.box((.8, .3, .3), IR2, F @ at(y=-.1, z=2.3), slot="prop", bev=.04); t.box((.8, .3, .3), IR2, F @ at(y=-.25, z=5.6), slot="prop", bev=.04); t.box((.4, .4, 4.2), WD2, F @ at(y=1.0, z=8.6, rx=.8), slot="prop", bev=.06)
-        else: q = r.uniform(1.0, 2.1); t.rock(q, mix(mix(R1, R2, r.random()), rgb(col), .12), at(*P(a, R + .75 + q * .55), r.uniform(-.2, .5), rz=a, s=(.8, 1.1, r.uniform(.8, 1.9))), slot="prop", rough=.35, sub=2, seed=i, top=mix(R2, rgb(col), .3)); q *= .7; t.rock(q, mix(R1, R3, r.random() * .5), at(*P(a + .09, R + 2.5 + q * .3), r.uniform(3.6, 8), s=(1.0, 1.4, 1.0)), slot="prop", rough=.35, sub=2, seed=i + 40, top=mix(R2, rgb(col), .2))
+        else: q = r.uniform(1.0, 2.1); c = mix(mix(R1, R2, r.random()), tc, .15); sv.bola(q, at(*P(a, R + .75 + q * .55), r.uniform(-.2, .5), rz=a, s=(.8, 1.1, r.uniform(.8, 1.9))), lambda p, c=c: c, seed=i)
     for i in range(3): a = gates[0] + 1.2 + i * 1.75; x, y = P(a, R * .72); out["luces"].append([*g(x, y, 5.2), "%02x%02x%02x" % tuple(int(int(col[k:k + 2], 16) * .62 + v * .38) for k, v in ((0, 255), (2, 236), (4, 214))), 17])
     if name in ("min4", "min5"):  # seen from the lava cavern
-        prev = None
-        for i, (o, z) in enumerate(((4.6, -34), (4.5, -12), (4.3, -.6), (4.3, 5.4), (5.2, 11), (-2, 17.5), (-R + .01, 19.5))):
-            row = [V(((R + o + (r.uniform(0, 1.6) if i not in (2, 3) else 0)) * math.cos(j * TAU / N), (R + o + (r.uniform(0, 1.6) if i not in (2, 3) else 0)) * math.sin(j * TAU / N), z)) for j in range(N)]
-            if prev:
-                for j in range(N):
-                    k = (j + 1) % N
-                    if i == 3 and near((j + .5) * TAU / N, gates, hw * 1.1): continue
-                    c = mix(rgb("5a3a48"), R3, r.uniform(.1, .6)); t.face((prev[j], prev[k], row[k], row[j]), c, "solid", .08)
-            prev = row
+        PR = [(4.6, -36), (4.8, -22), (4.5, -9), (4.3, -.6), (4.3, 5.4), (5.2, 11), (3.0, 15.0), (-3, 17.6), (-R + .01, 19.5)]; rows = []
+        for (o0, z0), (o1, z1) in zip(PR, PR[1:]):
+            for i in range(5): t0 = i / 5; z = z0 + (z1 - z0) * t0; o = o0 + (o1 - o0) * t0 * t0 * (3 - 2 * t0); rows.append([V(((R + o + g1) * math.cos(jj * TAU / N), (R + o + g1) * math.sin(jj * TAU / N), z)) for jj in range(N) for n in [V((math.cos(jj * TAU / N) * 3, math.sin(jj * TAU / N) * 3, z * .1 + seed + 9))] for g1 in [max(-.1, 2.6 * noise.noise(n) + .8 * noise.noise(n * 2.7)) * (0.15 if -2 < z < 6 else 1)]])
+        rows.append([V((.01 * math.cos(jj * TAU / N), .01 * math.sin(jj * TAU / N), 19.5)) for jj in range(N)]); fu = Suave(); fu.grid(rows, lambda p: mix(rgb("6a4a5c"), R3, .3 + .02 * p.z), skip=lambda c: -.8 < c.z < 5.6 and near(math.atan2(c.y, c.x), gates, hw * 1.15)); fu.build("techo_fuera")
+    sv.build("techo_roca")
     t.build("techo", ao=.55, dist=4.5, rays=12)
     finish(m, name, out, forge_at[0], forge_at[1], bell_at[0], bell_at[1])
 
@@ -199,37 +227,58 @@ def min6():
     room("min6", 26, [a0], ("5a3a48", "8a5a62"), props, (a0 + .62, 16.4), (a0 + math.pi - 1.0, 13.0), 17)
 
 
+RUTA = [(8, 174), (11, 180), (18, 181), (25, 180), (40, 181), (55, 186), (61, 184), (65, 190), (70, 194), (73, 201), (76, 211), (76, 222), (71, 228), (65, 232), (62, 238), (52, 250), (40, 260), (32, 264), (27, 260), (21, 262), (14, 264), (9, 261), (2, 258), (50, 190), (43, 191), (83, 217), (89, 223), (94, 229), (98, 223)]
+CX, CY, RX, RY, L = 8, 221, 92, 74, -35.0
+GY, GZ, GX = 223.5, -4.2, 103.6          # secret grotto: axis, floor and mouth, behind a lava fall
+
+
+def muro_r(a, z):
+    """Radius factor of the cavern wall: big bays, ledges and lumps, and a fixed distance round the grotto mouth."""
+    d = V((math.cos(a) * 2.3, math.sin(a) * 2.3, z * .035)); q = 1 + .12 * noise.noise(d) + .045 * noise.noise(d * 2.9) + .014 * noise.noise(d * 7) + .020 * math.sin(z * .62 + 5 * noise.noise(d * 1.3)) * (.6 + noise.noise(d * 2))
+    y = CY + RY * q * math.sin(a); k = max(0, 1 - max(0, abs(y - GY) - 7) / 13) * max(0, 1 - max(0, abs(z - GZ - 3) - 9) / 14) if math.cos(a) > 0 else 0; k = k * k * (3 - 2 * k); return q * (1 - k) + ((GX - CX) / (RX * max(.2, math.cos(a)))) * k
+
+
 def min_mundo():
-    m = Mesh(1); r = random.Random(5); cx, cy, rx, ry, L = 8, 221, 92, 74, -35.0; ro = [(B("min4"), 25), (B("min5"), 26)]; N = 64; prev = None
-    K = [(1.0, L - 1), (1.04, L + 10), (1.0, L + 24), (1.02, L + 40), (.93, L + 54), (.7, L + 66), (.36, L + 72), (.01, L + 74)]
-    for i, (k, z) in enumerate(K):
-        row = []
-        for j in range(N): a = j * TAU / N; q = k * (1 + .13 * noise.noise(V((math.cos(a) * 2.4, math.sin(a) * 2.4, z * .05))) * (i < 7)); row.append(V((cx + rx * q * math.cos(a), cy + ry * q * math.sin(a), z + (r.uniform(-2, 2) if 0 < i < 7 else 0))))
-        if prev:
-            for j in range(N):
-                n2 = (j + 1) % N; ce = (prev[j] + row[n2]) / 2
-                if any((ce.xy - c.xy).length < w for c, w in ro) and i < 6: continue
-                c = mix(rgb("8a3f3a"), rgb("34283e"), i / 5 + r.uniform(-.12, .12)); m.face((prev[j], row[j], row[n2]), c, var=.1); m.face((prev[j], row[n2], prev[n2]), mix(c, rgb("5a4058"), .3), var=.1)
-        prev = row
-    for (c, w), other in zip(ro, ("min3", "min6")):  # rock behind the two rooms, so no sky shows round them
-        ga = math.atan2(B(other).y - c.y, B(other).x - c.x); M = 40; rows = [L - 1, c.z - 2, c.z + 7.5, c.z + 22, c.z + 40, L + 76]
-        for z0, z1 in zip(rows, rows[1:]):
-            for j in range(M):
-                a, b = j * TAU / M, (j + 1) * TAU / M; q = w + 1.5; mx, my = c.x + q * math.cos(a), c.y + q * math.sin(a)
-                if ((mx - cx) / rx) ** 2 + ((my - cy) / ry) ** 2 < .82 or (z0 == rows[1] and near((a + b) / 2, [ga], .2)): continue
-                f = lambda t, z: V((c.x + q * math.cos(t), c.y + q * math.sin(t), z)); m.face((f(a, z0), f(a, z1), f(b, z1), f(b, z0)), mix(rgb("6a3038"), rgb("2c2438"), (z0 - L) / 90 + r.uniform(-.1, .1)), var=.1)
-    for i in range(24):  # lava lake in rings, so the shader has vertices to work with
-        a, b = i * TAU / 24, (i + 1) * TAU / 24; f = lambda q, t: V((cx + rx * 1.08 * q * math.cos(t), cy + ry * 1.08 * q * math.sin(t), L)); m.face((f(0, 0), f(.5, a), f(.5, b)), rgb("ff8a3a"), "lava"); m.face((f(.5, a), f(1, a), f(1, b), f(.5, b)), rgb("ff8a3a"), "lava")
-    for i in range(34):  # pillars and islets
-        a, q = r.uniform(0, TAU), r.uniform(.62, .98); x, y = cx + rx * q * math.cos(a), cy + ry * q * math.sin(a)
-        if any((V((x, y)) - c.xy).length < w + 5 for c, w in ro): continue
-        s = r.uniform(2, 5); h = r.uniform(7, 26) if i % 4 else 72; [m.cyl(s * (1.25 - .3 * k) if h < 70 else s * (1.5, 1.0, 1.4)[k], s * (.95 - .3 * k) if h < 70 else s * (1.0, 1.4, 2.4)[k], h / 3, mix(rgb("7a3a3a"), rgb("3a2c44"), (k + .5) / 3), at(x, y, L + h / 3 * (k + .5)), n=8, top=rgb("8a6070")) for k in range(3)]
-        if i % 3 == 0 and h < 70: [m.cyl(.5, .02, 4.4 + k, rgb("ff9a5a"), at(x, y, L + h + 1.2, rx=.35 * (k - 1), ry=.3 * (k % 2)), n=6, slot="glow") for k in range(3)]
-    for a in (.1, 1.05, 2.5, 3.3, 4.0, 5.6):  # lava falls
-        x, y = cx + rx * .97 * math.cos(a), cy + ry * .97 * math.sin(a); F = at(x, y, 0, rz=a); w = r.uniform(3, 6); z1 = r.uniform(2, 14)
-        for k in range(6): zz, z2 = L + (z1 - L) * k / 6, L + (z1 - L) * (k + 1) / 6; m.face([F @ V((-1.5 + .25 * k, -w / 2, zz)), F @ V((-1.5 + .25 * (k + 1), -w / 2, z2)), F @ V((-1.5 + .25 * (k + 1), w / 2, z2)), F @ V((-1.5 + .25 * k, w / 2, zz))], rgb("ffa050"), "lava")
-    for i in range(60): a, q = r.uniform(0, TAU), math.sqrt(r.random()) * .85; h = r.uniform(4, 15); m.cyl(.1, r.uniform(1, 2.6), h, mix(rgb("4a3448"), rgb("2c2438"), r.random()), at(cx + rx * q * math.cos(a), cy + ry * q * math.sin(a), L + 73 - 26 * q * q - h / 2), n=6)
-    m.build("entorno")
+    m = Mesh(1); r = random.Random(5); cx, cy, rx, ry = CX, CY, RX, RY; ro = [(B("min4"), 25), (B("min5"), 26)]; N = 256; w = Suave(); rows = []
+    K = [(1.0, L - 3), (1.0, L + 40), (.985, L + 50), (.93, L + 57), (.83, L + 63), (.68, L + 68), (.5, L + 71.5), (.3, L + 73.4), (.12, L + 74), (.0005, L + 74)]
+    for (k0, z0), (k1, z1) in zip(K, K[1:]):
+        n = 30 if z1 - z0 > 20 else 4
+        for i in range(n): t = i / n; z = z0 + (z1 - z0) * t; k = k0 + (k1 - k0) * t; rows.append([V((cx + rx * k * q * math.cos(a), cy + ry * k * q * math.sin(a), z + (2.2 * noise.noise(V((math.cos(a) * k * 5, math.sin(a) * k * 5, 3))) if z > L + 44 else 0))) for a in [j * TAU / N for j in range(N)] for q in [muro_r(a, z)]])
+    low, mid, top = rgb("7a4644"), rgb("5c4358"), rgb("2c2438"); pc = lambda p: mix(mix(low, mid, (p.z - L) / 34), top, max(0, (p.z - L - 30) / 40)); hueco = lambda c: c.x > 90 and abs(c.y - GY) < 5.0 - max(0, c.z - GZ - 3.4) * .9 and GZ - .3 < c.z < GZ + 7.2
+    w.grid(rows, pc, flip=True, skip=lambda c: c.z < L + 58 and any((c.xy - q.xy).length < d for q, d in ro) or hueco(c))
+    for (c, d), other in zip(ro, ("min3", "min6")):  # rock behind the two rooms, so no sky shows round them
+        ga = math.atan2(B(other).y - c.y, B(other).x - c.x); q = d + 1.5; M = 72; zs = [L - 3 + i * 3.2 for i in range(26)]; w.grid([[V((c.x + (q + 1.6 * noise.noise(V((math.cos(a) * 3, math.sin(a) * 3, z * .1)))) * math.cos(a), c.y + (q + 1.6 * noise.noise(V((math.cos(a) * 3, math.sin(a) * 3, z * .1)))) * math.sin(a), z)) for a in [j * TAU / M for j in range(M)]] for z in zs], pc, flip=True, skip=lambda p, c=c, ga=ga: ((p.x - cx) / rx) ** 2 + ((p.y - cy) / ry) ** 2 < .80 or (c.z - 2 < p.z < c.z + 8 and near(math.atan2(p.y - c.y, p.x - c.x), [ga], .2)))
+    n = 0
+    for i in range(90):  # pillars and islets, clear of every step
+        if n > 30: break
+        a, q = r.uniform(0, TAU), r.uniform(.45, .93); x, y = cx + rx * q * math.cos(a), cy + ry * q * math.sin(a); s = r.uniform(2, 4.4); alto = n % 4 == 0
+        if any((V((x, y)) - c.xy).length < d + 4 for c, d in ro) or any(math.hypot(x - u, y - v) < s * (1.5 if alto else 1.3) + 4.2 for u, v in RUTA): continue
+        h = r.uniform(7, 24); n += 1
+        if alto: w.torno(x, y, [(s * 1.9, L - 2), (s * 1.15, L + 9), (s * .8, L + 28), (s * 1.0, L + 48), (s * 2.0, L + 62), (s * 3.4, L + 73)], pc, seed=i, rough=.16)
+        else: w.torno(x, y, [(s * 1.35, L - 2), (s * 1.0, L + h * .3), (s * .72, L + h * .75), (s * .5, L + h), (.05, L + h + .7)], pc, seed=i, rough=.2)
+        if n % 3 == 1 and not alto: [m.cyl(.5, .02, 4.4 + k, rgb("ff9a5a"), at(x, y, L + h + 1.0, rx=.35 * (k - 1), ry=.3 * (k % 2)), n=6, slot="glow") for k in range(3)]
+    for i in range(70):  # stalactites
+        a, q = r.uniform(0, TAU), math.sqrt(r.random()) * .84; h = r.uniform(4, 16); x, y = cx + rx * q * math.cos(a), cy + ry * q * math.sin(a); z = L + 74 - 24 * q ** 3; w.torno(x, y, [(r.uniform(1.2, 2.8), z), (.9, z - h * .35), (.4, z - h * .75), (.04, z - h)], pc, N=10, seed=i); 
+    # Fallen blocks along the shore.
+    for i in range(46): a = i * TAU / 46 + r.uniform(-.05, .05); q = muro_r(a, L + 2) - .015; x, y = cx + rx * q * math.cos(a), cy + ry * q * math.sin(a); (w.bola(r.uniform(2, 4.6), at(x, y, L + r.uniform(-.5, 1.5), rz=a, s=(1, 1.2, r.uniform(.6, 1.2))), pc, seed=i, sub=3) if not any((V((x, y)) - c.xy).length < d for c, d in ro) else None)
+    # The falls: where they leave the wall. The first one hides the grotto.
+    caidas = [[*g(GX - .4, GY, GZ + 13.5), 0.0, 11.0, 1]]
+    for a, z1, an in ((1.02, 9, 7), (2.45, 15, 9), (3.3, 4, 6), (4.05, 13, 8), (5.55, 11, 8), (.55, 17, 6)): q = muro_r(a, z1); caidas.append([*g(cx + rx * q * math.cos(a), cy + ry * q * math.sin(a), z1), a, an, 0])
+    for x, z, y, a, an, _ in caidas:  # a lip of rock and boulders hugging each spring
+        F = at(x, -y, z, rz=a)
+        for k in (-1, 1): [w.bola(1.5 + .5 * q, F @ at(-.6 - .2 * q, k * (an / 2 + .1 + .45 * q), .5 - 2.0 * q, s=(1.35, .85, 1.15)), pc, seed=int(an * 7 + q + k * 3), sub=3) for q in range(3)]
+        w.bola(1.7, F @ at(-.9, 0, 1.75, s=(1.5, an * .36, .72)), pc, seed=int(an * 3), sub=3)
+    # Grotto: a short cave lit by crystals, with a proper floor.
+    A = 26; rows = []
+    for i in range(23):
+        t = i / 22; x = GX - 1.6 + 19.5 * t; ab = 1 if t < .72 else math.sqrt(max(0, 1 - ((t - .72) / .28) ** 2)); W = (4.6 + 1.5 * math.sin(min(1, t * 1.6) * math.pi * .5)) * (.02 + .98 * ab); hh = (6.4 + 2.2 * math.sin(min(1, t * 1.5) * math.pi * .5)) * (.05 + .95 * ab)
+        rows.append([V((x, GY + W * c * k, GZ - .5 + (hh + .5) * max(0, sn) ** .75 * k)) for j in range(A) for c, sn in [(math.cos(math.pi * j / (A - 1)), math.sin(math.pi * j / (A - 1)))] for k in [1 + .10 * noise.noise(V((x * .35, c * 2.2, sn * 2.2 + 7)))]])
+    gc = lambda p: mix(rgb("6a4a72"), rgb("3a2c4c"), (p.z - GZ) / 9); w.grid(rows, gc, closed=False, flip=True)
+    for i in range(26): x = GX - 1.2 + .75 * i; an = 4.4 if x < GX + 2 else 5.6; m.box((.80, 2 * an * (1 if x < GX + 12.5 else max(.2, 1 - ((x - GX - 12.5) / 6.5) ** 2) ** .5), .5), mix(rgb("6e5a78"), rgb("8a7490"), r.random()), at(x, GY, GZ - .26 + r.uniform(-.02, .02)), slot="ground", bev=.05, var=.08)
+    for x, y, s, c in ((GX + 6, GY + 4.6, 1.5, "c58aff"), (GX + 9.5, GY - 4.9, 1.8, "5ce0ff"), (GX + 15.4, GY + 2.6, 1.6, "ff8ae0"), (GX + 3.4, GY - 4.3, 1.0, "ffb84a")): gem(m, x, y, GZ, s, c, int(x))
+    for i in range(3): coins(m, GX + 11.5 + 1.4 * i, GY + (3.6, -3.4, 3.2)[i], GZ, .8 + .15 * i, i + 4)
+    w.build("muro"); m.build("entorno")
+    out = dict(caidas=caidas, lago=[cx, L, -cy, rx * 1.14, ry * 1.14], muro=[round(min(muro_r(j * TAU / 72, z) for z in (-22, -16, -10, -5, 0, 5)), 4) for j in range(72)], elipse=[cx, -cy, rx, ry], gruta=[GX, GZ, -GY, 4.1, 16.4], luces=[[GX + 5, GZ + 3.4, -GY, "d8a0ff", 12], [GX + 13, GZ + 3.4, -GY, "9adcff", 12]])
     def tunnel(k, a, b):
         p, q = B(a), B(b); d = q - p; h = V((d.x, d.y, 0)).normalized(); A = p + h * (Z[a]["s"][1] - .7); C = q - h * (Z[b]["s"][1] - .7); m = Mesh(30 + k); F0 = Matrix.Translation(A) @ (C - A).to_track_quat("X", "Z").to_matrix().to_4x4(); L = (C - A).length; pr = None; n = int(L / 1.7)
         for i in range(n + 1):
@@ -249,7 +298,7 @@ def min_mundo():
     for i in range(6): m.box((.86, .26, 4.9), mix(WD, WD2, m.r.random()), at(-2.2 + .88 * i, 0, 2.45), bev=.05)
     for z in (.8, 2.5, 4.2): m.box((5.4, .42, .34), IR2, at(z=z), bev=.05); [m.rock(.12, IR, at(-2.2 + .88 * i, s * .22, z), rough=0) for i in range(6) for s in (-1, 1)]
     m.cyl(.9, .9, .5, rgb("ffc83a"), at(z=2.5, rx=1.571), n=12, bev=.05); m.box((.9, .56, .2), INK, at(z=2.5, ry=.785), bev=.02); m.box((.9, .56, .2), INK, at(z=2.5, ry=-.785), bev=.02); m.build("reja", ao=.4, dist=.6)
-    export("min_mundo.glb"); (ROOT / "models" / "min_mundo.json").write_text("{}")
+    export("min_mundo.glb"); (ROOT / "models" / "min_mundo.json").write_text(json.dumps(out))
 
 
 def ala(name, L, bone, skin, n=3):
