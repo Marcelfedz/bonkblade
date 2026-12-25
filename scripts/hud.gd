@@ -247,12 +247,13 @@ func _hacer_pausa() -> void:
 	p_pausa = _tapa(); var v: VBoxContainer = p_pausa.get_meta("v"); var t := _l(60, f_t, CLARO, 0); t.text = "Pausa"; t.reparent(v); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; var b := _boton("Seguir", 30, true); b.pressed.connect(_cierra_pausa); v.add_child(b); p_pausa.set_meta("foco", b); p_pausa.set_meta("tit", t)
 	for q in [["Sensibilidad", "sens", 0.3, 2.5], ["Volumen", "volumen", 0.0, 1.0]]:
 		var l := _l(20, f_b, CLARO, 0); l.text = q[0]; l.reparent(v); var s := HSlider.new(); s.min_value = q[2]; s.max_value = q[3]; s.step = 0.05; s.value = float(Partida.d[q[1]]); s.custom_minimum_size = Vector2(340, 26); v.add_child(s); s.value_changed.connect(func(x: float): Partida.d[q[1]] = x; if q[1] == "volumen": AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, x))))
+	var vi := _boton("Volver a la isla", 24); vi.pressed.connect(func(): _cierra_pausa(); juego.rutas.a_la_isla()); v.add_child(vi); vi.visible = false; p_pausa.set_meta("isla", vi)
 	var m := _boton("Menú principal", 24); m.pressed.connect(func(): Partida.guardar(); juego.reintentar()); v.add_child(m); p_pausa.set_meta("menu", m); var bo := _boton("Borrar partida", 22); bo.pressed.connect(_borrar.bind(bo)); v.add_child(bo); bo.visible = false; p_pausa.set_meta("borrar", bo)
 
 func _tapa() -> Control:
 	var c := ColorRect.new(); c.color = Color(TINTA, 0.72); c.set_anchors_preset(Control.PRESET_FULL_RECT); raiz.add_child(c); c.visible = false; var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14); c.add_child(v); _pon(v, 0.5, 0.5, -230, -250, 460, 500); v.alignment = BoxContainer.ALIGNMENT_CENTER; c.set_meta("v", v); return c
 
-func pausa(si: bool) -> void: get_tree().paused = si; p_pausa.visible = si; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if si else Input.MOUSE_MODE_CAPTURED; _tras_pausa(si)
+func pausa(si: bool) -> void: p_pausa.get_meta("isla").visible = juego.modo == "libre" and juego.rutas.en_ruta; get_tree().paused = si; p_pausa.visible = si; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if si else Input.MOUSE_MODE_CAPTURED; _tras_pausa(si)
 func ajustes(si: bool) -> void:
 	## Same panel, opened from the title.
 	p_pausa.visible = si; p_pausa.get_meta("tit").text = "Ajustes" if si else "Pausa"; p_pausa.get_meta("foco").text = "Volver" if si else "Seguir"; p_pausa.get_meta("menu").visible = not si; p_pausa.get_meta("borrar").visible = si; _tras_pausa(si)

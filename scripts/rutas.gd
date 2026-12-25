@@ -158,6 +158,15 @@ func abrir(cual: String, z: int, ya := false) -> void:
 		if mapa > 0 and q.tipo in ["m", "l", "xl"] and not op.has("abs") and not op.has("w") and not op.has("g"): pilas.append(q.p)
 		if not ya and q.de >= 0 and not op.has("pato") and not op.has("w") and i % 2 == 1:
 			for k in 2: var f := (k + 1.0) / 3.0; _moneda(previo.lerp(q.p, f) + Vector3(0, 1.4 + sin(f * PI) * 1.3, 0), maxf(0.0, esp))
+	# No dead ends: past a timed stretch the only way back is gone, so a spring offers one.
+	for i in r.size():
+		var q: Dictionary = r[i]; if not q.op.has("cp") or not (cual == "secreto" or q.op.has("cofre")): continue
+		var k := i; var sin_vuelta: bool = q.op.has("cofre")
+		while k >= 0:
+			if r[k].op.has("g"): sin_vuelta = true
+			if r[k].op.has("rama"): k = int(r[k].op.rama); break
+			k = int(r[k].de)
+		if sin_vuelta: _resorte(plats[idx[i]], q.f if q.op.has("cofre") else q.l, idx[k] if k >= 0 else -1, "Volver", minf(i * 0.07, 2.4) if not ya else -1.0)
 	if not pilas.is_empty(): _pilares(pilas)
 	if cual == "parkour": for x in get_tree().get_nodes_in_group("bolas_"): x.queue_free()
 	if mapa == 2: _bolas(r, o)
@@ -326,7 +335,7 @@ func _barre(d: Dictionary, j: Jugador, _dt: float) -> void:
 
 func _pisa(i: int, j: Jugador) -> void:
 	var d := plats[i]
-	if d.tipo == "vuelta" and juego.modo == "libre": d.m.scale.y = 0.4; Sfx.en("trampolin", d.n.global_position, 6.0, 0.7); juego.volar(vuelve_a()); return
+	if d.tipo == "vuelta" and juego.modo == "libre": d.m.scale.y = 0.4; Sfx.en("trampolin", d.n.global_position, 6.0, 0.7); _vuela_a(d); return
 	if d.has("boton") and Vector2(j.global_position.x - d.casa.x, j.global_position.z - d.casa.z).length() < 1.25:
 		var g := int(d.op.boton[0]); if float(grupos.get(g, 0.0)) <= 0.0: Sfx.en("control", d.casa, 4.0, 1.5); Fx.anillo(d.casa, 5.0, Color("ff7a5a"), 0.5); Fx.texto(d.casa + Vector3(0, 3.0, 0), "¡Corre!", 40, Color("ffb09a"), 1.0)
 		grupos[g] = float(d.op.boton[1]); d.boton.position.y = -0.14; create_tween().tween_property(d.boton, "position:y", 0.0, 0.5).set_delay(0.6)
@@ -350,7 +359,21 @@ func abre_vuelta() -> void:
 	## Key in hand: a big spring next to it flies you home.
 	for d in plats:
 		if not d.op.has("llave"): continue
-		var v: Vector3 = vuelve_a() - d.casa; v.y = 0; v = v.normalized(); _plataforma("vuelta", d.casa + v * 4.4, {}, {"f": v, "l": Vector3(-v.z, 0, v.x)}, "llave", plats.find(d), 0.3, d.casa); return
+		var v: Vector3 = vuelve_a() - d.casa; v.y = 0; _resorte(d, v.normalized(), -2, "A la puerta", 0.3); return
+
+func _resorte(d: Dictionary, v: Vector3, a: int, texto: String, espera: float) -> void:
+	## Big spring beside a step. a: step it flies to, -1 the arena, -2 the locked gate.
+	_plataforma("vuelta", d.casa + v * 4.4, {}, {"f": v, "l": Vector3(-v.z, 0, v.x)}, d.cual, plats.find(d), espera, d.casa); var x: Dictionary = plats[-1]; x.a = a
+	var l := Label3D.new(); l.text = texto; l.font = Fx.fuente; l.font_size = 64; l.pixel_size = 0.009; l.outline_size = 16; l.modulate = Color("ffe08a"); l.outline_modulate = Color("241d33"); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.position.y = 2.3; x.n.add_child(l)
+
+func _vuela_a(d: Dictionary) -> void:
+	if d.a >= 0: juego.volar(plats[d.a].casa + Vector3(0, 0.1, 0), d.a); return
+	if d.a == -2: juego.volar(vuelve_a()); return
+	var p: Vector3 = juego.mundo.islas[juego.isla].c + Vector3(0, 0, 2.5); p.y = juego.mundo.suelo(p) + 0.05; juego.volar(p)
+
+func a_la_isla() -> void:
+	## From the pause menu: give up the climb and start it again from the zone.
+	en_ruta = false; cp_i = -1; juego.jugador.reaparecer(_inicio(), 0.0)
 
 func _golpea_trampa(d: Dictionary, j: Jugador) -> void:
 	# Swings across the beam; a clear gap opens twice per cycle.

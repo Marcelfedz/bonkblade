@@ -14,6 +14,8 @@
 
 - **Quinta versión (2026-12-25):** mundos más grandes; la llave está lejos (copa del árbol gigante, torre del reloj, noria en marcha) y el camino al jefe es una ruta larga con curva; plataformas que parpadean, giran o viajan, brazos giratorios y botones contrarreloj; reliquias y patos en desvíos difíciles; trampolín que te devuelve volando; carpa más alta y piscinas de bolas visibles.
 
+- **5.1 (2026-12-25):** ya no hay puntos sin retorno: trampolín «Volver» junto a los cofres y tras los tramos contrarreloj, y «Volver a la isla» en el menú de pausa; nubes suaves nuevas (`art/nubes.py`).
+
 ## Backlog
 
 ### Jugabilidad

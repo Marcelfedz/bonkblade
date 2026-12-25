@@ -111,6 +111,7 @@ func _teclas() -> void:
 	for q in ["Mage", "Knight"]: Partida.d.look.heroe = q; jugador.vestir(); await get_tree().create_timer(0.3).timeout
 	jugador.global_position = mundo.islas[isla].c + Vector3(0, 0.5, 6); var ev := InputEventKey.new(); ev.physical_keycode = KEY_W; ev.keycode = KEY_W; ev.pressed = true; Input.parse_input_event(ev); await get_tree().create_timer(1.3).timeout; var s1 := jugador.ap.current_animation_position; await get_tree().create_timer(0.1).timeout; ok.call("corre sin bloquearse", jugador.ap.is_playing() and jugador.ap.current_animation_position != s1); ev = ev.duplicate(); ev.pressed = false; Input.parse_input_event(ev)
 	await tecla.call(KEY_ESCAPE); ok.call("pausa", get_tree().paused and hud.p_pausa.visible); await tecla.call(KEY_ESCAPE); ok.call("sigue", not get_tree().paused)
+	rutas.abrir("llave", 0, true); await get_tree().physics_frame; jugador.global_position = rutas.plats[3].casa + Vector3(0, 0.3, 0); await get_tree().create_timer(0.5).timeout; hud.pausa(true); var vb: Button = hud.p_pausa.get_meta("isla"); var se_ve := vb.visible; vb.pressed.emit(); await get_tree().create_timer(0.8).timeout; var lj: Vector3 = jugador.global_position - mundo.islas[0].c; ok.call("pausa: volver a la isla", se_ve and not get_tree().paused and not rutas.en_ruta and Vector2(lj.x, lj.z).length() < float(mundo.islas[0].R))
 	jugador.global_position = mundo.islas[isla].forja + mundo.islas[isla].forja_dir * 3.0 + Vector3(0, 0.5, 0); await get_tree().create_timer(0.4).timeout; Partida.d.almas = 100; await tecla.call(KEY_E); ok.call("E abre forja", modo == "forja")
 	await get_tree().create_timer(1.0).timeout; hud.filas.espada.grab_focus(); await tecla.call(KEY_ENTER); await get_tree().create_timer(1.8).timeout; ok.call("Enter forja la espada", Partida.nivel("espada") == 2 and int(Partida.d.almas) == 70); await tecla.call(KEY_ESCAPE); ok.call("Esc cierra forja", modo == "libre")
 	jugador.global_position = mundo.islas[isla].campana + mundo.islas[isla].c * 0 + Vector3(0, 0.5, 1.8); await get_tree().create_timer(0.4).timeout; await tecla.call(KEY_E); ok.call("E toca campana", modo == "ronda"); await get_tree().create_timer(3.0).timeout; ok.call("salen enemigos", enemigos.size() > 0)
@@ -217,11 +218,11 @@ func _interludio() -> void:
 func coge_llave() -> void:
 	Sfx.ui("llave", 0.0); Fx.anillo(jugador.global_position, 6.0, Color("ffd25a"), 0.7); Fx.particulas("magia", jugador.global_position + Vector3(0, 1.4, 0), Vector3.UP, Color("ffd25a"), 2.0); hud.rotulo("¡Tienes la llave!", "Llévala a la puerta", 1.6); hud.pista("El trampolín grande te lleva de vuelta a la puerta"); rutas.abre_vuelta()
 
-func volar(a: Vector3) -> void:
+func volar(a: Vector3, plat := -1) -> void:
 	## Ballistic trip home, with the whole map below.
 	modo = "cine"; var de := jugador.global_position; var alto := maxf(9.0, de.distance_to(a) * 0.16); var dura := 2.2 + de.distance_to(a) / 70.0; jugador.set_physics_process(false); jugador.velocity = Vector3.ZERO; jugador.girar_a(a - de); jugador.modelo.rotation.y = atan2(jugador.mira.x, jugador.mira.z); jugador.anim("Jump_Idle", 0.1); yaw = atan2(-(a - de).x, -(a - de).z); pitch = -0.5; Fx.fov_extra = 26.0; Fx.particulas("confeti", de, Vector3.UP, Color.WHITE, 2.0); Sfx.ui("supernova", -8.0, 1.4)
 	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS); t.tween_method(func(k: float): var p := de.lerp(a, k); p.y = lerpf(de.y, a.y, k) + 4.0 * alto * k * (1.0 - k); jugador.global_position = p; jugador.modelo.rotation.x = lerpf(-0.5, 0.7, k); Fx.fov_extra = maxf(Fx.fov_extra, 10.0); if randf() < 0.3: Fx.particulas("magia", p, Vector3.UP, Color("ffe08a"), 0.7), 0.0, 1.0, dura); await t.finished
-	jugador.modelo.rotation.x = 0.0; jugador.set_physics_process(true); jugador.aire = true; jugador.velocity = Vector3(0, -3, 0); rutas.en_ruta = false; rutas.cp_i = -1; modo = "libre"; pitch = -0.32; Fx.sacudir(0.5); Fx.anillo(a, 5.0, Color("ffe08a"), 0.5); Fx.particulas("polvo", a, Vector3.UP, Color.WHITE, 1.6); Sfx.en("golpe_pesado", a, 0.0, 0.9)
+	jugador.modelo.rotation.x = 0.0; jugador.set_physics_process(true); jugador.aire = true; jugador.velocity = Vector3(0, -3, 0); rutas.en_ruta = plat >= 0; rutas.cp_i = plat; rutas.cp = a + Vector3(0, 0.2, 0); modo = "libre"; bot_ini.volvio = plat; pitch = -0.32; Fx.sacudir(0.5); Fx.anillo(a, 5.0, Color("ffe08a"), 0.5); Fx.particulas("polvo", a, Vector3.UP, Color.WHITE, 1.6); Sfx.en("golpe_pesado", a, 0.0, 0.9)
 
 func _abre_cerrojo() -> void:
 	modo = "cine"; jugador.estado = "cine"; var k := rutas.con_llave; rutas.con_llave = null; var c := rutas.candado; var p := c.global_position; var d: Vector3 = mundo.puentes[0].d; hud.bandas(true); plano(cam.global_position, p, p - d * 4.2 + Vector3(0, 0.7, 0) + Vector3(-d.z, 0, d.x) * 1.4, p, 0.8, cam.fov, 44)
@@ -614,6 +615,10 @@ func camino(i: int) -> Array[int]:
 	while k >= 0: r.push_front(k); k = int(rutas.plats[k].de)
 	return r
 
+func _meta_final() -> int:
+	for i in rutas.plats.size(): if rutas.plats[i].op.has("llave") or rutas.plats[i].op.has("fin"): return i
+	return -1
+
 func _bot_ruta(dt: float) -> void:
 	## Climbs a route jump by jump: if the bot can do it with plain and double jumps, so can a player.
 	var c := jugador.ctl; var p := jugador.global_position; var z: Vector3 = mundo.islas[isla].c; br_t += dt
@@ -629,6 +634,13 @@ func _bot_ruta(dt: float) -> void:
 		br = camino(fin); br_k = 0; br_t = 0.0; print("[bot] ruta %s: %d plataformas" % [interludio, br.size()])
 	if br_k > 0 and br_k < br.size() and jugador.is_on_floor() and not rutas.en_ruta and p.y < z.y + 0.9: print("[bot] cae al suelo yendo a %d" % br_k); caidas += 1; br_k = 0; rutas.cp_i = -1
 	if br_t > 75.0 or caidas > 25: print("[bot] ATASCADO en la plataforma %d de %d, caidas=%d pos=%s" % [br_k, br.size(), caidas, p]); get_tree().quit(); return
+	if br_k >= br.size() and args.get("meta", "") in ["1", "2", "3"] and not Partida.d.tesoros.is_empty():
+		# With the relic: fall once on purpose, come back to the chest, take the spring, then finish the main way.
+		if not bot_ini.has("tirado"): bot_ini.tirado = true; bot_ini.erase("volvio"); jugador.global_position += Vector3(0, -25, 0); return
+		if not bot_ini.has("volvio"):
+			for x in rutas.plats: if x.tipo == "vuelta" and x.de == br[-1]: c.mov = _hacia(x.n.position); c.saltar = jugador.is_on_floor() and p.distance_to(x.n.position) < 4.0
+			return
+		print("[bot] VUELVE del cofre %s a %s" % [args.meta, p.snapped(Vector3.ONE)]); var tras: int = bot_ini.volvio; args.meta = "llave" if interludio == "llave" else "fin"; br = camino(_meta_final()); br_k = br.find(tras) + 1; br_t = 0.0; rutas.cp_i = tras; return
 	if br_k >= br.size():
 		if args.has("meta") and not args.meta in ["llave", "fin"]: print("[bot] %s cofre %s: %.0f s, %d caidas, tesoros=%s" % ["BIEN" if not Partida.d.tesoros.is_empty() else "MAL", args.meta, br_t, caidas, Partida.d.tesoros]); get_tree().quit(); return
 		c.mov = _hacia(mundo.islas[2].c if interludio == "parkour" else z); if jugador.is_on_floor() and interludio == "parkour" and p.distance_to(rutas.plats[br[-1]].n.position) > 0.9 or jugador.velocity.y < 0.0 and not jugador.dos and jugador.aire: c.saltar = true
