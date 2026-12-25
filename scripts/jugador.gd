@@ -157,7 +157,7 @@ func _physics_process(dt: float) -> void:
 	if trabado > 0.05: global_position += Vector3(0, 0.2, 0) + quiere.normalized() * 0.05; velocity = quiere * 4.0; trabado = 0.0
 	var q: Vector3 = juego.rutas.pasillo(global_position) if juego.rutas.libre(global_position, is_on_floor()) else juego.mundo.contener(global_position, juego.isla, juego.cerrado()); if q != global_position: global_position = q
 	velocity.x -= impulso.x; velocity.z -= impulso.z
-	if global_position.y < juego.mundo.islas[0].c.y - 16.0: global_position = juego.mundo.islas[juego.isla].c + Vector3(0, 1, 0); velocity = Vector3.ZERO
+	if global_position.y < juego.mundo.islas[0].c.y - (16.0 if juego.mundo.mapa != 3 else 60.0): global_position = juego.mundo.islas[juego.isla].c + Vector3(0, 1, 0); velocity = Vector3.ZERO
 	var a := atan2(mira.x, mira.z); modelo.rotation.y = lerp_angle(modelo.rotation.y, a, 1.0 - exp(-(26.0 if estado == "atacar" else 16.0) * dt))
 	var giro := wrapf(a - modelo.rotation.y, -PI, PI); modelo.rotation.z = lerpf(modelo.rotation.z, clampf(-giro * 0.25, -0.2, 0.2) if estado == "mover" else 0.0, 1.0 - exp(-10.0 * dt))
 	escala = escala.lerp(Vector3.ONE, 1.0 - exp(-12.0 * dt)); modelo.scale = escala

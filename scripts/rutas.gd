@@ -3,9 +3,9 @@ extends Node3D
 ## What happens between fights: the long climb to the key, the parkour to the boss, secret routes, chests, relics, jars and the hidden duck.
 ## A route is walked like a turtle: [piece, distance, turn in degrees, height gained, options], every step measured from the one before.
 ## Options: cp checkpoint · cae falls · mov/per moves (x ahead, z aside) · rit blinks (phase) · orb [radius, n, seconds] · barre sweeping arm · trampa pendulum
-## boton [group, seconds] switches on the steps with g · rama index it branches from · abs forward/side/height in the starting frame · w point of the world · hito [model, ahead, aside, up, turn]
+## chorro [phase] lava jet through the step · boton [group, seconds] switches on the steps with g · rama index it branches from · abs forward/side/height in the starting frame · w point of the world · hito [model, ahead, aside, up, turn]
 const PIEZA := {"s": 1.15, "m": 1.6, "l": 2.3, "xl": 3.5, "va": 2.2, "viga": 0.45, "bote": 1.2, "vuelta": 1.5, "cab": 1.5}      # walkable radius
-const TEMA := ["isla", "cas", "fer"]
+const TEMA := ["isla", "cas", "fer", "min"]
 const RIT := 4.4          # blinking steps: seconds per cycle and share of it they are there
 const HAY := 0.66
 const LLAVE := [
@@ -24,7 +24,7 @@ const LLAVE := [
 	[["m", 3.6, 0, 1.3], ["s", 6.3, 26, 1.0], ["s", 6.6, -44, 1.0, {"cae": 1}], ["bote", 6.2, 0, 0.0], ["m", 6.4, 32, 4.4, {"cp": 1}], ["viga", 7.6, -26, 0.2, {"trampa": 1}], ["viga", 7.6, 0, 0.2, {"trampa": 1}], ["m", 6.8, 22, 0.3, {"cp": 1}],
 	["s", 6.5, -40, 0.3, {"rit": 0.0}], ["s", 6.5, 0, 0.3, {"rit": 0.5}], ["s", 6.5, 40, 0.3, {"rit": 0.0}], ["xl", 8.4, 10, 0.2, {"barre": 1.4}], ["l", 8.6, -10, 0.2, {"cp": 1, "ancla": Vector3(-72.4, 8.4, -13.4)}],
 	["cab", 0, 0, 0, {"cab": 0, "w": Vector3(-78, 8.0, -13.4)}], ["l", 0, 0, 0, {"w": Vector3(-72.0, 31.4, 0.0), "llave": 1, "cp": 1}],
-	["s", 7.4, 0, -1.2, {"rama": 14, "rumbo": 75.0, "mov": Vector3(0, 0, 2.2), "per": 4.0}], ["s", 7.4, -25, -1.0, {"rit": 0.0}], ["s", 7.4, 0, -1.0, {"rit": 0.5}], ["m", 7.4, 40, -1.0, {"cp": 1, "boton": [1, 8.5]}], ["s", 7.4, -45, 0.6, {"g": 1}], ["s", 7.4, 50, 0.6, {"g": 1}], ["s", 7.4, 40, 0.6, {"g": 1}], ["s", 7.4, -40, 0.6, {"g": 1}], ["l", 7.8, 0, 0.5, {"cofre": 1, "cp": 1}]]]
+	["s", 7.4, 0, -1.2, {"rama": 14, "rumbo": 75.0, "mov": Vector3(0, 0, 2.2), "per": 4.0}], ["s", 7.4, -25, -1.0, {"rit": 0.0}], ["s", 7.4, 0, -1.0, {"rit": 0.5}], ["m", 7.4, 40, -1.0, {"cp": 1, "boton": [1, 8.5]}], ["s", 7.4, -45, 0.6, {"g": 1}], ["s", 7.4, 50, 0.6, {"g": 1}], ["s", 7.4, 40, 0.6, {"g": 1}], ["s", 7.4, -40, 0.6, {"g": 1}], ["l", 7.8, 0, 0.5, {"cofre": 1, "cp": 1}]], []]
 const PARKOUR := [
 	[["m", 3.6, 0, 0.4], ["s", 6.5, 38, 1.0], ["s", 6.5, -62, 1.0, {"rit": 0.0}], ["s", 6.5, -8, 0.8, {"rit": 0.5}], ["l", 7.0, 58, 0.8, {"cp": 1}], ["viga", 7.8, 14, 0.5, {"trampa": 1}], ["viga", 7.8, 0, 0.5, {"trampa": 1}], ["m", 6.8, -60, 0.8, {"cp": 1}],
 	["va", 15.4, 10, 0.6, {"mov": Vector3(8.5, 0, 0), "per": 9.5}], ["l", 15.4, 0, 1.0, {"cp": 1}], ["s", 7.0, 62, 1.3, {"cae": 1}], ["s", 6.5, -50, 1.3, {"cae": 1}], ["m", 6.8, -50, 1.3, {"cp": 1}], ["xl", 8.6, 50, 0.8, {"barre": 1.4, "hito": ["aro_isla", -3.0, 0, 2.6, 0]}], ["m", 8.0, 20, 0.9, {"cp": 1}],
@@ -41,7 +41,12 @@ const PARKOUR := [
 	["bote", 6.2, 40, -0.6], ["bote", 8.4, -40, 1.0], ["l", 6.8, 0, 3.6, {"cp": 1, "hito": ["aro_fer", -3.4, 0, 1.5, 0]}], ["s", 10.8, 0, 0.0, {"orb": [4.4, 3, 7.5]}], ["m", 10.8, 0, -0.4, {"cp": 1}],
 	["s", 6.6, 40, -1.0, {"rit": 0.0}], ["s", 6.6, -70, -1.2, {"rit": 0.5}], ["m", 6.8, 30, -0.6, {"cp": 1}], ["va", 15.4, 10, -1.4, {"mov": Vector3(8.5, 0, 0), "per": 8.5}], ["xl", 16.2, 0, -1.4, {"barre": -1.6}], ["s", 8.0, 30, -1.8, {"cae": 1}], ["s", 6.5, -50, -1.8, {"cae": 1}], ["l", 7.0, 20, -1.6, {"cp": 1, "fin": 1}],
 	["s", 7.4, 85, 0.9, {"rama": 12}], ["s", 7.4, -30, 0.9, {"mov": Vector3(0, 1.4, 0), "per": 3.4}], ["m", 7.4, 0, 0.6, {"cp": 1, "boton": [2, 9.0]}], ["s", 7.4, 50, 1.1, {"g": 2}], ["s", 7.4, -50, 1.1, {"g": 2}], ["s", 7.4, -50, 1.1, {"g": 2}], ["s", 7.4, 50, 1.1, {"g": 2}], ["s", 7.4, 0, 1.0, {"cae": 1}], ["l", 7.8, 0, 0.6, {"cofre": 3, "cp": 1}],
-	["s", 6.4, 165, -3.0, {"rama": 9}], ["m", 6.6, -50, -1.4, {"pato": 1}]]]
+	["s", 6.4, 165, -3.0, {"rama": 9}], ["m", 6.6, -50, -1.4, {"pato": 1}]],
+	[["m", 3.6, 0, 0.2], ["s", 6.4, 30, 0.9], ["s", 6.5, -56, 0.9, {"cae": 1}], ["l", 7.0, 26, 0.6, {"cp": 1}], ["va", 15.4, 0, 0.5, {"mov": Vector3(8.5, 0, 0), "per": 9.0}], ["l", 15.4, 0, 0.6, {"cp": 1, "hito": ["aro_min", -3.2, 0, 1.6, 0]}],
+	["m", 7.0, 44, 0.7, {"chorro": 0.0}], ["m", 7.0, -66, 0.7, {"chorro": 0.5}], ["m", 7.0, 40, 0.7, {"chorro": 0.0}], ["l", 7.2, -18, 0.6, {"cp": 1}], ["s", 10.8, 0, 0.4, {"orb": [4.2, 3, 8.0]}], ["m", 10.8, 0, 0.6, {"cp": 1}], ["viga", 7.6, -34, 0.5, {"trampa": 1}], ["viga", 7.8, 0, 0.5, {"trampa": 1}], ["m", 6.8, 40, 0.5, {"cp": 1}],
+	["va", 15.4, 0, 0.8, {"mov": Vector3(8.5, 0, 0), "per": 8.0}], ["xl", 15.8, 0, 0.6, {"barre": 1.35, "cp": 1}], ["m", 8.0, 0, 0.5, {"cp": 1}], ["s", 6.5, -46, 0.9, {"rit": 0.0}], ["s", 6.5, 56, 0.9, {"rit": 0.5}], ["m", 6.6, 20, 0.8, {"chorro": 0.3}], ["s", 6.5, -40, 0.9, {"cae": 1}], ["l", 7.0, 20, 0.5, {"cp": 1, "fin": 1}],
+	["s", 7.4, 85, 0.9, {"rama": 11}], ["m", 7.4, -20, 0.6, {"cp": 1, "boton": [2, 9.0]}], ["s", 7.4, 50, 1.0, {"g": 2}], ["s", 7.4, -50, 1.0, {"g": 2}], ["s", 7.4, -50, 1.0, {"g": 2}], ["s", 7.4, 50, 1.0, {"g": 2}], ["m", 7.4, 0, 0.8, {"chorro": 0.0}], ["l", 7.8, 0, 0.6, {"cofre": 3, "cp": 1}],
+	["s", 6.4, -125, -3.2, {"rama": 5}], ["m", 6.6, -30, -2.0, {"pato": 1}]]]
 const SECRETO := [
 	[["m", 3.6, 0, 0.8], ["s", 7.0, 24, 1.2], ["s", 7.2, -40, 1.2, {"cae": 1}], ["bote", 6.6, 0, 0.2], ["m", 6.4, 40, 4.8, {"cp": 1}], ["s", 7.2, -50, 1.0, {"mov": Vector3(0, 0, 2.6), "per": 4.0}], ["viga", 8.0, 20, 0.4, {"trampa": 1}], ["m", 7.4, 30, 0.5, {"cp": 1, "boton": [3, 9.0]}], ["s", 7.2, -40, 1.1, {"g": 3}], ["s", 7.2, 40, 1.1, {"g": 3}], ["s", 7.2, 40, 1.1, {"g": 3}], ["s", 7.2, -40, 1.1, {"g": 3}], ["l", 7.6, 0, 0.6, {"cp": 1}],
 	["s", 10.8, -10, 0.8, {"orb": [4.4, 2, 7.0]}], ["xl", 12.4, 0, 0.8, {"barre": 1.7}], ["s", 8.2, 20, 1.0, {"cae": 1}], ["s", 7.2, 40, 1.0, {"cae": 1}], ["l", 7.6, -40, 0.8, {"cofre": 2, "cp": 1}]],
@@ -49,9 +54,10 @@ const SECRETO := [
 	["s", 7.2, 20, 1.1, {"cae": 1}], ["s", 7.2, -40, 1.1, {"cae": 1}], ["s", 7.2, 10, 1.0, {"mov": Vector3(0, 0, 2.4), "per": 3.8}], ["m", 7.4, 10, 0.6, {"cp": 1, "boton": [3, 9.0]}], ["s", 7.2, 40, 1.1, {"g": 3}], ["s", 7.2, -40, 1.1, {"g": 3}], ["s", 7.2, -40, 1.1, {"g": 3}], ["s", 7.2, 40, 1.1, {"g": 3}], ["l", 7.6, 0, 0.6, {"cp": 1}],
 	["viga", 8.0, 30, 0.4, {"trampa": 1}], ["viga", 7.8, 0, 0.4, {"trampa": 1}], ["s", 10.8, -20, 0.8, {"orb": [4.2, 2, 6.5]}], ["l", 11.4, 0, 1.0, {"cofre": 2, "cp": 1}]],
 	[["m", 3.6, 0, 1.4], ["s", 7.0, -26, 1.2], ["s", 7.2, 44, 1.2, {"rit": 0.0}], ["s", 7.2, 10, 1.0, {"rit": 0.5}], ["m", 7.4, -40, 0.8, {"cp": 1}], ["bote", 6.6, 20, 0.2], ["bote", 8.4, -20, 1.0], ["l", 7.0, 20, 4.4, {"cp": 1, "boton": [3, 9.0]}], ["s", 7.2, 40, 0.8, {"g": 3}], ["s", 7.2, -40, 0.8, {"g": 3}], ["s", 7.2, -40, 0.8, {"g": 3}], ["s", 7.2, 40, 0.8, {"g": 3}], ["m", 7.4, 0, 0.5, {"cp": 1}],
-	["xl", 9.6, 0, 0.4, {"barre": 1.8}], ["s", 11.8, 0, 0.5, {"orb": [4.4, 2, 6.5]}], ["s", 10.8, 20, 0.8, {"mov": Vector3(0, 1.2, 0), "per": 3.2}], ["l", 7.6, 0, 0.8, {"cofre": 2, "cp": 1}]]]
-const RELIQUIAS := {"1_1": "Cloud in a Jar", "1_2": "Star Compass", "1_3": "Sunbeetle", "1_4": "Captain Quack", "2_1": "Dragon Egg", "2_2": "King's Goblet", "2_3": "Grandma's Croquette", "2_4": "Sir Quackalot", "3_1": "Golden Ticket", "3_2": "Haunted Music Box", "3_3": "Admiral Teddy", "3_4": "Party Quack"}
+	["xl", 9.6, 0, 0.4, {"barre": 1.8}], ["s", 11.8, 0, 0.5, {"orb": [4.4, 2, 6.5]}], ["s", 10.8, 20, 0.8, {"mov": Vector3(0, 1.2, 0), "per": 3.2}], ["l", 7.6, 0, 0.8, {"cofre": 2, "cp": 1}]], []]
+const RELIQUIAS := {"1_1": "Cloud in a Jar", "1_2": "Star Compass", "1_3": "Sunbeetle", "1_4": "Captain Quack", "2_1": "Dragon Egg", "2_2": "King's Goblet", "2_3": "Grandma's Croquette", "2_4": "Sir Quackalot", "3_1": "Golden Ticket", "3_2": "Haunted Music Box", "3_3": "Admiral Teddy", "3_4": "Party Quack", "4_1": "Golden Pickaxe", "4_2": "Purple Geode", "4_3": "Lucky Boot", "4_4": "Digger Quack"}
 const PISTAS := {"1": "Lejos: una rama arriba del todo, camino de la llave", "2": "Una subida secreta sale de la segunda zona", "3": "Un desvío difícil en el camino del jefe", "4": "Camino del jefe, mira hacia abajo: hace cuac"}
+const PISTAS4 := {"1": "Glimmer Gallery: hay una pared que suena a hueco", "2": "Lo guardan dos hermanas de ocho patas", "3": "Un desvío difícil sobre el lago de lava", "4": "Lago de lava, mira hacia abajo: hace cuac"}
 var juego
 var mapa := 0
 var plats: Array[Dictionary] = []
@@ -79,7 +85,7 @@ const SALE := [{"llave": 160.0, "secreto": 320.0}, {}, {"llave": 180.0, "secreto
 func traza(cual: String, z: int) -> Array:
 	## Works out where every step goes. The boss route is stretched to end exactly at the lair.
 	if plano.has(cual): return plano[cual]
-	var c: Vector3 = juego.mundo.islas[z].c; var o: Vector3; var a: Vector3; var lista: Array = {"llave": LLAVE, "parkour": PARKOUR, "secreto": SECRETO}[cual][mapa]; var pu: Dictionary = juego.mundo.puentes[1]
+	var c: Vector3 = juego.mundo.islas[z].c; var o: Vector3; var a: Vector3; var lista: Array = {"llave": LLAVE, "parkour": PARKOUR, "secreto": SECRETO}[cual][mapa]; var pu: Dictionary = juego.mundo.puentes[juego.mundo.pk]; if lista.is_empty(): plano[cual] = []; return []
 	if cual == "parkour": o = pu.a; a = pu.d
 	elif mapa == 1: o = c + Vector3(0, 0, 17) if cual == "llave" else c; a = Vector3(0, 0, 1) if cual == "llave" else Vector3(1, 0, 0)
 	else: var g := deg_to_rad(SALE[mapa][cual]); a = Vector3(cos(g), 0, sin(g)); o = c + a * float(juego.mundo.radio(z, a)); o.y = c.y
@@ -101,7 +107,7 @@ func traza(cual: String, z: int) -> Array:
 		if juego.args.has("rutas"): print("[bot] %s: recto %.0f m, hueco %.0f m, curva %.0f, giro %.0f, sube %.2f, error %s" % [cual, de0, L, lo * s, g, sube, r[fin].p - meta])
 	plano[cual] = r; return r
 
-const CURVA := [{"parkour": 1.0}, {"parkour": 1.0}, {"parkour": -1.0, "llave": 1.0}]      # side each long way bends to
+const CURVA := [{"parkour": 1.0}, {"parkour": 1.0}, {"parkour": -1.0, "llave": 1.0}, {"parkour": 1.0}]      # side each long way bends to
 
 func _camina(lista: Array, o: Vector3, a: Vector3, b: Vector3, fin: int, arco: float, gira: float) -> Array:
 	var r: Array = []; var cur := o; var h := 0.0
@@ -118,7 +124,7 @@ func _camina(lista: Array, o: Vector3, a: Vector3, b: Vector3, fin: int, arco: f
 
 func paisaje() -> void:
 	## The far landmarks stand there from the start: something to look at, and to wonder how to reach.
-	for q in [["llave", 0], ["parkour", 1]]:
+	for q in [["llave", 0], ["parkour", juego.mundo.pk]]:
 		for s in traza(q[0], q[1]):
 			if not s.op.has("hito"): continue
 			var x: Array = s.op.hito; var m := Modelos.pieza(x[0]); add_child(m); m.position = s.p + s.f * float(x[1]) + s.l * float(x[2]) + Vector3(0, x[3], 0); m.rotation.y = atan2(-s.f.z, s.f.x) + (PI / 2 if String(x[0]).begins_with("aro") else 0.0); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -128,12 +134,12 @@ func paisaje() -> void:
 
 func _revisa() -> void:
 	## --rutas: every jump measured, so nothing is impossible or trivial.
-	for x in [["llave", 0], ["parkour", 1], ["secreto", 1]]:
+	for x in [["llave", 0], ["parkour", juego.mundo.pk], ["secreto", 1]]:
 		var r := traza(x[0], x[1]); var s := ""
 		for i in r.size():
 			var q: Dictionary = r[i]; if q.de < 0 or q.op.has("w"): continue
 			var p: Dictionary = r[q.de]; var v: Vector3 = q.p - p.p; var g := Vector2(v.x, v.z).length() - _borde(q) - _borde(p); s += " %d%s:%.1f/%+.1f%s" % [i, q.tipo, g, v.y, "!!" if g > 6.0 or v.y > 3.4 and p.tipo != "bote" or v.y > 1.9 and g > 5.0 else ""]
-			for k in 3:
+			for k in juego.mundo.islas.size():
 				var z: Dictionary = juego.mundo.islas[k]; var e := Vector2(q.p.x - z.c.x, q.p.z - z.c.z).length() - float(z.R) - 2.0; if e < 5.0 and not q.op.has("fin") and i > 1 and not q.op.has("abs") and absf(q.p.y - z.c.y) < 9.0: s += "(ATAJO zona %d a %.1f)" % [k + 1, e]
 			for k in i: if k != q.de and r[k].p.distance_to(q.p) < 3.6 and not q.op.has("w"): s += "(choca %d)" % k
 		print("[bot] %s %s" % [x[0], s])
@@ -145,7 +151,7 @@ func _borde(q: Dictionary) -> float:
 	return (2.6 if q.tipo == "viga" else float(PIEZA[q.tipo])) + (absf(q.op.mov.x) if q.op.has("mov") else 0.0)
 
 func abrir(cual: String, z: int, ya := false) -> void:
-	var r := traza(cual, z); var idx: Array[int] = []; pozo = juego.mundo.islas[z].c.y - ([9.0, 5.3, 0.12][mapa] as float); var o: Vector3 = juego.mundo.puentes[1].a if cual == "parkour" else juego.mundo.islas[z].c; var pilas: Array[Vector3] = []; if cual != "secreto": cps = 0
+	var r := traza(cual, z); var idx: Array[int] = []; pozo = juego.mundo.islas[z].c.y - ([9.0, 5.3, 0.12, 15.0][mapa] as float); var o: Vector3 = juego.mundo.puentes[juego.mundo.pk].a if cual == "parkour" else juego.mundo.islas[z].c; var pilas: Array[Vector3] = []; if cual != "secreto": cps = 0
 	for i in r.size():
 		var q: Dictionary = r[i]; var op: Dictionary = q.op; var de: int = idx[q.de] if q.de >= 0 else -1; var previo: Vector3 = plats[de].casa if de >= 0 else o; var esp := minf(i * 0.07, 2.4) if not ya else -1.0; idx.append(plats.size())
 		if op.has("orb"):
@@ -173,9 +179,9 @@ func abrir(cual: String, z: int, ya := false) -> void:
 
 func _pilares(ps: Array[Vector3]) -> void:
 	## Castle and fair: the solid steps stand on something.
-	var f := [0.0, -7.0, -0.8][mapa] as float; var ts: Array[Transform3D] = []; var cs := [Color("ff5a7a"), Color("ffd23a"), Color("4fb0e0"), Color("7fd08a"), Color("a070e0")]
+	var f := [0.0, -7.0, -0.8, -36.0][mapa] as float; var ts: Array[Transform3D] = []; var cs := [Color("ff5a7a"), Color("ffd23a"), Color("4fb0e0"), Color("7fd08a"), Color("a070e0")]
 	for p in ps:
-		var y := p.y - (0.75 if mapa == 1 else 1.5); var k := 0
+		var y := p.y - (0.75 if mapa in [1, 3] else 1.5); var k := 0
 		while y > f: ts.append(Transform3D(Basis(Vector3.UP, (0.25 if mapa == 2 else 0.5) * sin(k * 2.3 + p.x)), Vector3(p.x, y, p.z))); y -= 2.0; k += 1
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = mapa == 2; mm.mesh = Fx.piezas[TEMA[mapa] + "_pila"]; mm.instance_count = ts.size()
 	for i in ts.size(): mm.set_instance_transform(i, ts[i]); if mapa == 2: mm.set_instance_color(i, cs[(i * 3 + int(ts[i].origin.y)) % 5].srgb_to_linear())
@@ -202,6 +208,7 @@ func _plataforma(pieza: String, p: Vector3, op: Dictionary, q: Dictionary, cual:
 	if op.has("trampa"): _trampa(d)
 	if op.has("cofre"): _cofre(d, int(op.cofre))
 	if op.has("llave"): _pon_llave(d)
+	if op.has("chorro"): _chorro(d)
 	if op.has("barre"): var x := Modelos.pieza(TEMA[mapa] + "_barre"); add_child(x); x.position = p; d.brazo = x
 	if op.has("boton"): d.n.add_child(Modelos.pieza("boton_base")); var x := Modelos.pieza("boton"); d.n.add_child(x); d.boton = x
 	if op.has("pato"): var x := Modelos.pieza("rel_%d_4" % (mapa + 1)); d.n.add_child(x); x.position = Vector3(0, 0.55, 0); botin.append({"q": "pato", "n": x, "id": "%d_4" % (mapa + 1), "t": 3.0})
@@ -210,11 +217,31 @@ func _bandera(d: Dictionary) -> void:
 	var g := Node3D.new(); d.n.add_child(g); g.position = Vector3(d.r * 0.65, 0, 0); g.add_child(Modelos.pieza("banderin_palo")); var t2 := Modelos.pieza("banderin"); t2.position = Vector3(0, 2.0, 0); g.add_child(t2); d.tela = t2
 
 func _trampa(d: Dictionary) -> void:
-	var x := Modelos.pieza("cas_trampa" if mapa == 1 else "fer_trampa"); add_child(x); x.position = d.casa + Vector3(0, 5.15, 0); x.rotation.y = d.n.rotation.y; d.trampa = x
+	var x := Modelos.pieza("cas_trampa" if mapa in [1, 3] else "fer_trampa"); add_child(x); x.position = d.casa + Vector3(0, 5.15, 0); x.rotation.y = d.n.rotation.y; d.trampa = x
 	if mapa == 0: x.mesh = Fx.piezas["fer_trampa"]; var mt := StandardMaterial3D.new(); mt.albedo_color = Color("8a8494"); mt.roughness = 0.9; x.material_override = mt
 
+func _chorro(d: Dictionary) -> void:
+	d.n.add_child(Modelos.pieza("rejilla")); var f := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.75; cm.bottom_radius = 0.5; cm.height = 5.0; cm.radial_segments = 10; cm.rings = 6; f.mesh = cm; f.material_override = Modelos.mat("lava"); f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; d.n.add_child(f); f.position.y = 2.5; f.visible = false; d.fuego = f; var l := OmniLight3D.new(); l.light_color = Color("ff8a3a"); l.omni_range = 7.0; l.light_energy = 0.0; l.position.y = 1.0; d.n.add_child(l); d.brillo = l
+
+const CHORRO := 3.6          # seconds between jets, and how long each one burns
+func calma(d: Dictionary) -> float:
+	## Seconds until the next jet. 0 while it burns.
+	if not d.has("fuego"): return 99.0
+	var x := fposmod(t / CHORRO + float(d.op.chorro), 1.0) * CHORRO; return CHORRO - x if x > 1.0 else 0.0
+
+func _quema(d: Dictionary, j: Jugador) -> void:
+	var c := calma(d); var f: MeshInstance3D = d.fuego; var arde := c <= 0.0
+	if arde and not f.visible: Sfx.en("fuego", d.casa, 0.0, 1.5); Fx.particulas("fuego", d.casa, Vector3.UP, Color("ff8a2e"), 2.0)
+	f.visible = arde; f.scale = Vector3(1.0 + 0.12 * sin(t * 40.0), 1.0 + 0.08 * sin(t * 31.0), 1.0 + 0.12 * cos(t * 37.0)); d.brillo.light_energy = 5.0 if arde else maxf(0.0, 2.5 - 3.0 * c)
+	if not arde and c < 0.8 and fmod(t, 0.12) < 0.017: Fx.particulas("chispa", d.casa, Vector3.UP, Color("ffb84a"), 0.7)
+	var v: Vector3 = j.global_position - d.casa; if arde and j.invul <= 0.0 and j.estado != "muerto" and Vector2(v.x, v.z).length() < 1.05 and v.y > -0.6 and v.y < 4.6: v.y = 0; j.empellon((v.normalized() if v.length() > 0.2 else -j.mira) * 9.0, Partida.vida_max() * 0.07)
+
+func cofre_suelo(p: Vector3, mira: Vector3, k: int) -> void:
+	## A chest standing in a room instead of on a step.
+	var n := Node3D.new(); add_child(n); n.position = p; _cofre({"n": n, "casa": p, "de": -1, "mira": mira}, k); n.scale = Vector3.ONE * 0.05; create_tween().tween_property(n, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); Fx.particulas("magia", p, Vector3.UP, Color("ffd25a"), 2.0); Fx.anillo(p, 5.0, Color("ffd25a"), 0.7); Sfx.en("tesoro", p, -4.0, 1.2)
+
 func _cofre(d: Dictionary, k: int) -> void:
-	var g := Node3D.new(); d.n.add_child(g); g.position = Vector3(0, 0, -0.35); var de: Vector3 = plats[d.de].casa - d.casa if d.de >= 0 else Vector3(0, 0, 1); g.rotation.y = atan2(de.x, de.z) - d.n.rotation.y; g.add_child(Modelos.pieza("cofre_base")); var tapa := Modelos.pieza("cofre_tapa"); tapa.position = Vector3(0, 0.74, -0.5); g.add_child(tapa); var id := "%d_%d" % [mapa + 1, k]
+	var g := Node3D.new(); d.n.add_child(g); g.position = Vector3(0, 0, -0.35); var de: Vector3 = plats[d.de].casa - d.casa if d.de >= 0 else d.get("mira", Vector3(0, 0, 1)); g.rotation.y = atan2(de.x, de.z) - d.n.rotation.y; g.add_child(Modelos.pieza("cofre_base")); var tapa := Modelos.pieza("cofre_tapa"); tapa.position = Vector3(0, 0.74, -0.5); g.add_child(tapa); var id := "%d_%d" % [mapa + 1, k]
 	var l := OmniLight3D.new(); l.light_color = Color("ffd87a"); l.omni_range = 5.0; l.light_energy = 1.4; l.position.y = 1.3; g.add_child(l); botin.append({"q": "cofre", "n": g, "tapa": tapa, "id": id, "ya": id in Partida.d.tesoros, "abierto": false})
 
 func _pon_llave(d: Dictionary) -> void:
@@ -262,11 +289,24 @@ func adornar(z: int) -> void:
 		if pr.size() >= 10: break
 		var ang := r.randf() * TAU; var a := Vector3(cos(ang), 0, sin(ang)); var p: Vector3 = c + a * (float(juego.mundo.radio(z, a)) * 0.975 - r.randf_range(1.1, 3.2)); var ok := true
 		for o in isl.obst: if Vector2(p.x - o.x, p.z - o.z).length() < o.r + 0.7: ok = false
-		for k in 2: var pu: Dictionary = juego.mundo.puentes[k]; if Vector2(p.x - pu.a.x, p.z - pu.a.z).length() < 4.5 or Vector2(p.x - pu.b.x, p.z - pu.b.z).length() < 4.5: ok = false
+		for k in juego.mundo.puentes.size(): var pu: Dictionary = juego.mundo.puentes[k]; if Vector2(p.x - pu.a.x, p.z - pu.a.z).length() < 4.5 or Vector2(p.x - pu.b.x, p.z - pu.b.z).length() < 4.5: ok = false
 		for o in pr: if o.distance_to(p) < 1.1: ok = false
 		if p.distance_to(isl.forja) < 4.2 or p.distance_to(isl.campana) < 3.0: ok = false
 		if ok: p.y = juego.mundo.suelo(p); pr.append(p)
 	for p in pr: var m := Modelos.pieza("rompe%d" % (mapa + 1)); add_child(m); m.position = p; m.rotation.y = r.randf() * TAU; m.scale = Vector3.ONE * r.randf_range(0.95, 1.2); botin.append({"q": "jarra", "n": m})
+	if mapa == 3 and z == 1: _pared_hueca(isl)
+
+func _pared_hueca(isl: Dictionary) -> void:
+	## Underbonk's first relic is behind a wall that gives way.
+	for q in botin: if q.q in ["grieta", "cofre"]: return
+	var c: Vector3 = isl.c
+	for i in 72:
+		var a := Vector3(cos(i * TAU / 72 + 0.3), 0, sin(i * TAU / 72 + 0.3)); var p: Vector3 = c + a * (float(juego.mundo.radio(1, a)) - 1.5); var ok: bool = p.distance_to(isl.forja) > 5.0 and p.distance_to(isl.campana) > 4.5
+		for o in isl.obst: if Vector2(p.x - o.x, p.z - o.z).length() < o.r + 2.3: ok = false
+		for pu in juego.mundo.puentes: if p.distance_to(pu.a) < 7.0 or p.distance_to(pu.b) < 7.0: ok = false
+		if not ok: continue
+		for q in botin.duplicate(): if q.q == "jarra" and q.n.position.distance_to(p) < 2.6: botin.erase(q); q.n.queue_free()
+		p.y = juego.mundo.suelo(p); var m := Modelos.pieza("grieta"); add_child(m); m.position = p; m.rotation.y = atan2(-a.x, -a.z); botin.append({"q": "grieta", "n": m, "v": 5, "mira": -a}); return
 
 func hundir() -> void:
 	## The way back falls apart.
@@ -319,6 +359,7 @@ func _physics_process(dt: float) -> void:
 		if d.has("trampa"): _golpea_trampa(d, j)
 		if d.has("tela"): d.tela.rotation.y = 0.35 * sin(t * 3.0 + d.fase)
 		if d.has("brazo"): _barre(d, j, dt)
+		if d.has("fuego"): _quema(d, j)
 	if sobre >= 0: _pisa(sobre, j)
 	_mira_botin(dt, j)
 	if con_llave: var q := h + Vector3(0, 2.6, 0) - j.mira * 1.1 + Vector3(0, 0.15 * sin(t * 3.0), 0); con_llave.global_position = con_llave.global_position.lerp(q, 1.0 - exp(-7.0 * dt)); con_llave.rotation.y += dt * 2.0
@@ -406,9 +447,13 @@ func _abre_cofre(q: Dictionary) -> void:
 func romper(p: Vector3, r: float, mira := Vector3.ZERO, arco := PI) -> bool:
 	var dio := false
 	for q in botin.duplicate():
-		if q.q != "jarra" and q.q != "pato": continue
+		if not q.q in ["jarra", "pato", "grieta"]: continue
 		var v: Vector3 = q.n.global_position - p; v.y = 0; if v.length() > r or v.length() > 0.8 and mira != Vector3.ZERO and mira.angle_to(v.normalized()) > arco: continue
 		if q.q == "pato": q.t = 0.0; continue
+		if q.q == "grieta":
+			dio = true; q.v -= 1; var g: Vector3 = q.n.global_position + Vector3(0, 1.2, 0); Sfx.en("piedra%d" % (q.v % 3), g, 4.0, 0.8); Fx.particulas("cascote", g, q.mira + Vector3.UP, Color.WHITE, 1.2); Fx.particulas("polvo", g, Vector3.UP, Color(0.8, 0.75, 0.85), 1.5); Fx.sacudir(0.25); q.n.scale = Vector3.ONE * 0.94; create_tween().tween_property(q.n, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			if q.v <= 0: botin.erase(q); var s: Vector3 = q.n.position; q.n.queue_free(); Sfx.en("explosion", g, 2.0, 1.1); Fx.particulas("cascote", g, Vector3.UP, Color.WHITE, 2.0); Fx.sacudir(0.6); cofre_suelo(s, q.mira, 1)
+			continue
 		dio = true; botin.erase(q); var x: Vector3 = q.n.global_position + Vector3(0, 0.5, 0); q.n.queue_free(); Sfx.en("rompe", x, 0.0, randf_range(0.9, 1.2)); Fx.particulas("confeti" if mapa == 2 else "cascote", x, Vector3.UP, Color.WHITE, 0.6); Fx.particulas("polvo", x); Fx.sacudir(0.1)
 		if randf() < 0.75: juego.soltar_monedas(x, randi_range(1, 3 + mapa))
 		else: juego.soltar_almas(x, randi_range(2, 5))
@@ -421,7 +466,7 @@ func libre(p: Vector3, en_suelo: bool) -> bool:
 	if juego.modo in ["cine", "forja"]: return en_ruta      # cutscenes happen wherever the hero stands
 	if juego.modo != "libre": en_ruta = false; return false
 	for z in [juego.isla, juego.isla + 1]:
-		if z > 2 or (z != juego.isla and juego.interludio != "parkour"): continue
+		if z >= juego.mundo.islas.size() or (z != juego.isla and juego.interludio != "parkour"): continue
 		var c: Vector3 = juego.mundo.islas[z].c; var v := Vector3(p.x - c.x, 0, p.z - c.z)
 		if v.length() < float(juego.mundo.radio(z, v)) * 0.975 - 0.72:
 			if en_suelo and p.y < c.y + 1.0: en_ruta = false
@@ -432,11 +477,11 @@ func libre(p: Vector3, en_suelo: bool) -> bool:
 
 func pasillo(p: Vector3) -> Vector3:
 	## The castle gate is narrow.
-	if mapa != 1 or juego.interludio != "parkour": return p
-	var pu: Dictionary = juego.mundo.puentes[1]; var v: Vector3 = p - pu.a; var s := v.dot(pu.d); var b := Vector3(-pu.d.z, 0, pu.d.x); var l := v.dot(b); return p - b * (l - clampf(l, -1.9, 1.9)) if s > -0.4 and s < 1.7 else p
+	if not mapa in [1, 3] or juego.interludio != "parkour": return p
+	var pu: Dictionary = juego.mundo.puentes[juego.mundo.pk]; var v: Vector3 = p - pu.a; var s := v.dot(pu.d); var b := Vector3(-pu.d.z, 0, pu.d.x); var l := v.dot(b); return p - b * (l - clampf(l, -1.9, 1.9)) if s > -0.4 and s < 1.7 else p
 
 func caer() -> void:
-	var j: Jugador = juego.jugador; var p := j.global_position; Sfx.en("chapuzon" if mapa == 1 else "trampolin" if mapa == 2 else "tajo_pesado", p, 2.0, 0.9); Fx.particulas("confeti" if mapa == 2 else "magia", p + Vector3(0, 1, 0), Vector3.UP, Color("8fd8ff"), 1.8); var q := cp if cp_i >= 0 else _inicio(); en_ruta = cp_i >= 0; juego.caidas += 1; _traza(p); juego.br_k = maxi(0, juego.br.find(cp_i)) if cp_i >= 0 else 0; j.reaparecer(q, Partida.vida_max() * 0.05)
+	var j: Jugador = juego.jugador; var p := j.global_position; Sfx.en("chapuzon" if mapa == 1 else "fuego" if mapa == 3 else "trampolin" if mapa == 2 else "tajo_pesado", p, 2.0, 0.9); Fx.particulas("confeti" if mapa == 2 else "magia", p + Vector3(0, 1, 0), Vector3.UP, Color("8fd8ff") if mapa != 3 else Color("ff8a3a"), 1.8); var q := cp if cp_i >= 0 else _inicio(); en_ruta = cp_i >= 0; juego.caidas += 1; _traza(p); juego.br_k = maxi(0, juego.br.find(cp_i)) if cp_i >= 0 else 0; j.reaparecer(q, Partida.vida_max() * 0.05)
 func _inicio() -> Vector3:
 	var c: Vector3 = juego.mundo.islas[juego.isla].c; var d: Vector3 = plats[0].casa - c
 	for x in plats:

@@ -138,43 +138,43 @@ func _colores(t: String, clave: String, cs: Array) -> void:
 # --- Relics ---------------------------------------------------------------------------------------
 func _gemas(b: Control, i: int) -> void:
 	## Three slots under the map: which relics are still out there.
-	var c := Control.new(); c.position = Vector2(330, 398); c.size = Vector2(120, 60); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(c)
+	var c := Control.new(); c.position = Vector2(200, 446); c.size = Vector2(120, 60); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(c)
 	c.draw.connect(func():
 		for k in 3: var si: bool = "%d_%d" % [i + 1, k + 1] in Partida.d.tesoros; var o := Vector2(16 + k * 38, 30); var q := PackedVector2Array([o + Vector2(0, -19), o + Vector2(14, -4), o + Vector2(0, 19), o + Vector2(-14, -4)]); c.draw_colored_polygon(q, ORO if si else Color(CLARO, 0.13)); if not si: c.draw_polyline(q + PackedVector2Array([q[0]]), Color(CLARO, 0.4), 2.0, true)
 	)
 
 func _reliquias() -> void:
-	var p := _pag("reliquias"); var s := ColorRect.new(); s.color = Color(TINTA, 0.8); s.set_anchors_preset(Control.PRESET_FULL_RECT); s.offset_left = -60; p.add_child(s); var t := _l("Reliquias", 60, hud.f_t, CLARO, 14); p.add_child(t); hud._pon(t, 0, 0, 90, 44, 900, 76)
-	var g := GridContainer.new(); g.columns = 4; g.name = "g"; g.add_theme_constant_override("h_separation", 18); g.add_theme_constant_override("v_separation", 14); p.add_child(g); hud._pon(g, 0.5, 0, -440, 140, 1200, 600); var b := _boton("Volver", 26); b.pressed.connect(func(): ir("inicio")); p.add_child(b); hud._pon(b, 0, 1, 90, -92, 220, 60); p.set_meta("volver", b)
-	for i in 3: var l := _l(Partida.MUNDOS[i].nombre, 30, hud.f_t, ORO, 6); p.add_child(l); hud._pon(l, 0.5, 0, -700, 216 + i * 214, 240, 40); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var p := _pag("reliquias"); var s := ColorRect.new(); s.color = Color(TINTA, 0.8); s.set_anchors_preset(Control.PRESET_FULL_RECT); s.offset_left = -60; p.add_child(s); var t := _l("Reliquias", 42, hud.f_t, CLARO, 12); p.add_child(t); hud._pon(t, 0, 0, 90, 44, 400, 60)
+	var g := GridContainer.new(); g.columns = 4; g.name = "g"; g.add_theme_constant_override("h_separation", 18); g.add_theme_constant_override("v_separation", 14); p.add_child(g); hud._pon(g, 0.5, 0, -440, 56, 1200, 600); var b := _boton("Volver", 26); b.pressed.connect(func(): ir("inicio")); p.add_child(b); hud._pon(b, 0, 1, 90, -92, 220, 60); p.set_meta("volver", b)
+	for i in Partida.MUNDOS.size(): var l := _l(Partida.MUNDOS[i].nombre, 30, hud.f_t, ORO, 6); p.add_child(l); hud._pon(l, 0.5, 0, -700, 130 + i * 200, 240, 40); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 func _llena_reliquias() -> void:
 	var g: GridContainer = pags.reliquias.get_node("g"); pags.reliquias.get_meta("volver").grab_focus()
 	for c in g.get_children(): g.remove_child(c); c.queue_free()
-	for i in 3:
+	for i in Partida.MUNDOS.size():
 		for k in 4:
-			var id := "%d_%d" % [i + 1, k + 1]; var si: bool = id in Partida.d.tesoros; var c := Panel.new(); c.custom_minimum_size = Vector2(270, 200); c.add_theme_stylebox_override("panel", hud._caja(Color(TINTA, 0.85), 20, 3 if si else 0, ORO)); g.add_child(c)
+			var id := "%d_%d" % [i + 1, k + 1]; var si: bool = id in Partida.d.tesoros; var c := Panel.new(); c.custom_minimum_size = Vector2(270, 186); c.add_theme_stylebox_override("panel", hud._caja(Color(TINTA, 0.85), 20, 3 if si else 0, ORO)); g.add_child(c)
 			var ic := hud._icono(260); ic.v.reparent(c); ic.m.mesh = Fx.piezas["rel_" + id]; ic.m.scale = Vector3.ONE * 1.45; ic.m.rotation = Vector3(0.22, -0.5, 0); ic.m.position.y = -0.05; if not si: var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color("3a3258"); ic.m.material_override = mt
-			var t := TextureRect.new(); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.texture = ic.v.get_texture(); t.position = Vector2(68, 0); t.size = Vector2(134, 134); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(t)
-			var n := _l(Rutas.RELIQUIAS[id] if si else "?", 19, hud.f_t, CLARO if si else Color(CLARO, 0.55)); n.position = Vector2(8, 132); n.size = Vector2(254, 26); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(n); var d := _l("Encontrada" if si else Rutas.PISTAS[str(k + 1)], 15, hud.f_b, Color(CLARO, 0.72)); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.position = Vector2(12, 156); d.size = Vector2(246, 42); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(d)
+			var t := TextureRect.new(); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.texture = ic.v.get_texture(); t.position = Vector2(74, 0); t.size = Vector2(122, 122); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(t)
+			var n := _l(Rutas.RELIQUIAS[id] if si else "?", 19, hud.f_t, CLARO if si else Color(CLARO, 0.55)); n.position = Vector2(8, 120); n.size = Vector2(254, 26); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(n); var d := _l("Encontrada" if si else (Rutas.PISTAS if i < 3 else Rutas.PISTAS4)[str(k + 1)], 15, hud.f_b, Color(CLARO, 0.72)); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.position = Vector2(12, 142); d.size = Vector2(246, 42); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(d)
 
 # --- Maps -----------------------------------------------------------------------------------------
 func _mapas() -> void:
 	var p := _pag("mapas"); var s := ColorRect.new(); s.color = Color(TINTA, 0.62); s.set_anchors_preset(Control.PRESET_FULL_RECT); s.offset_left = -60; p.add_child(s); var t := _l("Elige mapa", 60, hud.f_t, CLARO, 14); p.add_child(t); hud._pon(t, 0, 0, 90, 60, 900, 76)
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 32); h.name = "h"; p.add_child(h); hud._pon(h, 0.5, 0.5, -720, -250, 1440, 520); var b := _boton("Volver", 26); b.pressed.connect(func(): ir("inicio")); p.add_child(b); hud._pon(b, 0, 1, 90, -120, 220, 64)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 24); h.name = "h"; p.add_child(h); hud._pon(h, 0.5, 0.5, -720, -250, 1440, 520); var b := _boton("Volver", 26); b.pressed.connect(func(): ir("inicio")); p.add_child(b); hud._pon(b, 0, 1, 90, -120, 220, 64)
 
 func _llena_mapas() -> void:
 	var h: HBoxContainer = pags.mapas.get_node("h")
 	for c in h.get_children(): h.remove_child(c); c.queue_free()
-	for i in 3:
-		var w: Dictionary = Partida.MUNDOS[i]; var libre: bool = int(Partida.d.mundo_max) >= i; var act: bool = int(Partida.d.mundo) == i; var b := Button.new(); b.custom_minimum_size = Vector2(458, 500); h.add_child(b); b.clip_contents = true
+	for i in Partida.MUNDOS.size():
+		var w: Dictionary = Partida.MUNDOS[i]; var libre: bool = int(Partida.d.mundo_max) >= i; var act: bool = int(Partida.d.mundo) == i; var b := Button.new(); b.custom_minimum_size = Vector2(342, 520); h.add_child(b); b.clip_contents = true
 		for q in [["normal", 0.85], ["hover", 0.95], ["pressed", 1.0]]: b.add_theme_stylebox_override(q[0], hud._caja(Color(TINTA, q[1]), 24, 4 if act else 0, ORO))
 		b.add_theme_stylebox_override("focus", hud._caja(Color(CLARO, 0), 24, 3, CLARO))
 		var im := TextureRect.new(); var ruta := "res://ui/mapa%d.jpg" % (i + 1); if ResourceLoader.exists(ruta): im.texture = load(ruta)
-		im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; im.position = Vector2(14, 14); im.size = Vector2(430, 268); im.clip_contents = true; im.mouse_filter = Control.MOUSE_FILTER_IGNORE; im.modulate = Color.WHITE if libre else Color(0.16, 0.14, 0.26); b.add_child(im)
-		var n := _l(w.nombre, 30, hud.f_t); n.position = Vector2(26, 300); b.add_child(n); var s := _l(w.sub if libre else "Vence a " + String(Partida.MUNDOS[i - 1].jefe), 21, hud.f_b, Color(CLARO, 0.85)); s.position = Vector2(26, 346); b.add_child(s)
+		im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; im.position = Vector2(14, 14); im.size = Vector2(314, 236); im.clip_contents = true; im.mouse_filter = Control.MOUSE_FILTER_IGNORE; im.modulate = Color.WHITE if libre else Color(0.16, 0.14, 0.26); b.add_child(im)
+		var n := _l(w.nombre, 30, hud.f_t); n.position = Vector2(26, 262); b.add_child(n); var s := _l(w.sub if libre else "Vence a " + String(Partida.MUNDOS[i - 1].jefe), 21, hud.f_b, Color(CLARO, 0.85)); s.position = Vector2(26, 306); s.size = Vector2(294, 60); s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.add_child(s)
 		if libre:
-			var a: Array = [int(Partida.d.isla), int(Partida.d.ronda)] if act else Partida.d.avance[i]; var e := _l("Zona %d, ronda %d" % [int(a[0]) + 1, int(a[1]) + 1], 21, hud.f_b, ORO); e.position = Vector2(26, 400); b.add_child(e); var v := int(Partida.d.vueltas[i]); var z := _l("Jefe sin vencer" if v == 0 else "Jefe vencido %d %s" % [v, "vez" if v == 1 else "veces"], 21, hud.f_b, Color(CLARO, 0.85)); z.position = Vector2(26, 428); b.add_child(z); _gemas(b, i)
+			var a: Array = [int(Partida.d.isla), int(Partida.d.ronda)] if act else Partida.d.avance[i]; var e := _l("Zona %d, ronda %d" % [int(a[0]) + 1, int(a[1]) + 1], 21, hud.f_b, ORO); e.position = Vector2(26, 380); b.add_child(e); var v := int(Partida.d.vueltas[i]); var z := _l("Jefe sin vencer" if v == 0 else "Jefe vencido %d %s" % [v, "vez" if v == 1 else "veces"], 21, hud.f_b, Color(CLARO, 0.85)); z.position = Vector2(26, 408); b.add_child(z); _gemas(b, i)
 		b.mouse_entered.connect(func(): if libre: create_tween().tween_property(im, "modulate", Color(1.12, 1.12, 1.12), 0.12)); b.mouse_exited.connect(func(): if libre: create_tween().tween_property(im, "modulate", Color.WHITE, 0.15))
 		b.pressed.connect(func():
 			if not libre: Sfx.ui("ui_no"); return

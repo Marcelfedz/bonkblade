@@ -21,11 +21,20 @@ const TONOS := [[
 	{"alto": Color("0e1040"), "medio": Color("4a2c8a"), "bajo": Color("e0708c"), "sol": Color("c8c0ff"), "e_sol": 0.8, "ang": Vector3(-38, -25, 0), "amb": Color("9078c8"), "e_amb": 0.8, "niebla": Color("5c3f86"), "est": 0.8, "nl": Color("b088cc"), "ns": Color("42306e"), "luna": 1.0},
 	{"alto": Color("0a1040"), "medio": Color("2c3f94"), "bajo": Color("b070c0"), "sol": Color("c0ccff"), "e_sol": 0.8, "ang": Vector3(-42, -60, 0), "amb": Color("7c84d0"), "e_amb": 0.8, "niebla": Color("44488c"), "est": 1.0, "nl": Color("9c94d8"), "ns": Color("343a78"), "luna": 1.0},
 	{"alto": Color("0c0a30"), "medio": Color("3c2270"), "bajo": Color("b04a88"), "sol": Color("ffd8b8"), "e_sol": 0.75, "ang": Vector3(-62, -120, 0), "amb": Color("a084b8"), "e_amb": 0.85, "niebla": Color("56306c"), "est": 1.0, "nl": Color("b080c0"), "ns": Color("44285e"), "luna": 1.0},
+], [
+	{"alto": Color("140e1c"), "medio": Color("2a1c2c"), "bajo": Color("4a3034"), "sol": Color("ffd8a0"), "e_sol": 0.62, "ang": Vector3(-74, -40, 0), "amb": Color("a08898"), "e_amb": 0.72, "niebla": Color("3a2a34"), "est": 0.0, "nl": Color("8a7aa8"), "ns": Color("3a3058")},
+	{"alto": Color("0c1224"), "medio": Color("1c3048"), "bajo": Color("2c5068"), "sol": Color("bfe4ff"), "e_sol": 0.6, "ang": Vector3(-74, -40, 0), "amb": Color("8098c8"), "e_amb": 0.78, "niebla": Color("24405c"), "est": 0.0, "nl": Color("8a7aa8"), "ns": Color("3a3058")},
+	{"alto": Color("1a1016"), "medio": Color("3a2020"), "bajo": Color("5c3426"), "sol": Color("ffcf98"), "e_sol": 0.68, "ang": Vector3(-74, -40, 0), "amb": Color("b08c84"), "e_amb": 0.75, "niebla": Color("4a2c26"), "est": 0.0, "nl": Color("8a7aa8"), "ns": Color("3a3058")},
+	{"alto": Color("0e1a1a"), "medio": Color("24382e"), "bajo": Color("3c5a40"), "sol": Color("e0ffc8"), "e_sol": 0.62, "ang": Vector3(-74, -40, 0), "amb": Color("88a890"), "e_amb": 0.76, "niebla": Color("2a4034"), "est": 0.0, "nl": Color("8a7aa8"), "ns": Color("3a3058")},
+	{"alto": Color("180e28"), "medio": Color("342050"), "bajo": Color("5a3878"), "sol": Color("e4c8ff"), "e_sol": 0.62, "ang": Vector3(-74, -40, 0), "amb": Color("9c84c8"), "e_amb": 0.8, "niebla": Color("3a2858"), "est": 0.0, "nl": Color("8a7aa8"), "ns": Color("3a3058")},
+	{"alto": Color("200a14"), "medio": Color("481a28"), "bajo": Color("7c3038"), "sol": Color("ffb8a0"), "e_sol": 0.68, "ang": Vector3(-74, -40, 0), "amb": Color("b8848c"), "e_amb": 0.8, "niebla": Color("521e2a"), "est": 0.0, "nl": Color("8a7aa8"), "ns": Color("3a3058")},
 ]]
+## Light over the lava lake: blends in while the hero crosses it.
+const LAVA := {"alto": Color("1c0c12"), "medio": Color("2a1216"), "bajo": Color("3a181a"), "sol": Color("ffb890"), "e_sol": 0.75, "amb": Color("c08078"), "e_amb": 0.85, "niebla": Color("5a2420"), "nl": Color("8a7aa8"), "ns": Color("3a3058")}
 const HIERBA := [[[Color("4f9a3a"), Color("c4ea72")], [Color("b0762c"), Color("ffd877")], [Color("b0762c"), Color("ffd877")]], [[Color("8fb0d0"), Color("f4fbff")], [Color("7a9ccc"), Color("dcecff")], [Color("7a9ccc"), Color("dcecff")]], [[Color("1f6a60"), Color("7dffc8")], [Color("4a2f80"), Color("f09aff")], [Color("174a5c"), Color("5fe8e0")]]]
 const FLORES := [[Color("ffffff"), Color("ff8fb8"), Color("ffe066"), Color("a98bff")], [Color("ffffff"), Color("a8dcff"), Color("c8b8ff"), Color("ffffff")], [Color("7dffe0"), Color("ff9ae0"), Color("b9a0ff"), Color("ffe08a")], [Color("ff6f4e"), Color("fff0d0"), Color("ffb03a"), Color("e04a5a")]]
 var islas: Array[Dictionary] = []
-var m := 0                   # theme: 0-2 islands, 3 castle, 4 fair
+var m := 0                   # theme: 0-2 islands, 3 castle, 4 fair, 5 mine
 var mapa := 0
 var giran: Array = []
 var noria: Node3D
@@ -37,6 +46,8 @@ var t_fuegos := 3.0
 var clima: GPUParticles3D
 var portal: Node3D
 var puentes: Array[Dictionary] = []
+var pk := 1                  # which passage is the parkour
+var ult := 2                 # last zone
 var barreras: Array[MeshInstance3D] = []
 var env: Environment
 var cielo: ShaderMaterial
@@ -44,12 +55,15 @@ var sol: DirectionalLight3D
 var nube_mat: ShaderMaterial
 var tono := 0.0
 var tono_meta := 0.0
+var calor := 0.0
+var calor_meta := 0.0
 var losa: Mesh
 var campanas: Array[Node3D] = []
 var luces: Array[OmniLight3D] = []
 
 func _ready() -> void:
-	m = Partida.tema(); mapa = int(Partida.d.mundo); Sfx.mapa(mapa); var lv: ShaderMaterial = Modelos.mat("lava"); lv.set_shader_parameter("c1", Modelos.LAVAS[m][0]); lv.set_shader_parameter("c2", Modelos.LAVAS[m][1]); _ambiente(); _cargar(); _decorado(); _clima()
+	m = Partida.tema(); mapa = int(Partida.d.mundo); ult = Partida.zonas() - 1; for i in ult: if Partida.paso(i) == "parkour": pk = i
+	Sfx.mapa(mapa); var lv: ShaderMaterial = Modelos.mat("lava"); lv.set_shader_parameter("c1", Modelos.LAVAS[m][0]); lv.set_shader_parameter("c2", Modelos.LAVAS[m][1]); lv.set_shader_parameter("escala", 0.05 if mapa == 3 else 0.12); _ambiente(); _cargar(); _decorado(); _clima()
 
 func _ambiente() -> void:
 	cielo = ShaderMaterial.new(); cielo.shader = load("res://shaders/cielo.gdshader"); cielo.set_shader_parameter("ruido", Fx.ruido)
@@ -62,20 +76,20 @@ func _ambiente() -> void:
 	sol = DirectionalLight3D.new(); sol.shadow_enabled = true; sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sol.directional_shadow_max_distance = 52.0; sol.shadow_blur = 1.2; sol.shadow_bias = 0.05; sol.shadow_normal_bias = 1.2; add_child(sol)
 
 func aplicar(x: float) -> void:
-	var i := clampi(int(floor(x)), 0, 1); var k := clampf(x - i, 0, 1); var a: Dictionary = TONOS[m][i]; var b: Dictionary = TONOS[m][i + 1]
-	var c := func(n: String) -> Color: return a[n].lerp(b[n], k)
+	var i := clampi(int(floor(x)), 0, TONOS[m].size() - 2); var k := clampf(x - i, 0, 1); var a: Dictionary = TONOS[m][i]; var b: Dictionary = TONOS[m][i + 1]
+	var c := func(n: String) -> Color: return a[n].lerp(b[n], k).lerp(LAVA[n], calor)
 	for p in [["alto", "alto"], ["medio", "medio"], ["bajo", "bajo"], ["sol_c", "sol"]]: cielo.set_shader_parameter(p[0], c.call(p[1]))
-	cielo.set_shader_parameter("estrellas", lerpf(a.est, b.est, k)); cielo.set_shader_parameter("luna", lerpf(a.get("luna", 0.0), b.get("luna", 0.0), k)); cielo.set_shader_parameter("aurora", lerpf(a.get("aur", 0.0), b.get("aur", 0.0), k)); sol.light_color = c.call("sol"); sol.light_energy = lerpf(a.e_sol, b.e_sol, k); sol.rotation_degrees = a.ang.lerp(b.ang, k)
-	env.ambient_light_color = c.call("amb"); env.ambient_light_energy = lerpf(a.e_amb, b.e_amb, k); env.fog_light_color = c.call("niebla")
+	cielo.set_shader_parameter("estrellas", lerpf(a.est, b.est, k)); cielo.set_shader_parameter("luna", lerpf(a.get("luna", 0.0), b.get("luna", 0.0), k)); cielo.set_shader_parameter("aurora", lerpf(a.get("aur", 0.0), b.get("aur", 0.0), k)); sol.light_color = c.call("sol"); sol.light_energy = lerpf(lerpf(a.e_sol, b.e_sol, k), LAVA.e_sol, calor); sol.rotation_degrees = a.ang.lerp(b.ang, k)
+	env.ambient_light_color = c.call("amb"); env.ambient_light_energy = lerpf(lerpf(a.e_amb, b.e_amb, k), LAVA.e_amb, calor); env.fog_light_color = c.call("niebla")
 	nube_mat.set_shader_parameter("luz", c.call("nl")); nube_mat.set_shader_parameter("sombra", c.call("ns")); nube_mat.set_shader_parameter("lejos", c.call("niebla")); nube_mat.set_shader_parameter("sol", sol.basis.z)
 
 func _process(dt: float) -> void:
-	if absf(tono - tono_meta) > 0.001: tono = move_toward(tono, tono_meta, dt * 0.4); aplicar(tono)
+	if absf(tono - tono_meta) > 0.001 or calor != calor_meta: tono = move_toward(tono, tono_meta, dt * 0.4); calor = move_toward(calor, calor_meta, dt * 0.8); aplicar(tono)
 	if mapa == 2: _anima_feria(dt)
 
 func _cargar() -> void:
-	var pre: String = ["", "m2_", "m3_", "cas", "fer"][m]
-	for i in 3:
+	var pre: String = ["", "m2_", "m3_", "cas", "fer", "min"][m]
+	for i in ult + 1:
 		var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://models/%s%d.json" % [pre + ("isla" if m < 3 else ""), i + 1]))
 		var c := Vector3(j.centro[0], j.centro[1], j.centro[2]); var n := Node3D.new(); n.position = c; add_child(n)
 		var esc: Node3D = load("res://models/%s%d.glb" % [pre + ("isla" if m < 3 else ""), i + 1]).instantiate(); n.add_child(esc)
@@ -92,12 +106,13 @@ func _cargar() -> void:
 			Modelos.materiales(m.mesh)
 			if String(m.name).begins_with("campana"): m.queue_free()
 			else: m.extra_cull_margin = 2.0
+			if String(m.name).begins_with("techo"): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var cuerpo := StaticBody3D.new(); n.add_child(cuerpo); var cs := CollisionShape3D.new(); var sh := ConcavePolygonShape3D.new(); sh.backface_collision = true; sh.set_faces(suelo); cs.shape = sh; cuerpo.add_child(cs)
 		for q in j.col:
 			var k := CollisionShape3D.new(); var y := CylinderShape3D.new(); y.radius = q[3]; y.height = q[4] + 1.0; k.shape = y; k.position = Vector3(q[0], q[4] * 0.5, q[2]); cuerpo.add_child(k)
 		var borde: Array = j.borde; var f := Vector3(j.forja[0], j.forja[1], j.forja[2]); var b := Vector3(j.campana[0], j.campana[1], j.campana[2])
 		var ob: Array = []; for q in j.col: ob.append({"x": c.x + float(q[0]), "z": c.z + float(q[2]), "r": float(q[3])})
-		islas.append({"obst": ob, "c": c, "R": float(j.R), "borde": borde, "forja": c + f, "forja_dir": Vector3(-f.x, 0, -f.z).normalized(), "campana": c + b - Vector3(0, 2.85, 0), "nodo": n})
+		islas.append({"obst": ob, "c": c, "R": float(j.R), "borde": borde, "forja": c + f, "forja_dir": Vector3(-f.x, 0, -f.z).normalized(), "campana": c + b - Vector3(0, 2.85, 0), "nodo": n, "vias": j.get("vias", []).map(func(q): return [c + Vector3(q[0][0], q[0][1], q[0][2]), c + Vector3(q[1][0], q[1][1], q[1][2])])})
 		var cam := MeshInstance3D.new(); cam.mesh = _malla("res://models/isla1.glb", "campana"); cam.position = b; n.add_child(cam); campanas.append(cam)
 		var l := OmniLight3D.new(); l.position = f + Vector3(f.x, 0, f.z).normalized() * 0.7 + Vector3(0, 1.6, 0); l.light_color = Color("ff9a45"); l.omni_range = 7.0; l.light_energy = 2.2; n.add_child(l); luces.append(l)
 		for q in j.get("luces", []):
@@ -123,14 +138,14 @@ func _barrera(q: Vector3, d: Vector3) -> void:
 
 func _pasos() -> void:
 	## Castle and fair: zones joined by a passage with a gate that opens.
-	var ruta: String = ["", "res://models/cas_mundo.glb", "res://models/fer_mundo.glb"][mapa]; var e := MeshInstance3D.new(); e.mesh = _malla(ruta, "entorno"); e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(e)
-	for i in 2:
+	var ruta: String = ["", "res://models/cas_mundo.glb", "res://models/fer_mundo.glb", "res://models/min_mundo.glb"][mapa]; var e := MeshInstance3D.new(); e.mesh = _malla(ruta, "entorno"); e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(e)
+	for i in ult:
 		var a: Vector3 = islas[i].c; var b: Vector3 = islas[i + 1].c; var d := Vector3(b.x - a.x, 0, b.z - a.z).normalized(); var p0 := a + d * (radio(i, d) - 0.7); var p1 := b - d * (radio(i + 1, -d) - 0.7)
-		var ps := MeshInstance3D.new(); ps.mesh = _malla(ruta, "paso%d" % (i + 1)); add_child(ps); var cu := StaticBody3D.new(); add_child(cu); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var pe := b - d * (radio(i + 1, -d) + 0.05); var de := p0 if i == 0 else pe - d * (10.0 if mapa == 1 else 14.0); bx.size = Vector3(5.4, 0.4, de.distance_to(pe) + 0.5); cs.shape = bx; cu.add_child(cs); cu.look_at_from_position((de + pe) / 2 - Vector3(0, 0.17, 0), pe - Vector3(0, 0.17, 0))
+		var ps := MeshInstance3D.new(); ps.mesh = _malla(ruta, "paso%d" % (i + 1)); add_child(ps); var cu := StaticBody3D.new(); add_child(cu); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var pe := b - d * (radio(i + 1, -d) + 0.05); var de := pe - d * (14.0 if mapa == 2 else 10.0) if i == pk else p0; bx.size = Vector3(5.4, 0.4, de.distance_to(pe) + 0.5); cs.shape = bx; cu.add_child(cs); cu.look_at_from_position((de + pe) / 2 - Vector3(0, 0.17, 0), pe - Vector3(0, 0.17, 0))
 		var g := Node3D.new(); add_child(g); g.position = p0 + d * 1.35; g.rotation.y = atan2(-d.x, -d.z); var hojas: Array = []
-		for n in (["reja"] if i == 0 else ["puerta_i", "puerta_d"]):
+		for n in (["reja"] if i == 0 or mapa == 3 else ["puerta_i", "puerta_d"]):
 			var h := MeshInstance3D.new(); h.mesh = _malla(ruta, n); g.add_child(h); hojas.append(h)
-			if i == 1: h.position.x = -2.35 if n == "puerta_i" else 2.35
+			if n != "reja": h.position.x = -2.35 if n == "puerta_i" else 2.35
 		puentes.append({"a": p0, "b": p1, "d": d, "losas": [], "col": cs, "hecho": false, "hojas": hojas, "llega": de - d * 2.6 + Vector3(0, 0.35, 0)}); _barrera(p0 + d * 0.3, d); _barrera(p1 - d * 0.3, d)
 	if mapa == 2: _feria(ruta)
 
@@ -152,6 +167,9 @@ func _physics_process(dt: float) -> void:
 
 func techo(p: Vector3) -> float:
 	## Canvas of the big top: the camera stays under it.
+	if mapa == 3:
+		for q in islas: if Vector2(p.x - q.c.x, p.z - q.c.z).length() < float(q.R) + 1.0: return q.c.y + 10.0
+		return INF
 	if mapa != 2: return INF
 	var r := Vector2(p.x - islas[2].c.x, p.z - islas[2].c.z).length(); return (lerpf(31.0, 24.0, r / 22.0) if r < 11.0 else remap(r, 11.0, 22.0, 32.0, 24.0) if r < 22.0 else remap(r, 22.0, 31.0, 24.0, 17.0)) - 1.6 if r < 31.0 else INF
 
@@ -168,8 +186,8 @@ func _anima_feria(dt: float) -> void:
 
 func dentro(p: Vector3) -> bool:
 	## Is a camera position clear of the walls?
-	var holgura: Array = [[0, 0, 0], [-0.3, -0.4, 5.0], [4.0, 4.0, 1.0]][mapa]
-	for i in 3:
+	var holgura: Array = [[0, 0, 0], [-0.3, -0.4, 5.0], [4.0, 4.0, 1.0], [0.4, 0.4, 0.4, 0.4, 0.4, 0.4]][mapa]
+	for i in ult + 1:
 		var v := Vector3(p.x - islas[i].c.x, 0, p.z - islas[i].c.z); if v.length() < 0.1 or v.length() < radio(i, v) + float(holgura[i]): return true
 	for pu in puentes: var v: Vector3 = p - pu.a; var s: float = v.dot(pu.d); if s > -2.0 and s < pu.a.distance_to(pu.b) + 2.0 and absf(v.dot(Vector3(-pu.d.z, 0, pu.d.x))) < 2.3: return true
 	return false
@@ -196,7 +214,7 @@ func _hierba(n: Node3D, j: Dictionary, i: int) -> void:
 func _decorado() -> void:
 	nube_mat = ShaderMaterial.new(); nube_mat.shader = load("res://shaders/nube.gdshader")
 	nube_mat.set_shader_parameter("ruido", Fx.ruido); var formas := [_malla("res://models/nubes.glb", "nube1"), _malla("res://models/nubes.glb", "nube2"), _malla("res://models/nubes.glb", "nube3")]; var r := RandomNumberGenerator.new(); r.seed = 4
-	var cuantas: int = [120, 0, 34][mapa]
+	var cuantas: int = [120, 0, 34, 0][mapa]
 	for i in cuantas:
 		# One node each: hidden ones cost nothing and distant ones use fewer triangles.
 		var a: float = r.randf() * TAU; var d := 28.0 + 225.0 * sqrt(r.randf()); var alto := i % 9 == 0 or mapa > 0; var n := MeshInstance3D.new(); n.mesh = formas[i % 3]; n.material_override = nube_mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
@@ -210,13 +228,13 @@ func _decorado() -> void:
 
 func _clima() -> void:
 	## Petals, snow or spores around the hero.
-	clima = GPUParticles3D.new(); clima.amount = [70, 420, 170, 90, 130][m]; clima.lifetime = 7.0; clima.preprocess = 6.0; clima.local_coords = false; clima.visibility_aabb = AABB(Vector3(-30, -20, -30), Vector3(60, 40, 60)); clima.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	clima = GPUParticles3D.new(); clima.amount = [70, 420, 170, 90, 130, 80][m]; clima.lifetime = 7.0; clima.preprocess = 6.0; clima.local_coords = false; clima.visibility_aabb = AABB(Vector3(-30, -20, -30), Vector3(60, 40, 60)); clima.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var p := ParticleProcessMaterial.new(); p.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(22, 7, 22); p.direction = Vector3(1, 0.1, 0.4); p.spread = 60.0
-	p.initial_velocity_min = 0.3; p.initial_velocity_max = 1.0; p.gravity = [Vector3(0.05, -0.12, 0), Vector3(0.12, -0.4, 0.05), Vector3(0, 0.08, 0), Vector3(0.1, 0.14, 0), Vector3(0.04, -0.2, 0.02)][m]; p.scale_min = 0.5; p.scale_max = 1.3; p.turbulence_enabled = true; p.turbulence_noise_strength = 0.6; p.turbulence_influence_min = 0.03; p.turbulence_influence_max = 0.09; p.angular_velocity_min = -90; p.angular_velocity_max = 90
+	p.initial_velocity_min = 0.3; p.initial_velocity_max = 1.0; p.gravity = [Vector3(0.05, -0.12, 0), Vector3(0.12, -0.4, 0.05), Vector3(0, 0.08, 0), Vector3(0.1, 0.14, 0), Vector3(0.04, -0.2, 0.02), Vector3(0.02, 0.05, 0.02)][m]; p.scale_min = 0.5; p.scale_max = 1.3; p.turbulence_enabled = true; p.turbulence_noise_strength = 0.6; p.turbulence_influence_min = 0.03; p.turbulence_influence_max = 0.09; p.angular_velocity_min = -90; p.angular_velocity_max = 90
 	var me: Mesh
 	if m in [0, 4]: var q := QuadMesh.new(); q.size = Vector2(0.13, 0.09); me = q
 	else: var q := SphereMesh.new(); q.radius = 0.045; q.height = 0.09; q.radial_segments = 6; q.rings = 3; me = q
-	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.albedo_color = [Color("ffb0cc"), Color("ffffff"), Color(0.6, 1.5, 1.25), Color(1.4, 0.7, 0.3), Color.WHITE][m]; if m == 4: mt.vertex_color_use_as_albedo = true; p.color_initial_ramp = Fx.tipos.confeti.g[0].process_material.color_initial_ramp
+	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.albedo_color = [Color("ffb0cc"), Color("ffffff"), Color(0.6, 1.5, 1.25), Color(1.4, 0.7, 0.3), Color.WHITE, Color(1.3, 1.05, 0.7)][m]; if m == 4: mt.vertex_color_use_as_albedo = true; p.color_initial_ramp = Fx.tipos.confeti.g[0].process_material.color_initial_ramp
 	clima.process_material = p; clima.draw_pass_1 = me; clima.material_override = mt; add_child(clima)
 
 func abrir_portal(i: int) -> void:
@@ -228,7 +246,7 @@ func radio(i: int, dir: Vector3) -> float:
 	var b: Array = islas[i].borde; var a := fposmod(atan2(dir.z, dir.x), TAU) / TAU * 72.0; var k := int(a); return lerpf(b[k % 72], b[(k + 1) % 72], a - k)
 
 func isla_en(p: Vector3) -> int:
-	for i in 3: if Vector2(p.x - islas[i].c.x, p.z - islas[i].c.z).length() < float(islas[i].R) * 1.12: return i
+	for i in ult + 1: if Vector2(p.x - islas[i].c.x, p.z - islas[i].c.z).length() < float(islas[i].R) * 1.12: return i
 	return -1
 
 func contener(p: Vector3, isla: int, cerrada: bool, margen := 0.7) -> Vector3:
@@ -253,7 +271,7 @@ func suelo(p: Vector3) -> float:
 
 func barrera(on: bool, i: int) -> void:
 	for k in barreras.size():
-		var es := (k == 1 and i == 1) or (k == 0 and i == 0) or (k == 2 and i == 1) or (k == 3 and i == 2)
+		var es := k == 2 * i or k == 2 * i - 1
 		if not es and on: continue
 		var b := barreras[k]; if on: b.visible = true
 		var t := create_tween(); t.tween_method(func(x: float): b.material_override.set_shader_parameter("poder", x), 0.0 if on else 1.0, 1.0 if on else 0.0, 0.6) if b.visible else t.tween_interval(0.01)
@@ -275,12 +293,12 @@ func _abre(i: int, si: bool, ya := false) -> float:
 	var pu := puentes[i]; pu.hecho = si; var hs: Array = pu.hojas; var T := 1.6 if si else 0.45
 	for k in hs.size():
 		var h: Node3D = hs[k]; var t := create_tween(); var s := 1.0 if k == 0 else -1.0
-		if i == 0: t.tween_property(h, "position:y", (4.9 if mapa == 1 else -3.9) if si else 0.0, 0.01 if ya else T).set_trans(Tween.TRANS_BACK if si else Tween.TRANS_BOUNCE).set_ease(Tween.EASE_IN_OUT if si else Tween.EASE_OUT)
+		if hs.size() == 1: t.tween_property(h, "position:y", (4.9 if mapa != 2 else -3.9) if si else 0.0, 0.01 if ya else T).set_trans(Tween.TRANS_BACK if si else Tween.TRANS_BOUNCE).set_ease(Tween.EASE_IN_OUT if si else Tween.EASE_OUT)
 		elif mapa == 1: t.tween_property(h, "rotation:y", 1.75 * s if si else 0.0, 0.01 if ya else T).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT if si else Tween.EASE_IN)
 		else: t.tween_property(h, "scale:x", 0.22 if si else 1.0, 0.01 if ya else T).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	if ya: return 0.0
-	Sfx.en("cadenas", pu.a, 6.0, 1.0 if mapa == 1 else 1.4, 0.0); Fx.sacudir(0.25)
-	get_tree().create_timer(T).timeout.connect(func(): Sfx.en("golpe_pesado", pu.a, 4.0, 0.8); Fx.sacudir(0.4); Fx.particulas("polvo" if mapa == 1 else "confeti", pu.a + pu.d * 1.3 + Vector3(0, 0.3, 0), Vector3.UP, Color(0.8, 0.78, 0.8), 1.6))
+	Sfx.en("cadenas", pu.a, 6.0, 1.0 if mapa != 2 else 1.4, 0.0); Fx.sacudir(0.25)
+	get_tree().create_timer(T).timeout.connect(func(): Sfx.en("golpe_pesado", pu.a, 4.0, 0.8); Fx.sacudir(0.4); Fx.particulas("polvo" if mapa != 2 else "confeti", pu.a + pu.d * 1.3 + Vector3(0, 0.3, 0), Vector3.UP, Color(0.8, 0.78, 0.8), 1.6))
 	return T + 0.6
 
 func derrumbar(i: int) -> float:

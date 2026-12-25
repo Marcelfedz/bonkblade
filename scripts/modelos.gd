@@ -21,7 +21,7 @@ static func mat(n: String) -> Material:
 			r = m
 	r.resource_name = n; _mats[n] = r; return r
 
-const LAVAS := [[Color("ee5a10"), Color("ffcf60")], [Color("1f7fe0"), Color("a8f4ff")], [Color("c02a9a"), Color("7dffe0")], [Color("ee5a10"), Color("ffcf60")], [Color("e0306a"), Color("ffd860")]]
+const LAVAS := [[Color("ee5a10"), Color("ffcf60")], [Color("1f7fe0"), Color("a8f4ff")], [Color("c02a9a"), Color("7dffe0")], [Color("ee5a10"), Color("ffcf60")], [Color("e0306a"), Color("ffd860")], [Color("f04a10"), Color("ffc850")]]
 static func lava() -> ShaderMaterial:
 	var r := ShaderMaterial.new(); r.shader = load("res://shaders/lava.gdshader"); r.set_shader_parameter("ruido", Fx.ruido); r.set_shader_parameter("c1", LAVAS[Partida.tema()][0]); r.set_shader_parameter("c2", LAVAS[Partida.tema()][1]); return r
 

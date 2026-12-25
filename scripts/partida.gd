@@ -29,6 +29,12 @@ const ENEMIGO := {
 	"peonza": {"vida": 46, "dano": 14, "vel": 4.0, "almas": 6, "escala": 1.0},
 	"pato": {"vida": 20, "dano": 25, "vel": 4.4, "almas": 5, "escala": 1.05},
 	"caja": {"vida": 75, "dano": 15, "vel": 0.0, "almas": 11, "escala": 1.05},
+	# Underbonk: whoever dug too deep.
+	"topo": {"vida": 44, "dano": 10, "vel": 3.3, "almas": 5, "escala": 1.05},
+	"murci": {"vida": 26, "dano": 9, "vel": 5.6, "almas": 5, "escala": 1.0, "vuela": 2.2},
+	"cangrejo": {"vida": 78, "dano": 12, "vel": 2.4, "almas": 10, "escala": 1.2},
+	"dinamitero": {"vida": 42, "dano": 14, "vel": 2.9, "almas": 8, "escala": 1.0},
+	"nido": {"vida": 300, "dano": 1, "vel": 0.0, "almas": 26, "escala": 1.35},
 	"bomba": {"vida": 20, "dano": 26, "vel": 4.2, "almas": 5, "modelo": "Skeleton_Minion", "escala": 0.92, "tinte": Color(1.0, 0.42, 0.3)},
 	"bruja": {"vida": 75, "dano": 12, "vel": 2.6, "almas": 14, "modelo": "Skeleton_Mage", "escala": 1.3, "tinte": Color(0.72, 0.5, 1.0)},
 }
@@ -45,6 +51,13 @@ const MUNDOS := [
 		{"nombre": "Broken Carousel", "rondas": [{"osito": 8}, {"osito": 8, "soldado": 4}, {"osito": 8, "peonza": 4, "pato": 3}], "vida": 1.0, "dano": 1.0},
 		{"nombre": "Giggle Alley", "rondas": [{"soldado": 7, "peonza": 4, "caja": 2}, {"osito": 9, "pato": 6, "caja": 2}, {"osito": 8, "soldado": 6, "peonza": 5, "caja": 3}], "vida": 1.25, "dano": 1.12},
 		{"nombre": "The Last Big Top", "rondas": [{"mini": "oso"}, {"osito": 12, "caja": 4, "soldado": 5, "pato": 5}, {"jefe": 1}], "vida": 1.55, "dano": 1.25}]},
+	{"nombre": "Underbonk", "sub": "Seis salas bajo tierra y algo con hambre", "jefe": "Gulpworm", "vida": 6.0, "dano": 2.6, "almas": 3.6, "jefe_vida": 21000.0, "pasos": ["puerta", "puerta", "puerta", "parkour", "puerta"], "islas": [
+		{"nombre": "The Gaping Gate", "rondas": [{"topo": 8}, {"topo": 7, "murci": 5}], "vida": 1.0, "dano": 1.0},
+		{"nombre": "Glimmer Gallery", "rondas": [{"cangrejo": 4, "topo": 5, "murci": 4}, {"nido": 3}], "vida": 1.1, "dano": 1.05},
+		{"nombre": "Dig Site 99", "rondas": [{"mini": "topo"}], "vida": 1.2, "dano": 1.1},
+		{"nombre": "Runaway Junction", "rondas": [{"aguanta": 45, "de": ["topo", "topo", "murci", "dinamitero", "cangrejo"]}], "vida": 1.25, "dano": 1.12},
+		{"nombre": "Twin Hollow", "rondas": [{"dinamitero": 5, "cangrejo": 4, "murci": 6}, {"mini": "arana"}], "vida": 1.35, "dano": 1.18},
+		{"nombre": "The Big Burrow", "rondas": [{"jefe": 1}], "vida": 1.45, "dano": 1.22}]},
 ]
 ## Skyshards changes season with every lap: names, boss and who joins the rounds.
 const TEMAS := [{}, {"islas": ["Frostdrift", "Longship Graveyard", "Aurora Peak"], "jefe": "Glacius", "extra": "bomba"}, {"islas": ["Glowmire", "Capwood", "Rootheart"], "jefe": "Shroomking", "extra": "bruja"}]
@@ -92,15 +105,19 @@ func _cargar(j: Dictionary) -> void:
 	var viejo: bool = not j.has("vueltas"); var look: Dictionary = d.look.duplicate(); d.merge(j, true)
 	if viejo:
 		var f := FileAccess.open("user://cielo_roto_v1.json", FileAccess.WRITE); f.store_string(JSON.stringify(j)); f.close()
-		var v := int(j.get("vuelta", 0)); d.vueltas = [v, 0, 0]; d.jefes = v; d.mundo_max = 1 if v > 0 else 0; look.heroe = j.get("heroe", "Knight"); d.look = look
+		var v := int(j.get("vuelta", 0)); d.vueltas = [v, 0, 0, 0]; d.jefes = v; d.mundo_max = 1 if v > 0 else 0; look.heroe = j.get("heroe", "Knight"); d.look = look
 	else: look.merge(d.look, true); d.look = look
+	# Maps added since the save was written.
+	while d.vueltas.size() < MUNDOS.size(): d.vueltas.append(0)
+	while d.avance.size() < MUNDOS.size(): d.avance.append([0, 0])
+	for i in range(1, MUNDOS.size()): if int(d.vueltas[i - 1]) > 0: d.mundo_max = maxi(int(d.mundo_max), i)
 	if not j.has("tutorial"): d.tutorial = int(d.bajas) > 0
 	if not j.has("comprado"):
 		# Before the shop, clothes unlocked by playing: keep what is being worn and pay for past effort in coins.
 		d.comprado = ["cabeza:" + String(d.look.cabeza), "espalda:" + String(d.look.espalda)]; d.monedas = mini(1500, int(d.bajas) + 100 * int(d.jefes))
 
 func nueva() -> void:
-	d = {"almas": 0, "espada": 1, "martillo": 0, "ballesta": 0, "vida": 0, "energia": 0, "arma": "espada", "isla": 0, "ronda": 0, "mundo": 0, "mundo_max": 0, "vueltas": [0, 0, 0], "avance": [[0, 0], [0, 0], [0, 0]], "jefes": 0, "bajas": 0, "monedas": 0, "comprado": [], "tesoros": [], "tutorial": false,
+	d = {"almas": 0, "espada": 1, "martillo": 0, "ballesta": 0, "vida": 0, "energia": 0, "arma": "espada", "isla": 0, "ronda": 0, "mundo": 0, "mundo_max": 0, "vueltas": [0, 0, 0, 0], "avance": [[0, 0], [0, 0], [0, 0], [0, 0]], "jefes": 0, "bajas": 0, "monedas": 0, "comprado": [], "tesoros": [], "tutorial": false,
 		"look": {"heroe": "Knight", "ropa": -1, "capa": -1, "piel": -1, "pelo": -1, "cabeza": "propio", "espalda": "capa", "traje": "normal"}, "sens": 1.0, "volumen": 0.8}
 
 func guardar() -> void:
@@ -115,7 +132,9 @@ func vida_max() -> float: return 100.0 + 25.0 * int(d.vida)
 func energia_max() -> float: return 100.0 + 35.0 * int(d.energia)
 func color(a: String) -> Color: return COLOR[tier(a) - 1]
 func mundo() -> Dictionary: return MUNDOS[int(d.mundo)]
-func tema() -> int: return vuelta() % 3 if int(d.mundo) == 0 else int(d.mundo) + 2   # 0-2 islands, 3 castle, 4 fair
+func tema() -> int: return vuelta() % 3 if int(d.mundo) == 0 else int(d.mundo) + 2   # 0-2 islands, 3 castle, 4 fair, 5 mine
+func paso(z: int) -> String: return mundo().get("pasos", ["llave", "parkour"])[z]   # what joins zone z to the next: key hunt, parkour or a plain gate
+func zonas() -> int: return mundo().islas.size()
 func jefe() -> String: return TEMAS[tema()].get("jefe", mundo().jefe) if tema() < 3 else mundo().jefe
 func islas() -> Array:
 	var t := tema(); if t == 0 or t > 2: return mundo().islas

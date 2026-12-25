@@ -132,7 +132,7 @@ func falta_energia() -> void: falta = 1.0
 func estado_ronda() -> void:
 	var rs: Array = Partida.islas()[juego.isla].rondas; var n: int = juego.enemigos.size() + juego.cola.size(); var zona: String = Partida.islas()[juego.isla].nombre; var rel := "Reliquias %d de 3" % Partida.tesoros(int(Partida.d.mundo))
 	if juego.modo == "tutorial": l_ronda.text = "Tutorial"; l_ronda2.text = zona
-	elif juego.modo == "ronda": l_ronda.text = "Ronda %d de %d" % [mini(juego.ronda + 1, rs.size()), rs.size()]; l_ronda2.text = "Quedan %d" % n if juego.golem == null and juego.minis.is_empty() else ""
+	elif juego.modo == "ronda": l_ronda.text = "Ronda %d de %d" % [mini(juego.ronda + 1, rs.size()), rs.size()]; l_ronda2.text = "Aguanta %d s" % ceili(juego.aguanta) if juego.aguanta > 0.0 else "Quedan %d" % n if juego.golem == null and juego.minis.is_empty() else ""
 	elif juego.interludio != "" or juego.mundo.portal: l_ronda.text = "Explora"; l_ronda2.text = zona + "   ·   " + rel
 	else: l_ronda.text = "Ronda %d de %d" % [mini(juego.ronda + 1, rs.size()), rs.size()]; l_ronda2.text = zona + "   ·   " + rel
 
@@ -156,7 +156,7 @@ func _dibuja() -> void:
 		var ts := l_almas.text.length() * 24.0; var o := Vector2(a.x - 84 - ts, 52); g.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -17), o + Vector2(11, -2), o + Vector2(0, 17), o + Vector2(-11, -2)]), Color("9fe8ff")); g.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -17), o + Vector2(0, 17), o + Vector2(-11, -2)]), Color("e4faff"))
 	if j_v >= 0.0:
 		var w := 760.0; var x := (a.x - w) / 2; g.draw_style_box(_caja(Color(TINTA, 0.82), 12), Rect2(x, 66, w, 28)); if j_lag > 0.01: g.draw_style_box(_caja(Color(1, 0.95, 0.8, 0.9), 8), Rect2(x + 4, 70, maxf(16, (w - 8) * j_lag), 20))
-		if j_v > 0.0: g.draw_style_box(_caja([Color("ff7a2e"), Color("3fb4ff"), Color("e05ac0"), Color("ff5a3a"), Color("ff6aa8")][Partida.tema()], 8), Rect2(x + 4, 70, maxf(16, (w - 8) * j_v), 20)); g.draw_style_box(_caja(Color(1, 1, 1, 0.25), 4), Rect2(x + 10, 73, maxf(4, (w - 8) * j_v - 12), 5))
+		if j_v > 0.0: g.draw_style_box(_caja([Color("ff7a2e"), Color("3fb4ff"), Color("e05ac0"), Color("ff5a3a"), Color("ff6aa8"), Color("ffa03a")][Partida.tema()], 8), Rect2(x + 4, 70, maxf(16, (w - 8) * j_v), 20)); g.draw_style_box(_caja(Color(1, 1, 1, 0.25), 4), Rect2(x + 10, 73, maxf(4, (w - 8) * j_v - 12), 5))
 		for i in range(1, 10): g.draw_rect(Rect2(x + 4 + (w - 8) * i / 10.0 - 1, 70, 2, 20), Color(TINTA, 0.55))
 
 func _process(dt: float) -> void:
