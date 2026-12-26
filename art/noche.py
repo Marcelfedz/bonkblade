@@ -155,7 +155,12 @@ def piezas():
     m = Mesh(4)
     for i in range(12): a, b = i * TAU / 12, (i + 1) * TAU / 12; f = lambda q, z, t: V((q * math.cos(t), q * math.sin(t), z)); c = RED if i % 2 else CRE; [m.face(z, c) for z in ([f(1.9, 0, a), f(1.9, 0, b), f(1.3, .8, b), f(1.3, .8, a)], [f(1.3, .8, a), f(1.3, .8, b), f(0, 1.15, b)], [f(1.9, 0, a), f(1.3, .8, a), f(1.3, .8, b), f(1.9, 0, b)], [f(1.3, .8, a), f(0, 1.15, b), f(1.3, .8, b)])]
     for i in range(4): a = i * TAU / 4; d = V((1.8 * math.cos(a), 1.8 * math.sin(a), 0)) - V((0, 0, -2.2)); m.cyl(.02, .02, d.length, CRE, Matrix.Translation(V((.9 * math.cos(a), .9 * math.sin(a), -1.1))) @ V((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4(), n=3)
-    m.build("paracaidas"); export("noche.glb")
+    m.build("paracaidas")
+    m = Mesh(5)  # magnet pickup: a horseshoe with silver tips and a spark between them
+    for i in range(9): a = math.pi * i / 8; m.box((.26, .26, .24), rgb("ff4a5a"), at(.32 * math.cos(a), 0, .1 + .32 * math.sin(a), ry=-a), slot="glow", bev=.05)
+    for s in (-1, 1): m.box((.26, .26, .3), rgb("ff4a5a"), at(s * .32, 0, -.06), slot="glow", bev=.05); m.box((.27, .27, .2), rgb("f4f8ff"), at(s * .32, 0, -.31), slot="glow", bev=.04)
+    for q in (-1, 1): m.box((.05, .05, .2), rgb("8ff0ff"), at(q * .06, 0, -.3 - .06 * q, ry=q * .8), slot="glow", bev=0)
+    m.build("bono_iman"); export("noche.glb")
 
 
 THEME = "cas"
