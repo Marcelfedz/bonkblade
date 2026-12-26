@@ -5,6 +5,9 @@ const DURA := 30.0
 ## kind, first wave, weight
 const TROPA := [["zombi", 1, 10], ["zombicorre", 2, 5], ["esbirro", 2, 5], ["calabaza", 3, 3], ["zombigordo", 4, 3], ["mago", 4, 2], ["murci", 5, 4], ["hechicera", 6, 3], ["guerrero", 7, 3], ["bruja", 8, 1.2], ["bomba", 9, 2], ["ballestero", 11, 2]]
 const JEFES := ["rattle", "clank", "oso", "arana", "topo"]
+## One-kind waves: kind, name, hint, how many at once, seconds between them at first
+const TEMAS := [["zombicorre", "Estampida", "Solo corredores: no te quedes quieto", 18, 0.55], ["calabaza", "Cosecha maldita", "Solo calabazas: hazlas estallar entre ellas", 16, 0.6], ["murci", "Nube negra", "Solo murciélagos: esquiva los picados", 14, 0.7], ["hechicera", "Aquelarre", "Solo brujas: acércate y no pares", 9, 1.1], ["zombigordo", "Los pesos pesados", "Solo gordos: lentos, pero revientan el suelo", 8, 1.3], ["esbirro", "Revuelta de huesos", "Solo esqueletos, uno detrás de otro", 14, 0.35]]
+var tema: Array = []          # the current one-kind wave, or empty
 var juego
 var ola := 0
 var t := 0.0
@@ -23,8 +26,11 @@ func _ready() -> void:
 	var a: String = Partida.d.arma; var fu := Partida.dano(a) / float(Partida.ARMAS[a].dano[0]) * (1.0 + 0.012 * Habilidades.gastados()); base_v = pow(maxf(1.0, fu), 0.82); base_d = pow(Partida.vida_max() / 100.0, 0.85); Partida.super_a = [1.0, 1.4, 2.0, 2.8, 3.4][clampi(int(Partida.d.mundo_max) + int(int(Partida.d.vueltas[3]) > 0), 0, 4)]; _nueva_ola()
 
 func _nueva_ola() -> void:
-	ola += 1; t_ola = DURA; Partida.super_v = base_v * pow(1.11, ola - 1); Partida.super_d = base_d * pow(1.06, ola - 1); juego.jugador.aliento = false
-	var jefe := ola % 5 == 0; juego.hud.rotulo("Oleada %d" % ola, "¡Viene algo grande!" if jefe else ["", "Corren más de lo que parece", "Cuidado con las calabazas", "Los gordos revientan el suelo", "", "Las brujas lanzan de tres en tres", "", "Algunas brujas llaman a los muertos", "Atráelos a las bombas"][ola % 9] if ola < 10 else "", 1.7); Sfx.ui("ronda", -4.0, 1.0 - 0.01 * minf(ola, 20)); Fx.sacudir(0.25)
+	if not tema.is_empty(): _premio()
+	ola += 1; t_ola = DURA; tema = TEMAS[(ola / 5) % TEMAS.size()] if ola % 5 == 3 else []; Partida.super_v = base_v * pow(1.11, ola - 1); Partida.super_d = base_d * pow(1.06, ola - 1); juego.jugador.aliento = false
+	var jefe := ola % 5 == 0; juego.mundo.tono_meta = 1.0 if jefe or not tema.is_empty() else 0.0
+	if not tema.is_empty(): juego.hud.rotulo(tema[1], "Oleada %d  ·  %s" % [ola, tema[2]], 2.4); Sfx.ui("ronda", -2.0, 0.75); Fx.sacudir(0.5)
+	else: juego.hud.rotulo("Oleada %d" % ola, "¡Viene algo grande!" if jefe else {2: "Algunos corren más de lo que parece", 4: "Los gordos revientan el suelo", 6: "Las brujas lanzan de tres en tres", 9: "Atráelos a las bombas"}.get(ola, ""), 1.7); Sfx.ui("ronda", -4.0, 1.0 - 0.01 * minf(ola, 20)); Fx.sacudir(0.25)
 	if ola > 1: juego.soltar_monedas(juego.jugador.global_position + Vector3(0, 3, 0), 8 + 3 * ola)
 	if jefe: _jefe(JEFES[(ola / 5 - 1) % JEFES.size()])
 	juego.hud.estado_ronda()
@@ -40,7 +46,12 @@ func _jefe(id: String) -> void:
 		Fx.anillo(m.global_position, 9.0, m.tono, 0.7); Fx.particulas("cascote", m.global_position, Vector3.UP); Fx.particulas("polvo", m.global_position, Vector3.UP, Color(0.7, 0.7, 0.75), 2.2)
 	Sfx.en("golpe_pesado", c, 8.0, 0.7); Fx.sacudir(0.8); v[0].presentarse(); juego.hud.nombre_jefe(Partida.MINIS[id].nombre, "Oleada %d" % ola); juego.hud.jefe(1.0, true); Sfx.musica(0.0, 1.0, 0.6)
 
+func _premio() -> void:
+	## Coming through a one-kind wave pays.
+	var h: Vector3 = juego.jugador.global_position; juego.soltar_monedas(h + Vector3(0, 3, 0), 20 + 4 * ola); juego.soltar_almas(h + Vector3(0, 3, 0), int((10 + 2 * ola) * Partida.mult_almas())); juego.soltar_bono(["calavera", "doble", "furia", "iman"].pick_random(), juego.mundo.contener(h + Vector3(3.0, 0, 0), 0, true, 1.5)); Fx.texto(h + Vector3(0, 3.4, 0), "¡%s superada!" % tema[1], 46, Color("ffe08a"), 1.8); Sfx.ui("superada", -4.0)
+
 func _elige() -> String:
+	if not tema.is_empty(): return tema[0]
 	var ps: Array = TROPA.filter(func(q): return ola >= q[1]); var s := 0.0; for q in ps: s += q[2]
 	var x := randf() * s; for q in ps: x -= q[2]; if x <= 0.0: return q[0]
 	return "zombi"
@@ -58,7 +69,8 @@ func _physics_process(dt: float) -> void:
 	if juego.modo != "ronda": return
 	t += dt; t_ola -= dt; t_sale -= dt; t_caja -= dt; toque -= dt
 	if t_ola <= 0.0 and (juego.minis.is_empty() or t_ola < -40.0): _nueva_ola()
-	if t_sale <= 0.0 and juego.enemigos.size() < mini(9 + 2 * ola, 20): t_sale = maxf(0.35, 1.25 - 0.08 * ola) * randf_range(0.7, 1.3); juego.crear(_elige(), _sitio())
+	var tope := mini(9 + 2 * ola, 20) if tema.is_empty() else mini(int(tema[3]), 6 + 2 * ola)
+	if t_sale <= 0.0 and juego.enemigos.size() < tope: t_sale = (maxf(0.35, 1.25 - 0.08 * ola) if tema.is_empty() else float(tema[4])) * randf_range(0.7, 1.3); juego.crear(_elige(), _sitio())
 	if toque <= 0.0:
 		toque = 1.0; juego.hud.estado_ronda()
 		# Stragglers do not trek across the moor: they come up again near the hero.
