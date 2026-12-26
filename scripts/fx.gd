@@ -27,7 +27,7 @@ func _ready() -> void:
 	for m in esc.find_children("*", "MeshInstance3D", true, false): piezas[String(m.name)] = m.mesh
 	esc.free(); esc = load("res://models/criaturas.glb").instantiate()
 	for m in esc.find_children("*", "MeshInstance3D", true, false): piezas[String(m.name)] = m.mesh
-	for f in ["parkour", "parajes", "mina"]:
+	for f in ["parkour", "parajes", "mina", "noche"]:
 		esc.free(); esc = load("res://models/%s.glb" % f).instantiate()
 		for m in esc.find_children("*", "MeshInstance3D", true, false): piezas[String(m.name)] = m.mesh
 	esc.free()

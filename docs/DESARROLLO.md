@@ -35,6 +35,8 @@ Opciones de arranque: `--mundo --isla --ronda --espada --martillo --ballesta --v
     ./correr.sh 40 --cofres4 --jugar --mundo=4 --isla=2   # los dos cofres de Underbonk que no están en una ruta
     godot --path . -- --mute --saves=prueba --huecos          # partidas, en su propia carpeta (nunca las del jugador)
     ./correr.sh 60 --jugar --prueba_hab                       # una comprobación por habilidad (N=60)
+    ./sv.sh nombre espada vida [--oleada=10 --dios]           # un bot en supervivencia; resultado en shots/svnombre.txt
+    godot --path . -- --mute --saves=prueba --prueba_super    # una partida de supervivencia entera por la interfaz
     ./rutas.sh                                      # mide todos los saltos: "!!" demasiado lejos, "ATAJO", "choca"
     ./bots.sh                                       # bots por las 3 llaves, 3 caminos, 9 cofres y 3 patos
     godot --path . -- --nosave --mundo=3 --jugar --planta --abre --shots=3   # mapa entero desde arriba

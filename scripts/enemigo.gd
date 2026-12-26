@@ -16,6 +16,7 @@ const PARTES := {
 	"pato": {"cuerpo": ["pa_cuerpo", Vector3(0, 0.3, 0)], "pD": ["pa_pata", Vector3(-0.25, 0.28, 0)], "pI": ["pa_pata", Vector3(0.25, 0.28, 0)]},
 	"caja": {"cuerpo": ["ca_caja", Vector3.ZERO]},
 	"gargola": {"cuerpo": ["ga_cuerpo", Vector3.ZERO]},
+	"calabaza": {"cuerpo": ["cz_cuerpo", Vector3(0, 0.3, 0)], "pD": ["pa_pata", Vector3(-0.28, 0.28, 0)], "pI": ["pa_pata", Vector3(0.28, 0.28, 0)]},
 	"murci": {"cuerpo": ["mu_cuerpo", Vector3.ZERO]},
 	"topo": {"cuerpo": ["tp_cuerpo", Vector3(0, 0.45, 0)], "cab": ["tp_cabeza", Vector3(0, 1.3, 0)], "bD": ["tp_pico", Vector3(-0.52, 1.22, 0)], "bI": ["tp_brazo", Vector3(0.52, 1.22, 0)], "pD": ["tp_pierna", Vector3(-0.24, 0.52, 0)], "pI": ["tp_pierna", Vector3(0.24, 0.52, 0)]},
 	"dinamitero": {"cuerpo": ["tp_cuerpo", Vector3(0, 0.45, 0)], "cab": ["dn_cabeza", Vector3(0, 1.3, 0)], "bD": ["tp_brazo", Vector3(-0.52, 1.22, 0)], "bI": ["tp_brazo", Vector3(0.52, 1.22, 0)], "pD": ["tp_pierna", Vector3(-0.24, 0.52, 0)], "pI": ["tp_pierna", Vector3(0.24, 0.52, 0)]},
@@ -23,7 +24,8 @@ const PARTES := {
 	"nido": {"cuerpo": ["ni_base", Vector3.ZERO], "cab": ["ni_corazon", Vector3(0, 1.35, 0)]},
 }
 var juego
-var tipo := "esbirro"
+var tipo := "esbirro"        # how it behaves
+var clase := "esbirro"       # which enemy it is: looks and numbers
 var vida := 1.0
 var vida_max := 1.0
 var dano := 1.0
@@ -68,9 +70,10 @@ var mano_p: Node3D
 var hondo := 0.0             # moles travel under the ground
 var cava := false
 var helado := 0.0
+var esquel := true           # skeletons have their own animations
 
 func preparar(g, t: String, isla: int) -> void:
-	juego = g; tipo = t; var q: Dictionary = Partida.ENEMIGO[t]; vida_max = float(q.vida) * Partida.mult_vida(isla); vida = vida_max; dano = float(q.dano) * Partida.mult_dano(isla); vel = float(q.vel) * randf_range(0.9, 1.12); almas = maxi(1, int(round(int(q.almas) * Partida.mult_almas()))); esc = float(q.escala); alto = 2.2 * esc; radio = 0.5 * esc; lado = 1.0 if randf() < 0.5 else -1.0; vuela = float(q.get("vuela", 0.0)); lejos = tipo in LEJOS
+	juego = g; clase = t; var q: Dictionary = Partida.ENEMIGO[t]; tipo = q.get("como", t); vida_max = float(q.vida) * Partida.mult_vida(isla); vida = vida_max; dano = float(q.dano) * Partida.mult_dano(isla); vel = float(q.vel) * randf_range(0.9, 1.12); almas = maxi(1, int(round(int(q.almas) * Partida.mult_almas()))); esc = float(q.escala); alto = 2.2 * esc; radio = 0.5 * esc; lado = 1.0 if randf() < 0.5 else -1.0; vuela = float(q.get("vuela", 0.0)); lejos = tipo in LEJOS
 	if tipo in ["guardia", "cangrejo"]: escudo = 3
 	if tipo == "nido": radio = 1.7; alto = 3.0
 	if tipo == "cangrejo": radio = 1.0; alto = 2.0
@@ -80,26 +83,26 @@ func preparar(g, t: String, isla: int) -> void:
 func _ready() -> void:
 	collision_layer = 0; collision_mask = 1; floor_snap_length = 0.5
 	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.4 * esc; s.height = 1.7 * esc; c.shape = s; c.position.y = 0.86 * esc; add_child(c)
-	if PARTES.has(tipo): _montar_partes()
+	if PARTES.has(clase): _montar_partes()
 	else: _montar_personaje()
 	barra = MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(1.15, 0.13); barra.mesh = qm; var sm := ShaderMaterial.new(); barra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sm.shader = juego.sh_barra; barra.material_override = sm; barra.position.y = alto + 0.45 + vuela; barra.visible = false; add_child(barra)
 	estado = "nace"; reloj = 1.5; espera = randf_range(0.2, 1.0); girar_a(juego.jugador.global_position - global_position); modelo.rotation.y = atan2(mira.x, mira.z)
-	var tm := Partida.tema()
-	if tm < 3: anim("Skeletons_Awaken_Floor", 0.0, 1.5); Fx.particulas("polvo", global_position, Vector3.UP, Color(0.8, 0.75, 0.7), 1.4); Fx.particulas("magia", global_position, Vector3.UP, Color("7fe8ff")); Sfx.en("huesos1", global_position, -8.0, 0.7)
+	var tm := Partida.tema(); esquel = String(Partida.ENEMIGO[clase].get("modelo", "")).begins_with("Skeleton")
+	if esquel: anim("Skeletons_Awaken_Floor", 0.0, 1.5); Fx.particulas("polvo", global_position, Vector3.UP, Color(0.8, 0.75, 0.7), 1.4); Fx.particulas("magia", global_position, Vector3.UP, Color("7fe8ff")); Sfx.en("huesos1", global_position, -8.0, 0.7)
 	elif vuela > 0.0: y_vuelo = 16.0; reloj = 1.1; Sfx.en("aleteo", global_position, 0.0, 1.2)
-	elif tm == 3: anim("Lie_StandUp", 0.0, 1.7); Fx.particulas("magia", global_position, Vector3.UP, Color("c07aff"), 1.6); Fx.anillo(global_position, 2.2, Color("c07aff"), 0.6); Sfx.en("cadenas", global_position, -9.0, 1.1, 0.07, 0.4)
-	elif tm == 5: hondo = 1.0 if vuela == 0.0 else 0.0; y_vuelo = vuela; reloj = 0.7; Fx.particulas("cascote", global_position, Vector3.UP, Color.WHITE, 0.8); Fx.particulas("polvo", global_position, Vector3.UP, Color(0.7, 0.6, 0.62), 1.4); Sfx.en("piedra1", global_position, -2.0, 0.8)
+	elif ap: anim("Lie_StandUp", 0.0, 1.7); Fx.particulas("magia", global_position, Vector3.UP, Color("c07aff") if tm == 3 else Color("9adf6a"), 1.6); Fx.anillo(global_position, 2.2, Color("c07aff") if tm == 3 else Color("9adf6a"), 0.6); Fx.particulas("polvo", global_position); Sfx.en("cadenas" if tm == 3 else "piedra1", global_position, -9.0, 1.1, 0.07, 0.4)
+	elif tm >= 5: hondo = 1.0 if vuela == 0.0 else 0.0; y_vuelo = vuela; reloj = 0.7; Fx.particulas("cascote", global_position, Vector3.UP, Color.WHITE, 0.8); Fx.particulas("polvo", global_position, Vector3.UP, Color(0.7, 0.6, 0.62), 1.4); Sfx.en("piedra1", global_position, -2.0, 0.8)
 	else: y_vuelo = 14.0; reloj = 1.0; Fx.peligro(global_position, 1.0, 0.55, Color("ffffff")) 
 
 func _montar_personaje() -> void:
-	var q: Dictionary = Partida.ENEMIGO[tipo]; modelo = Modelos.personaje(q.modelo); modelo.name = tipo; modelo.scale = Vector3.ONE * esc; add_child(modelo); ap = modelo.get_meta("ap")
-	if q.has("look"): Modelos.maldito(modelo, q.modelo, q.look[0], q.look[1])
+	var q: Dictionary = Partida.ENEMIGO[clase]; modelo = Modelos.personaje(q.modelo); modelo.name = clase; modelo.scale = Vector3.ONE * esc; add_child(modelo); ap = modelo.get_meta("ap")
+	if q.has("look"): Modelos.maldito(modelo, q.modelo, q.look[0], q.look[1], q.look[2] if q.look.size() > 2 else Color("ff5ae0"))
 	elif q.has("tinte"): Modelos.tinte(modelo, q.tinte)
 	elif Partida.tema() in [1, 2]: Modelos.tinte(modelo, [Color.WHITE, Color(0.72, 0.86, 1.12), Color(0.74, 1.05, 0.88)][Partida.tema()])
 	medida = Modelos.medir(modelo, GOLPE[tipo][0], 1.2)
-	var m := Modelos.mano(modelo); mano_p = m; m.add_child(Modelos.pieza({"esbirro": "hoja_esq", "picaro": "hoja_esq", "guerrero": "hacha_esq", "mago": "baston", "bruja": "baston", "bomba": "cascote", "guardia": "espada2", "ballestero": "ballesta2", "verdugo": "hacha_esq", "hechicero": "baston"}[tipo]))
-	match tipo:
+	var m := Modelos.mano(modelo); mano_p = m; if not clase in ["zombi", "zombigordo"]: m.add_child(Modelos.pieza({"esbirro": "hoja_esq", "picaro": "hoja_esq", "guerrero": "hacha_esq", "mago": "baston", "bruja": "baston", "bomba": "cascote", "guardia": "espada2", "ballestero": "ballesta2", "verdugo": "hacha_esq", "hechicero": "baston"}[tipo]))
+	match clase:
 		"picaro": m.get_child(0).scale = Vector3.ONE * 0.75; var o := Modelos.mano(modelo, "l"); o.add_child(Modelos.pieza("hoja_esq")); o.get_child(0).scale = Vector3.ONE * 0.75
 		"verdugo": m.get_child(0).scale = Vector3.ONE * 1.25
 		"ballestero": m.get_child(0).quaternion = Quaternion(0, 0.7071, 0, 0.7071)
@@ -107,11 +110,11 @@ func _montar_personaje() -> void:
 
 func _montar_partes() -> void:
 	modelo = Node3D.new(); modelo.scale = Vector3.ONE * esc; add_child(modelo); var raiz := Node3D.new(); modelo.add_child(raiz); pz.raiz = raiz; var ms: Array = []
-	for k in PARTES[tipo]: var n := Node3D.new(); n.position = PARTES[tipo][k][1]; raiz.add_child(n); var x := Modelos.pieza(PARTES[tipo][k][0]); n.add_child(x); pz[k] = n; ms.append(x)
+	for k in PARTES[clase]: var n := Node3D.new(); n.position = PARTES[clase][k][1]; raiz.add_child(n); var x := Modelos.pieza(PARTES[clase][k][0]); n.add_child(x); pz[k] = n; ms.append(x)
 	match tipo:
 		"soldado": var r := Modelos.pieza("so_rifle"); r.position = Vector3(0.05, -0.55, 0.12); r.rotation.x = PI / 2; pz.bD.add_child(r); ms.append(r)
 		"dinamitero": var d := Modelos.pieza("dn_tnt"); d.position = Vector3(0, -0.75, 0.15); pz.bD.add_child(d); ms.append(d)
-		"osito", "pato": var l := Modelos.pieza("llave"); l.position = Vector3(0, 0.45, -0.45 if tipo == "osito" else -0.55); pz.cuerpo.add_child(l); pz.llave = l
+		"osito", "pato": if clase != "calabaza": var l := Modelos.pieza("llave"); l.position = Vector3(0, 0.45, -0.45 if tipo == "osito" else -0.55); pz.cuerpo.add_child(l); pz.llave = l
 		"gargola", "murci":
 			for s in [1.0, -1.0]: var a := Node3D.new(); a.position = Vector3(0.28 * s, 0.35, -0.25) if tipo == "gargola" else Vector3(0.25 * s, 0.15, -0.1); pz.cuerpo.add_child(a); var x := Modelos.pieza("ga_ala" if tipo == "gargola" else "mu_ala"); x.scale.x = s; a.add_child(x); ms.append(x); pz["aD" if s < 0 else "aI"] = a
 		"caja":
@@ -148,7 +151,7 @@ func _physics_process(dt: float) -> void:
 		return
 	match estado:
 		"nace":
-			if y_vuelo > vuela and PARTES.has(tipo):
+			if y_vuelo > vuela and PARTES.has(clase):
 				y_vuelo = maxf(vuela, y_vuelo - dt * (26.0 if vuela == 0.0 else 13.0))
 				if y_vuelo <= vuela and vuela == 0.0: bulto = 0.45; Sfx.en("muelle", global_position, -6.0, randf_range(1.2, 1.6)); Fx.particulas("confeti", global_position, Vector3.UP); Fx.particulas("polvo", global_position)
 			if reloj <= 0.0: estado = "va"
@@ -179,11 +182,11 @@ func _physics_process(dt: float) -> void:
 			if gira > 0.0 and tipo == "peonza": rumbo = rumbo.bounce((c - global_position).normalized()); Sfx.en("golpe0", global_position, -4.0, 1.4)
 			global_position = c
 	modelo.rotation.y = lerp_angle(modelo.rotation.y, atan2(mira.x, mira.z), 1.0 - exp(-11.0 * dt)); bulto = lerpf(bulto, 1.0, 1.0 - exp(-13.0 * dt)); modelo.scale = Vector3(2.0 - bulto, bulto, 2.0 - bulto) * esc
-	if PARTES.has(tipo): _mueve_partes(dt, v.length(), dist)
+	if PARTES.has(clase): _mueve_partes(dt, v.length(), dist)
 
 # --- Behaviour ------------------------------------------------------------------------------------
 func _va(j: Jugador, hacia: Vector3, dist: float) -> Vector3:
-	if j.estado == "muerto": anim("Taunt" if Partida.tema() < 3 else "Cheer", 0.2); _fin_turno(); return Vector3.ZERO
+	if j.estado == "muerto": anim("Taunt" if esquel else "Cheer", 0.2); _fin_turno(); return Vector3.ZERO
 	var al: float = GOLPE[tipo][1] + radio * 0.5; girar_a(hacia); var d := hacia / maxf(dist, 0.01); var tan := Vector3(-d.z, 0, d.x) * lado; var v: Vector3
 	if tipo in ["caja", "nido"]: v = Vector3.ZERO
 	elif tipo == "topo" and (cava or dist > 8.0 and espera <= 0.8):
@@ -205,8 +208,8 @@ func _va(j: Jugador, hacia: Vector3, dist: float) -> Vector3:
 	var s := v.length()
 	if ap:
 		var corre := s >= 3.2 or tipo in ["guerrero", "picaro", "guardia", "verdugo"]
-		if s > 0.4: anim(("Running_C" if Partida.tema() < 3 else "Running_A") if corre else ("Walking_D_Skeletons" if Partida.tema() < 3 else "Walking_A"), 0.2, clampf(s / (4.0 if corre else 1.9), 0.7, 1.6))
-		else: anim("Idle_Combat" if Partida.tema() < 3 else "Idle", 0.2)
+		if s > 0.4: anim(("Running_C" if esquel else "Running_A") if corre else ("Walking_D_Skeletons" if esquel else "Walking_A"), 0.2, clampf(s / (4.0 if corre else 1.9), 0.7, 1.6))
+		else: anim("Idle_Combat" if esquel else "Idle", 0.2)
 	return v
 
 func _avisar() -> void:
@@ -218,7 +221,7 @@ func _avisar() -> void:
 			gira = 1.7 if randf() < 0.45 else 0.0
 			if gira > 0.0: Fx.peligro(global_position, 3.0, reloj); anim("2H_Melee_Idle", 0.1)
 			else: Fx.peligro(global_position + mira * 2.3, 2.7, reloj + 0.2)
-		"bomba", "pato": Fx.peligro(global_position, 3.0, reloj + 0.15); create_tween().tween_property(self, "bulto", 1.5, reloj); if tipo == "pato": Sfx.en("pato", global_position, 2.0, 1.3)
+		"bomba", "pato": Fx.peligro(global_position, 3.0, reloj + 0.15); create_tween().tween_property(self, "bulto", 1.5, reloj); if clase == "pato": Sfx.en("pato", global_position, 2.0, 1.3)
 		"bruja": Fx.particulas("magia", global_position + Vector3(0, 2.4, 0), Vector3.UP, Color("c08aff"), 1.6); Sfx.en("hechizo", global_position, 0.0, 0.6)
 		"ballestero", "soldado":
 			laser = MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(0.045, 0.045, 1.0); laser.mesh = b; var mt := Fx._solido(Color("ff3b4a"), 1.0); mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.albedo_color.a = 0.55; laser.material_override = mt; laser.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; laser.top_level = true; add_child(laser); _apunta(juego.jugador)
@@ -350,7 +353,8 @@ func _morir(empuje: Vector3, fuerte: bool) -> void:
 func _pop(vacio: bool, d := Vector3.UP) -> void:
 	var p := global_position + Vector3(0, alto * 0.5 + y_vuelo, 0); var tm := Partida.tema()
 	if not vacio:
-		if tm < 3: Fx.particulas("hueso", p, d + Vector3(0, 0.9, 0), Color.WHITE, esc); Fx.particulas("craneo", p + Vector3(0, 0.6, 0), d * 0.7 + Vector3.UP); Sfx.azar("huesos", 3, p, 1.0)
+		if esquel: Fx.particulas("hueso", p, d + Vector3(0, 0.9, 0), Color.WHITE, esc); Fx.particulas("craneo", p + Vector3(0, 0.6, 0), d * 0.7 + Vector3.UP); Sfx.azar("huesos", 3, p, 1.0)
+		elif tm == 6: Fx.particulas("magia", p, d + Vector3.UP, Color("9adf6a") if clase != "calabaza" else Color("ff9a3a"), 2.0); Fx.particulas("hueso" if ap else "cascote", p, d + Vector3(0, 0.8, 0), Color.WHITE, 0.9); Sfx.azar("golpe", 3, p, -2.0, 0.7)
 		elif tm == 3: Fx.particulas("chispa", p, d + Vector3(0, 0.6, 0), Color("c9d4ff"), 1.4); Fx.particulas("magia", p + Vector3(0, 0.5, 0), Vector3.UP, Color("c07aff"), 2.0); Sfx.en("escudo", p, -2.0, 0.8); Sfx.azar("huesos", 3, p, -4.0, 0.8)
 		elif tm == 5: Fx.particulas("cascote", p, d + Vector3(0, 0.8, 0), Color.WHITE, 1.1 * esc); Fx.particulas("magia", p, Vector3.UP, Color("ffc060") if tipo != "nido" else Color("ff5ab8"), 2.0); Sfx.azar("piedra", 3, p, 2.0, 1.2); if tipo == "nido": Fx.sacudir(0.7); Sfx.en("explosion", p, 4.0, 1.1); Fx.texto(p + Vector3(0, 1.5, 0), "¡Nido roto!", 48, Color("ff9ad0"), 1.2)
 		else: Fx.particulas("confeti", p, d * 0.6 + Vector3.UP, Color.WHITE, 1.3 * esc); Sfx.en("muelle", p, -2.0, randf_range(0.9, 1.4)); Sfx.azar("golpe", 3, p, -5.0, 1.5)
@@ -368,7 +372,7 @@ func _mueve_partes(dt: float, s: float, _dist: float) -> void:
 	barra.visible = barra.visible and hondo < 0.5
 	match tipo:
 		"osito", "soldado", "topo", "dinamitero":
-			var rig := tipo == "soldado"; var paso := sin(fase) * anda; pz.pD.rotation.x = paso * (0.7 if rig else 0.95); pz.pI.rotation.x = -paso * (0.7 if rig else 0.95); pz.cuerpo.position.y = float(PARTES[tipo].cuerpo[1].y) + absf(cos(fase)) * 0.07 * anda; pz.raiz.rotation.z = lerpf(pz.raiz.rotation.z, (0.0 if rig else sin(fase) * 0.16 * anda) + (0.35 * sin(r * 30.0) * 0.3 if gol else 0.0), k); pz.raiz.rotation.x = lerpf(pz.raiz.rotation.x, -0.35 if gol else (-0.15 if av else 0.22 if pg and not rig else 0.0), k)
+			var rig := tipo == "soldado"; var paso := sin(fase) * anda; pz.pD.rotation.x = paso * (0.7 if rig else 0.95); pz.pI.rotation.x = -paso * (0.7 if rig else 0.95); pz.cuerpo.position.y = float(PARTES[clase].cuerpo[1].y) + absf(cos(fase)) * 0.07 * anda; pz.raiz.rotation.z = lerpf(pz.raiz.rotation.z, (0.0 if rig else sin(fase) * 0.16 * anda) + (0.35 * sin(r * 30.0) * 0.3 if gol else 0.0), k); pz.raiz.rotation.x = lerpf(pz.raiz.rotation.x, -0.35 if gol else (-0.15 if av else 0.22 if pg and not rig else 0.0), k)
 			var bd := -paso * 0.7; var bi := paso * 0.7
 			if rig: bd = -1.45 if av or pg else -0.75; bi = -1.2 if av or pg else paso * 0.7; pz.bD.rotation.y = 0.0
 			elif av: bd = -2.7; bi = -2.7
@@ -377,7 +381,7 @@ func _mueve_partes(dt: float, s: float, _dist: float) -> void:
 			pz.bD.rotation.x = lerpf(pz.bD.rotation.x, bd, k); pz.bI.rotation.x = lerpf(pz.bI.rotation.x, bi, k); pz.bD.rotation.z = lerpf(pz.bD.rotation.z, -0.6 if av and not rig else -0.18, k); pz.bI.rotation.z = lerpf(pz.bI.rotation.z, 0.6 if av and not rig else 0.18, k); pz.cab.rotation = Vector3(0.05 * sin(r * 3.0), 0.0, 0.14 * sin(r * 2.1) if not rig else 0.0)
 		"pato":
 			pz.raiz.rotation.z = sin(fase * 1.2) * 0.2 * anda; pz.pD.rotation.x = sin(fase * 1.2) * 0.8 * anda; pz.pI.rotation.x = -sin(fase * 1.2) * 0.8 * anda; pz.cuerpo.position.y = 0.3 + absf(sin(fase * 1.2)) * 0.1 * anda
-			if fmod(r, 1.6) < dt: Sfx.en("pato", global_position, -12.0, randf_range(0.9, 1.2), 0.0, 0.3)
+			if clase == "pato" and fmod(r, 1.6) < dt: Sfx.en("pato", global_position, -12.0, randf_range(0.9, 1.2), 0.0, 0.3)
 		"peonza":
 			var vg := 30.0 if pg or av else (3.0 if gol else 14.0); pz.cuerpo.rotation.y += dt * vg; var inc := 0.4 if gol else (0.28 if pg else 0.1); pz.raiz.rotation.x = lerpf(pz.raiz.rotation.x, inc * sin(r * (5.0 if gol else 9.0)) + (0.2 if pg else 0.0), k); pz.raiz.rotation.z = inc * cos(r * (5.0 if gol else 9.0))
 		"cangrejo":

@@ -136,6 +136,7 @@ func monedas(salto := false) -> void:
 func falta_energia() -> void: falta = 1.0
 
 func estado_ronda() -> void:
+	if juego.sup: var rec := int(Partida.d.super.get("ola", 0)); l_ronda.text = "Oleada %d" % juego.sup.ola; l_ronda2.text = "%s   ·   %d bajas%s" % [Superviviente.reloj(juego.sup.t), juego.sup.bajas, "   ·   récord %d" % rec if rec > 0 else ""]; return
 	var rs: Array = Partida.islas()[juego.isla].rondas; var n: int = juego.enemigos.size() + juego.cola.size(); var zona: String = Partida.islas()[juego.isla].nombre; var rel := "Reliquias %d de 3" % Partida.tesoros(int(Partida.d.mundo))
 	if juego.modo == "tutorial": l_ronda.text = "Tutorial"; l_ronda2.text = zona
 	elif juego.modo == "ronda": l_ronda.text = "Ronda %d de %d" % [mini(juego.ronda + 1, rs.size()), rs.size()]; l_ronda2.text = "Aguanta %d s" % ceili(juego.aguanta) if juego.aguanta > 0.0 else "Quedan %d" % n if juego.golem == null and juego.minis.is_empty() else ""
@@ -167,9 +168,19 @@ func _dibuja() -> void:
 			if q > 0.0: var sg := str(ceili(jj.t_hab)); g.draw_string(f_t, o2 + Vector2(-f_t.get_string_size(sg, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x / 2, 10), sg, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, CLARO)
 		var tm := l_mon.text.length() * 18.5; g.draw_circle(Vector2(a.x - 78 - tm, 97), 12, Color("c98a1e")); g.draw_circle(Vector2(a.x - 78 - tm, 97), 9, ORO)
 		var ts := l_almas.text.length() * 24.0; var o := Vector2(a.x - 84 - ts, 52); g.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -17), o + Vector2(11, -2), o + Vector2(0, 17), o + Vector2(-11, -2)]), Color("9fe8ff")); g.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -17), o + Vector2(0, 17), o + Vector2(-11, -2)]), Color("e4faff"))
+	if juego.sup and juego.modo == "ronda":
+		# Where the smith and the supplies are, on the edge of the screen when out of sight.
+		var ms: Array = [[juego.mundo.islas[0].forja + Vector3(0, 2.4, 0), ORO, "martillo"]]; for q in juego.sup.cajas: ms.append([q.n.global_position + Vector3(0, 1.6, 0), Color("8ff0ff"), "bomba"])
+		for q in ms:
+			var ds: float = q[0].distance_to(juego.jugador.global_position); if ds < 9.0: continue
+			var cm: Camera3D = juego.cam; var pr := cm.unproject_position(q[0]) * (a / Vector2(cm.get_viewport().get_visible_rect().size)); var dt3 := cm.is_position_behind(q[0]); var ce := a / 2.0; var vd := pr - ce; if dt3: vd = -vd
+			var me := Vector2(a.x / 2 - 330, a.y / 2 - 150); var es := maxf(absf(vd.x) / me.x, absf(vd.y) / me.y); if es > 1.0 or dt3: vd /= maxf(es, 0.001)
+			var o := ce + vd; o.y = minf(o.y, a.y - 215.0); g.draw_circle(o, 25, Color(TINTA, 0.72)); g.draw_arc(o, 25, 0, TAU, 32, q[1], 3.0, true); if q[2] == "martillo": Arbol.glifo(g, "martillo", o, 13.0, q[1])
+			else: g.draw_rect(Rect2(o - Vector2(9, 9), Vector2(18, 18)), q[1]); g.draw_line(o - Vector2(0, 10), o + Vector2(0, 10), Color("ffd25a"), 4.0); g.draw_line(o - Vector2(10, 2), o + Vector2(10, -2), Color("ffd25a"), 4.0)
+			var mt := "%d m" % int(ds); var wm := f_t.get_string_size(mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; g.draw_string_outline(f_t, o + Vector2(-wm / 2, 43), mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, Color(TINTA, 0.8)); g.draw_string(f_t, o + Vector2(-wm / 2, 43), mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, CLARO)
 	if j_v >= 0.0:
 		var w := 760.0; var x := (a.x - w) / 2; g.draw_style_box(_caja(Color(TINTA, 0.82), 12), Rect2(x, 66, w, 28)); if j_lag > 0.01: g.draw_style_box(_caja(Color(1, 0.95, 0.8, 0.9), 8), Rect2(x + 4, 70, maxf(16, (w - 8) * j_lag), 20))
-		if j_v > 0.0: g.draw_style_box(_caja([Color("ff7a2e"), Color("3fb4ff"), Color("e05ac0"), Color("ff5a3a"), Color("ff6aa8"), Color("ffa03a")][Partida.tema()], 8), Rect2(x + 4, 70, maxf(16, (w - 8) * j_v), 20)); g.draw_style_box(_caja(Color(1, 1, 1, 0.25), 4), Rect2(x + 10, 73, maxf(4, (w - 8) * j_v - 12), 5))
+		if j_v > 0.0: g.draw_style_box(_caja([Color("ff7a2e"), Color("3fb4ff"), Color("e05ac0"), Color("ff5a3a"), Color("ff6aa8"), Color("ffa03a"), Color("9adf6a")][Partida.tema()], 8), Rect2(x + 4, 70, maxf(16, (w - 8) * j_v), 20)); g.draw_style_box(_caja(Color(1, 1, 1, 0.25), 4), Rect2(x + 10, 73, maxf(4, (w - 8) * j_v - 12), 5))
 		for i in range(1, 10): g.draw_rect(Rect2(x + 4 + (w - 8) * i / 10.0 - 1, 70, 2, 20), Color(TINTA, 0.55))
 
 func _process(dt: float) -> void:
@@ -284,7 +295,11 @@ func _tras_pausa(si: bool) -> void:
 func _input(e: InputEvent) -> void:
 	if p_pausa.visible and e is InputEventKey and e.pressed and e.physical_keycode == KEY_ESCAPE: _cierra_pausa(); get_viewport().set_input_as_handled()
 
-func fin(gana: bool) -> void:
+func fin(gana: bool, fs := {}) -> void:
 	p_fin = _tapa(); var v: VBoxContainer = p_fin.get_meta("v"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var t := _l(64, f_t, ORO if gana else CLARO, 0); t.text = "Cielo reparado" if gana else "Has caído"; t.reparent(v); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var s := _l(23, f_b, CLARO, 0); s.text = "Has derribado al gólem. Conservas todo lo forjado." if gana else "Conservas tus almas y tus armas. Mejora en la forja y vuelve a intentar la ronda."; s.reparent(v); s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; s.custom_minimum_size = Vector2(460, 100)
-	var b := _boton("Siguiente vuelta" if gana else "Volver a intentarlo", 28, true); b.pressed.connect(func(): juego.reintentar(true)); v.add_child(b); p_fin.visible = true; p_fin.modulate.a = 0; create_tween().set_ignore_time_scale(true).tween_property(p_fin, "modulate:a", 1.0, 0.4); b.grab_focus()
+	if not fs.is_empty():
+		t.text = "¡Nuevo récord!" if fs.record else "Oleada %d" % fs.ola; t.add_theme_color_override("font_color", ORO if fs.record else CLARO); s.text = "Has llegado a la oleada %d en %s, con %d bajas.%s\nConservas almas, monedas y experiencia." % [fs.ola, Superviviente.reloj(fs.t), fs.bajas, "" if fs.record else " Tu récord es la oleada %d." % fs.antes]
+	var b := _boton("Siguiente vuelta" if gana else "Volver a intentarlo", 28, true); b.pressed.connect(func(): juego.reintentar(true)); v.add_child(b)
+	if not fs.is_empty(): b.text = "Otra vez"; var sa := _boton("Volver a la aventura", 24); sa.pressed.connect(func(): juego.reintentar()); v.add_child(sa)
+	p_fin.visible = true; p_fin.modulate.a = 0; create_tween().set_ignore_time_scale(true).tween_property(p_fin, "modulate:a", 1.0, 0.4); b.grab_focus()

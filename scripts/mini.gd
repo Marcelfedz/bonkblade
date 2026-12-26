@@ -216,7 +216,7 @@ func _brinco() -> void:
 # --- Sir Clankalot ----------------------------------------------------------------------------------
 func _carga() -> void:
 	## Runs to the wall. If nobody is in the way he hits it, and that is the only time his guard is down.
-	var id := ataque_id; mira = _hacia().normalized(); rotation.y = atan2(mira.x, mira.z); anim("Blocking"); Sfx.en("aviso", global_position, -2.0, 0.5); var s := 1.0 if fase == 1 else 0.8; var fin: Vector3 = juego.mundo.contener(global_position + mira * 60.0, juego.isla, true, radio); var L := global_position.distance_to(fin)
+	var id := ataque_id; mira = _hacia().normalized(); rotation.y = atan2(mira.x, mira.z); anim("Blocking"); Sfx.en("aviso", global_position, -2.0, 0.5); var s := 1.0 if fase == 1 else 0.8; var fin: Vector3 = juego.mundo.contener(global_position + mira * 60.0, juego.isla, true, radio); var L := minf(global_position.distance_to(fin), 26.0 if juego.sup else 99.0)
 	for i in int(L / 3.0) + 1: Fx.peligro(_suelo(global_position + mira * minf(L, 3.0 * i), 0.5), 1.9, s)
 	await get_tree().create_timer(s, false, true).timeout; if not _sigue(id): return
 	anim("Running_A", 2.0, true); Sfx.en("cadenas", global_position, 4.0, 1.5); var dio := false; var hecho := 0.0

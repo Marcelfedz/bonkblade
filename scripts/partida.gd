@@ -2,6 +2,7 @@ extends Node
 ## Saved progress and every balance number in one place.
 const RUTA := "user://cielo_roto.json"       # first save; the others add _2, _3...
 const HUECOS := 6
+const HISTORIA := 4            # maps of the adventure; the one after them is survival
 const ORDEN := ["espada", "martillo", "ballesta"]
 const ARMAS := {
 	"espada": {"nombre": "Espada", "tiers": ["Rusty Poker", "Kingsteel", "Frostfang", "Magmablade", "Starsplitter"], "dano": [12, 19, 29, 44, 66], "coste": [40, 30, 90, 200, 420], "largo": [1.26, 1.44, 1.55, 1.68, 1.95], "alcance": 3.0, "texto": "Rápida. Tres golpes encadenados."},
@@ -36,6 +37,12 @@ const ENEMIGO := {
 	"cangrejo": {"vida": 78, "dano": 12, "vel": 2.4, "almas": 10, "escala": 1.2},
 	"dinamitero": {"vida": 42, "dano": 14, "vel": 2.9, "almas": 8, "escala": 1.0},
 	"nido": {"vida": 300, "dano": 1, "vel": 0.0, "almas": 26, "escala": 1.35},
+	# Moonrot: "como" borrows the behaviour of another enemy.
+	"zombi": {"vida": 40, "dano": 9, "vel": 2.1, "almas": 3, "modelo": "Rogue", "escala": 1.0, "look": [Color("4d5a44"), Color("8fbf6a"), Color("d8ff5a")], "como": "esbirro"},
+	"zombicorre": {"vida": 26, "dano": 9, "vel": 5.0, "almas": 4, "modelo": "Knight", "escala": 0.92, "look": [Color("5a4038"), Color("9acb70"), Color("ffb03a")], "como": "picaro"},
+	"zombigordo": {"vida": 150, "dano": 18, "vel": 1.9, "almas": 11, "modelo": "Barbarian", "escala": 1.42, "look": [Color("5a4a6a"), Color("7fae5e"), Color("ff5a4a")], "como": "guerrero"},
+	"hechicera": {"vida": 38, "dano": 10, "vel": 2.7, "almas": 8, "modelo": "Mage", "escala": 1.02, "look": [Color("4a1f6a"), Color("a8d87a"), Color("8aff9a")], "como": "hechicero"},
+	"calabaza": {"vida": 18, "dano": 22, "vel": 4.3, "almas": 5, "escala": 0.95, "como": "pato"},
 	"bomba": {"vida": 20, "dano": 26, "vel": 4.2, "almas": 5, "modelo": "Skeleton_Minion", "escala": 0.92, "tinte": Color(1.0, 0.42, 0.3)},
 	"bruja": {"vida": 75, "dano": 12, "vel": 2.6, "almas": 14, "modelo": "Skeleton_Mage", "escala": 1.3, "tinte": Color(0.72, 0.5, 1.0)},
 }
@@ -59,6 +66,7 @@ const MUNDOS := [
 		{"nombre": "Runaway Junction", "rondas": [{"aguanta": 45, "de": ["topo", "topo", "murci", "dinamitero", "cangrejo"]}], "vida": 1.25, "dano": 1.12},
 		{"nombre": "Twin Hollow", "rondas": [{"dinamitero": 5, "cangrejo": 4, "murci": 6}, {"mini": "arana"}], "vida": 1.35, "dano": 1.18},
 		{"nombre": "The Big Burrow", "rondas": [{"jefe": 1}], "vida": 1.45, "dano": 1.22}]},
+	{"nombre": "Moonrot", "sub": "Aguanta todo lo que puedas", "jefe": "", "vida": 1.0, "dano": 1.0, "almas": 1.0, "jefe_vida": 1.0, "pasos": [], "islas": [{"nombre": "Moonrot", "rondas": [{}], "vida": 1.0, "dano": 1.0}]},
 ]
 ## Skyshards changes season with every lap: names, boss and who joins the rounds.
 const TEMAS := [{}, {"islas": ["Frostdrift", "Longship Graveyard", "Aurora Peak"], "jefe": "Glacius", "extra": "bomba"}, {"islas": ["Glowmire", "Capwood", "Rootheart"], "jefe": "Shroomking", "extra": "bruja"}]
@@ -92,6 +100,9 @@ var d := {}
 var _cache := {}
 var args_hechos := false
 var directo := false
+var super_v := 1.0            # how tough and how mean the current wave is
+var super_d := 1.0
+var super_a := 1.0
 var repaso_atras := -1
 var repaso := false           # tutorial opened from the menu          # Skip the title after a reload.
 
@@ -150,21 +161,22 @@ func _cargar(j: Dictionary) -> void:
 	var viejo: bool = not j.has("vueltas"); var look: Dictionary = d.look.duplicate(); d.merge(j, true)
 	if viejo:
 		var f := FileAccess.open("user://cielo_roto_v1.json", FileAccess.WRITE); f.store_string(JSON.stringify(j)); f.close()
-		var v := int(j.get("vuelta", 0)); d.vueltas = [v, 0, 0, 0]; d.jefes = v; d.mundo_max = 1 if v > 0 else 0; look.heroe = j.get("heroe", "Knight"); d.look = look
+		var v := int(j.get("vuelta", 0)); d.vueltas = [v, 0, 0, 0, 0]; d.jefes = v; d.mundo_max = 1 if v > 0 else 0; look.heroe = j.get("heroe", "Knight"); d.look = look
 	else: look.merge(d.look, true); d.look = look
 	# Levels came later: past fights count.
 	if not j.has("xp"): d.xp = int(d.bajas) * 6 + int(d.jefes) * 250
 	# Maps added since the save was written.
 	while d.vueltas.size() < MUNDOS.size(): d.vueltas.append(0)
 	while d.avance.size() < MUNDOS.size(): d.avance.append([0, 0])
-	for i in range(1, MUNDOS.size()): if int(d.vueltas[i - 1]) > 0: d.mundo_max = maxi(int(d.mundo_max), i)
+	if superando(): salir_super()
+	for i in range(1, HISTORIA): if int(d.vueltas[i - 1]) > 0: d.mundo_max = maxi(int(d.mundo_max), i)
 	if not j.has("tutorial"): d.tutorial = int(d.bajas) > 0
 	if not j.has("comprado"):
 		# Before the shop, clothes unlocked by playing: keep what is being worn and pay for past effort in coins.
 		d.comprado = ["cabeza:" + String(d.look.cabeza), "espalda:" + String(d.look.espalda)]; d.monedas = mini(1500, int(d.bajas) + 100 * int(d.jefes))
 
 func nueva() -> void:
-	d = {"almas": 0, "espada": 1, "martillo": 0, "ballesta": 0, "vida": 0, "energia": 0, "arma": "espada", "isla": 0, "ronda": 0, "mundo": 0, "mundo_max": 0, "vueltas": [0, 0, 0, 0], "avance": [[0, 0], [0, 0], [0, 0], [0, 0]], "jefes": 0, "bajas": 0, "monedas": 0, "comprado": [], "tesoros": [], "tutorial": false, "nombre": "", "tiempo": 0.0, "xp": 0, "hab": {}, "activa": "",
+	d = {"almas": 0, "espada": 1, "martillo": 0, "ballesta": 0, "vida": 0, "energia": 0, "arma": "espada", "isla": 0, "ronda": 0, "mundo": 0, "mundo_max": 0, "vueltas": [0, 0, 0, 0, 0], "avance": [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], "previo": 0, "super": {}, "jefes": 0, "bajas": 0, "monedas": 0, "comprado": [], "tesoros": [], "tutorial": false, "nombre": "", "tiempo": 0.0, "xp": 0, "hab": {}, "activa": "",
 		"look": {"heroe": "Knight", "ropa": -1, "capa": -1, "piel": -1, "pelo": -1, "cabeza": "propio", "espalda": "capa", "traje": "normal"}, "sens": 1.0, "volumen": 0.8}
 
 func guardar() -> void:
@@ -182,6 +194,9 @@ func mundo() -> Dictionary: return MUNDOS[int(d.mundo)]
 func tema() -> int: return vuelta() % 3 if int(d.mundo) == 0 else int(d.mundo) + 2   # 0-2 islands, 3 castle, 4 fair, 5 mine
 func paso(z: int) -> String: return mundo().get("pasos", ["llave", "parkour"])[z]   # what joins zone z to the next: key hunt, parkour or a plain gate
 func zonas() -> int: return mundo().islas.size()
+func superando() -> bool: return int(d.mundo) == HISTORIA
+func entrar_super() -> void: d.previo = int(d.mundo); ir_a(HISTORIA); d.isla = 0; d.ronda = 0
+func salir_super() -> void: var w := clampi(int(d.get("previo", 0)), 0, HISTORIA - 1); d.mundo = w; d.isla = int(d.avance[w][0]); d.ronda = int(d.avance[w][1])
 func jefe() -> String: return TEMAS[tema()].get("jefe", mundo().jefe) if tema() < 3 else mundo().jefe
 func islas() -> Array:
 	var t := tema(); if t == 0 or t > 2: return mundo().islas
@@ -192,9 +207,9 @@ func islas() -> Array:
 		for q in r[i].rondas: if not q.has("jefe") and not q.has("mini"): q[TEMAS[t].extra] = (3 + i) if t == 1 else 1 + i
 	_cache[t] = r; return r
 func vuelta() -> int: return int(d.vueltas[int(d.mundo)])
-func mult_vida(isla: int) -> float: return float(mundo().vida) * float(islas()[isla].vida) * pow(2.0, vuelta())
-func mult_dano(isla: int) -> float: return float(mundo().dano) * float(islas()[isla].dano) * pow(1.35, vuelta())
-func mult_almas() -> float: return float(mundo().almas) * (1.0 + 0.35 * vuelta())
+func mult_vida(isla: int) -> float: return super_v if superando() else float(mundo().vida) * float(islas()[isla].vida) * pow(2.0, vuelta())
+func mult_dano(isla: int) -> float: return super_d if superando() else float(mundo().dano) * float(islas()[isla].dano) * pow(1.35, vuelta())
+func mult_almas() -> float: return super_a if superando() else float(mundo().almas) * (1.0 + 0.35 * vuelta())
 
 func precio(clave: String, k: String) -> int: return int({"cabeza": CABEZAS, "espalda": ESPALDAS, "traje": TRAJES}[clave][k][1])
 func tiene(clave: String, k: String) -> bool: return precio(clave, k) == 0 or (clave + ":" + k) in d.comprado

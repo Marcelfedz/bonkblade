@@ -24,7 +24,7 @@ static func mat(n: String) -> Material:
 			r = m
 	r.resource_name = n; _mats[n] = r; return r
 
-const LAVAS := [[Color("ee5a10"), Color("ffcf60")], [Color("1f7fe0"), Color("a8f4ff")], [Color("c02a9a"), Color("7dffe0")], [Color("ee5a10"), Color("ffcf60")], [Color("e0306a"), Color("ffd860")], [Color("f04a10"), Color("ffc850")]]
+const LAVAS := [[Color("ee5a10"), Color("ffcf60")], [Color("1f7fe0"), Color("a8f4ff")], [Color("c02a9a"), Color("7dffe0")], [Color("ee5a10"), Color("ffcf60")], [Color("e0306a"), Color("ffd860")], [Color("f04a10"), Color("ffc850")], [Color("4a9a2a"), Color("c8ff6a")]]
 static func lava() -> ShaderMaterial:
 	var r := ShaderMaterial.new(); r.shader = load("res://shaders/lava.gdshader"); r.set_shader_parameter("ruido", Fx.ruido); r.set_shader_parameter("celdas", Fx.celdas); r.set_shader_parameter("c1", LAVAS[Partida.tema()][0]); r.set_shader_parameter("c2", LAVAS[Partida.tema()][1]); return r
 
@@ -95,9 +95,9 @@ static func vestir(n: Node3D, look: Dictionary) -> void:
 	for q in [["head", "cab_", look.cabeza], ["chest", "esp_", look.espalda]]:
 		if Fx.piezas.has(q[1] + q[2]): var b := hueso(n, q[0]); var p := pieza(q[1] + q[2]); b.add_child(p); ms.append(p)
 
-static func maldito(n: Node3D, hero: String, tela: Color, piel: Color) -> void:
+static func maldito(n: Node3D, hero: String, tela: Color, piel: Color, ojos := Color("ff5ae0")) -> void:
 	## A hero turned enemy: dark cloth, dead skin, burning eyes.
-	var clave := "maldito" + hero; var ms: Array = n.get_meta("mallas"); var base: StandardMaterial3D
+	var clave := "maldito" + hero + tela.to_html() + piel.to_html(); var ms: Array = n.get_meta("mallas"); var base: StandardMaterial3D
 	for m in ms: if String(m.name).ends_with("Body"): base = m.mesh.surface_get_material(0)
 	if not _tex.has(clave):
 		var im: Image = base.albedo_texture.get_image(); if im.is_compressed(): im.decompress()
@@ -106,7 +106,7 @@ static func maldito(n: Node3D, hero: String, tela: Color, piel: Color) -> void:
 		_pinta(im, [0, 0], piel); _pinta(im, [0, 1], Color("2c2838")); var mt: StandardMaterial3D = base.duplicate(); mt.albedo_texture = ImageTexture.create_from_image(im); _tex[clave] = mt
 	for m in ms: m.material_override = _tex[clave]
 	var b := hueso(n, "head")
-	for s in [-1, 1]: var o := MeshInstance3D.new(); var q := SphereMesh.new(); q.radius = 0.085; q.height = 0.2; q.radial_segments = 8; q.rings = 4; o.mesh = q; o.material_override = Fx._solido(Color("ff5ae0"), 1.3); o.position = Vector3(0.19 * s, 0.42, 0.47); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; b.add_child(o)
+	for s in [-1, 1]: var o := MeshInstance3D.new(); var q := SphereMesh.new(); q.radius = 0.085; q.height = 0.2; q.radial_segments = 8; q.rings = 4; o.mesh = q; o.material_override = Fx._solido(ojos, 1.3); o.position = Vector3(0.19 * s, 0.42, 0.47); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; b.add_child(o)
 
 static func hueso(n: Node3D, nombre: String) -> BoneAttachment3D:
 	var b := BoneAttachment3D.new(); n.get_meta("sk").add_child(b); b.bone_name = nombre; return b
