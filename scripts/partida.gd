@@ -42,6 +42,7 @@ const ENEMIGO := {
 	"zombicorre": {"vida": 26, "dano": 9, "vel": 5.0, "almas": 4, "modelo": "Knight", "escala": 0.92, "look": [Color("5a4038"), Color("9acb70"), Color("ffb03a")], "como": "picaro"},
 	"zombigordo": {"vida": 150, "dano": 18, "vel": 1.9, "almas": 11, "modelo": "Barbarian", "escala": 1.42, "look": [Color("5a4a6a"), Color("7fae5e"), Color("ff5a4a")], "como": "guerrero"},
 	"hechicera": {"vida": 38, "dano": 10, "vel": 2.7, "almas": 8, "modelo": "Mage", "escala": 1.02, "look": [Color("4a1f6a"), Color("a8d87a"), Color("8aff9a")], "como": "hechicero"},
+	"sabueso": {"vida": 24, "dano": 11, "vel": 9.0, "almas": 6, "escala": 1.0},
 	"calabaza": {"vida": 18, "dano": 22, "vel": 4.3, "almas": 5, "escala": 0.95, "como": "pato"},
 	"bomba": {"vida": 20, "dano": 26, "vel": 4.2, "almas": 5, "modelo": "Skeleton_Minion", "escala": 0.92, "tinte": Color(1.0, 0.42, 0.3)},
 	"bruja": {"vida": 75, "dano": 12, "vel": 2.6, "almas": 14, "modelo": "Skeleton_Mage", "escala": 1.3, "tinte": Color(0.72, 0.5, 1.0)},

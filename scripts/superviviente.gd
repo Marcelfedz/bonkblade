@@ -3,12 +3,12 @@ extends Node
 ## Survival: one big moor, waves with no pause between them, and a smith in the middle that stops time.
 const DURA := 30.0
 ## kind, first wave, weight
-const TROPA := [["zombi", 1, 10], ["zombicorre", 2, 5], ["esbirro", 2, 5], ["calabaza", 3, 3], ["zombigordo", 4, 3], ["mago", 4, 2], ["murci", 5, 4], ["hechicera", 6, 3], ["guerrero", 7, 3], ["bruja", 8, 1.2], ["bomba", 9, 2], ["ballestero", 11, 2]]
+const TROPA := [["zombi", 1, 10], ["zombicorre", 2, 5], ["esbirro", 2, 5], ["calabaza", 3, 3], ["zombigordo", 4, 3], ["sabueso", 4, 3.5], ["mago", 4, 2], ["murci", 5, 4], ["hechicera", 6, 3], ["guerrero", 7, 3], ["bruja", 8, 1.2], ["bomba", 9, 2], ["ballestero", 11, 2]]
 ## Every ten waves, one of the big bosses of the adventure
 const GRANDES := ["Magmaw", "Scorchwing", "Mister Boing", "Gulpworm"]
 const JEFES := ["rattle", "clank", "oso", "arana", "topo"]
 ## One-kind waves: kind, name, hint, how many at once, seconds between them at first
-const TEMAS := [["zombicorre", "Estampida", "Solo corredores: no te quedes quieto", 18, 0.55], ["calabaza", "Cosecha maldita", "Solo calabazas: hazlas estallar entre ellas", 16, 0.6], ["murci", "Nube negra", "Solo murciélagos: esquiva los picados", 14, 0.7], ["hechicera", "Aquelarre", "Solo brujas: acércate y no pares", 9, 1.1], ["zombigordo", "Los pesos pesados", "Solo gordos: lentos, pero revientan el suelo", 8, 1.3], ["esbirro", "Revuelta de huesos", "Solo esqueletos, uno detrás de otro", 14, 0.35]]
+const TEMAS := [["zombicorre", "Estampida", "Solo corredores: no te quedes quieto", 18, 0.55], ["sabueso", "La jauría", "Solo sabuesos: corren más que tú, esquiva el salto", 7, 1.1], ["calabaza", "Cosecha maldita", "Solo calabazas: hazlas estallar entre ellas", 16, 0.6], ["murci", "Nube negra", "Solo murciélagos: esquiva los picados", 14, 0.7], ["hechicera", "Aquelarre", "Solo brujas: acércate y no pares", 9, 1.1], ["zombigordo", "Los pesos pesados", "Solo gordos: lentos, pero revientan el suelo", 8, 1.3], ["esbirro", "Revuelta de huesos", "Solo esqueletos, uno detrás de otro", 14, 0.35]]
 var tema: Array = []          # the current one-kind wave, or empty
 var juego
 var ola := 0
@@ -32,7 +32,7 @@ func _nueva_ola() -> void:
 	ola += 1; t_ola = DURA; tema = TEMAS[(ola / 5) % TEMAS.size()] if ola % 5 == 3 else []; Partida.super_v = base_v * pow(1.11, ola - 1); Partida.super_d = base_d * pow(1.06, ola - 1); juego.jugador.aliento = false
 	var jefe := ola % 5 == 0; juego.mundo.tono_meta = 1.0 if jefe or not tema.is_empty() else 0.0
 	if not tema.is_empty(): juego.hud.rotulo(tema[1], "Oleada %d  ·  %s" % [ola, tema[2]], 2.4); Sfx.ui("ronda", -2.0, 0.75); Fx.sacudir(0.5)
-	else: juego.hud.rotulo("Oleada %d" % ola, "¡Un jefe de la aventura!" if ola % 10 == 0 else "¡Viene algo grande!" if jefe else {2: "Algunos corren más de lo que parece", 4: "Los gordos revientan el suelo", 6: "Las brujas lanzan de tres en tres", 9: "Atráelos a las bombas"}.get(ola, ""), 1.7); Sfx.ui("ronda", -4.0, 1.0 - 0.01 * minf(ola, 20)); Fx.sacudir(0.25)
+	else: juego.hud.rotulo("Oleada %d" % ola, "¡Un jefe de la aventura!" if ola % 10 == 0 else "¡Viene algo grande!" if jefe else {2: "Algunos corren más de lo que parece", 4: "Sabuesos: corren más que tú, esquiva el salto", 6: "Las brujas lanzan de tres en tres", 9: "Atráelos a las bombas"}.get(ola, ""), 1.7); Sfx.ui("ronda", -4.0, 1.0 - 0.01 * minf(ola, 20)); Fx.sacudir(0.25)
 	if ola > 1: juego.soltar_monedas(juego.jugador.global_position + Vector3(0, 3, 0), 8 + 3 * ola)
 	if ola % 10 == 0: _grande((ola / 10 - 1) % GRANDES.size())
 	elif jefe: _jefe(JEFES[(ola / 10) % JEFES.size()])
@@ -41,7 +41,7 @@ func _nueva_ola() -> void:
 
 func _campeon(clase := "", rasgo := "") -> void:
 	if juego.modo != "ronda" and clase == "": return
-	var ps: Array = ["zombi", "zombicorre", "zombigordo", "hechicera", "esbirro", "guerrero"].filter(func(k): return ola >= {"zombigordo": 4, "hechicera": 6, "guerrero": 7}.get(k, 1)); var rs: Array = Enemigo.RASGOS.keys().filter(func(k): return ola >= {"invocador": 6, "explosivo": 4, "eterno": 4}.get(k, 1))
+	var ps: Array = ["zombi", "zombicorre", "zombigordo", "hechicera", "esbirro", "guerrero", "sabueso"].filter(func(k): return ola >= {"sabueso": 5, "zombigordo": 4, "hechicera": 6, "guerrero": 7}.get(k, 1)); var rs: Array = Enemigo.RASGOS.keys().filter(func(k): return ola >= {"invocador": 6, "explosivo": 4, "eterno": 4}.get(k, 1))
 	juego.crear(clase if clase != "" else ps.pick_random(), _sitio(), -1, rasgo if rasgo != "" else rs.pick_random())
 
 func _grande(k: int) -> void:

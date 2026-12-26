@@ -267,6 +267,9 @@ def sfx4():
     save("brota", room(1.2 * sweep(noise(s), 90, 700, .7) * np.minimum(1, t / .6) * np.where(t < .7, 1, np.exp(-(t - .7) * 9)) + .7 * sin(1, np.cumsum(46 + 30 * t) / SR) * np.minimum(1, t / .3) * np.clip((1.3 - t) / .5, 0, 1) + 1.5 * eq(noise(s), 120, 1700) * burst + .8 * eq(noise(s), 1800, 5000) * burst ** 2, .4, .2), .8)
     s = 1.3; t = T(s); up = np.where(t < .7, (t / .7) ** 2, 0); pop = np.where(t > .7, np.exp(-(t - .7) * 9), 0)
     save("brota_bola", room(.9 * sweep(noise(s), 200, 2600, .7) * up + .8 * sin(1, np.cumsum(70 + 260 * np.minimum(1, t / .7) ** 2) / SR) * (1 + .4 * sin(19, t)) * up + 1.2 * sin(1, np.cumsum(60 + 240 * np.exp(-np.maximum(0, t - .7) * 16)) / SR) * pop + .7 * eq(noise(s), 600, 4500) * pop ** 2, .6, .28), .75)
+    s = 1.7; t = T(s); f = 250 + 330 * np.sin(np.pi * np.minimum(1, t / 1.5) ** .55) * (1 + .02 * sin(6, t)); p = np.cumsum(f) / SR
+    save("aullido", room((sin(1, p) + .45 * sin(2, p) + .25 * sin(3, p) + .25 * eq(noise(s), 500, 2200)) * np.minimum(1, t / .12) * np.clip((1.6 - t) / .5, 0, 1), 1.2, .45), .6)
+    s = .34; t = T(s); f = 210 * np.exp(-t * 3.5) + 60; p = np.cumsum(f) / SR; save("ladrido", np.tanh(3 * (eq(2 * (p % 1) - 1, 120, 1500) + .8 * eq(noise(s), 300, 2400))) * np.minimum(1, t / .01) * np.exp(-t * 11), .7)
     print("[audio] sfx4")
 
 

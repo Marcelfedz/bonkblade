@@ -160,7 +160,27 @@ def piezas():
     for i in range(9): a = math.pi * i / 8; m.box((.26, .26, .24), rgb("ff4a5a"), at(.32 * math.cos(a), 0, .1 + .32 * math.sin(a), ry=-a), slot="glow", bev=.05)
     for s in (-1, 1): m.box((.26, .26, .3), rgb("ff4a5a"), at(s * .32, 0, -.06), slot="glow", bev=.05); m.box((.27, .27, .2), rgb("f4f8ff"), at(s * .32, 0, -.31), slot="glow", bev=.04)
     for q in (-1, 1): m.box((.05, .05, .2), rgb("8ff0ff"), at(q * .06, 0, -.3 - .06 * q, ry=q * .8), slot="glow", bev=0)
-    m.build("bono_iman"); export("noche.glb")
+    m.build("bono_iman"); sabueso(); export("noche.glb")
+
+
+def sabueso():
+    """Hellhound: deep chest, thin waist, ember cracks and a mane of spikes. Faces -Y."""
+    P1, P2, BR = rgb("2c2138"), rgb("5a4470"), rgb("ff6a2a")
+    m = Mesh(6); m.rock(.4, P1, at(y=-.34, z=.02, s=(.82, 1.05, 1.02)), rough=.1, sub=2, top=P2); m.rock(.3, P1, at(y=.12, z=.06, s=(.78, 1.35, .8)), rough=.08, sub=2, seed=2, top=P2); m.rock(.32, P1, at(y=.52, z=.03, s=(.85, .95, .95)), rough=.1, sub=2, seed=3, top=P2)
+    for i in range(7): t = i / 6; m.cyl(.085 - .03 * t, .004, .46 - .22 * t, mix(P2, P1, t), at((-1) ** i * .05, -.58 + 1.15 * t, .36 - .08 * t, rx=-.65), n=4)
+    for s in (-1, 1): [m.box((.035, .05, .3 - .05 * i), BR, at(s * (.325 - .035 * i), -.36 + .2 * i, .02, rx=.35, ry=-s * .12), slot="glow", bev=0) for i in range(3)]
+    m.build("sb_cuerpo", ao=.3, dist=.4)
+    m = Mesh(7); m.rock(.27, P1, at(y=-.12, z=.05, s=(.95, 1.05, .9)), rough=.07, sub=2, top=P2); m.box((.25, .46, .17), P1, at(y=-.46, z=.02), bev=.05, taper=.8, top=P2); m.box((.1, .08, .07), INK, at(y=-.7, z=.08), bev=.02)
+    m.box((.2, .4, .07), rgb("1c1426"), at(y=-.4, z=-.16, rx=.28), bev=.02); m.box((.15, .32, .04), BR, at(y=-.4, z=-.1, rx=.14), slot="glow", bev=0)
+    for s in (-1, 1):
+        [m.cyl(.026, .003, .11, CRE, at(s * .095, -.64 + .13 * i, -.09, rx=math.pi), n=4) for i in range(3)]; m.box((.12, .05, .06), rgb("ffd23a"), at(s * .13, -.345, .13, ry=s * .4, rz=s * .35), slot="glow", bev=0)
+        m.cyl(.1, .006, .4, P1, at(s * .16, .08, .34, rx=-.45, ry=s * .28), n=4, top=P2)
+    m.build("sb_cabeza", ao=.25, dist=.3)
+    for n, g_ in (("sb_mano", 1.0), ("sb_pata", 1.25)):
+        m = Mesh(8); q = .07 if g_ > 1 else -.02; m.cyl(.085, .14 * g_, .42, P1, at(y=q * .5, z=-.16, rx=q), n=6, top=P2); m.cyl(.05, .075, .36, P1, at(y=q * 1.4, z=-.48, rx=-q * 2), n=6); m.box((.17, .27, .1), P2, at(y=-.06, z=-.66), bev=.03); [m.cyl(.022, .003, .09, CRE, at(.055 * (i - 1), -.22, -.67, rx=1.75), n=4) for i in range(3)]; m.build(n)
+    m = Mesh(9); F = at(rx=-.95)
+    for i in range(5): m.cyl(.075 - .012 * i, .063 - .012 * i, .2, P1 if i < 3 else mix(P1, BR, .5), F @ at(z=.09), n=5, slot="solid"); F = F @ at(z=.17, rx=.2)
+    m.cyl(.09, .003, .34, BR, F @ at(z=.12), n=5, slot="glow"); m.build("sb_cola")
 
 
 THEME = "cas"
