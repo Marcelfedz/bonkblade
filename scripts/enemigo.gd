@@ -101,6 +101,7 @@ func _montar_personaje() -> void:
 	elif q.has("tinte"): Modelos.tinte(modelo, q.tinte)
 	elif Partida.tema() in [1, 2]: Modelos.tinte(modelo, [Color.WHITE, Color(0.72, 0.86, 1.12), Color(0.74, 1.05, 0.88)][Partida.tema()])
 	medida = Modelos.medir(modelo, GOLPE[tipo][0], 1.2)
+	if juego.sup: for x in modelo.get_meta("mallas"): if not String(x.name).ends_with("Body"): x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # crowds: only the body casts
 	var m := Modelos.mano(modelo); mano_p = m; if not clase in ["zombi", "zombigordo"]: m.add_child(Modelos.pieza({"esbirro": "hoja_esq", "picaro": "hoja_esq", "guerrero": "hacha_esq", "mago": "baston", "bruja": "baston", "bomba": "cascote", "guardia": "espada2", "ballestero": "ballesta2", "verdugo": "hacha_esq", "hechicero": "baston"}[tipo]))
 	match clase:
 		"picaro": m.get_child(0).scale = Vector3.ONE * 0.75; var o := Modelos.mano(modelo, "l"); o.add_child(Modelos.pieza("hoja_esq")); o.get_child(0).scale = Vector3.ONE * 0.75

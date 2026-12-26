@@ -136,7 +136,7 @@ func monedas(salto := false) -> void:
 func falta_energia() -> void: falta = 1.0
 
 func estado_ronda() -> void:
-	if juego.sup: var rec := int(Partida.d.super.get("ola", 0)); l_ronda.text = "Oleada %d" % juego.sup.ola; l_ronda2.text = "%s   ·   %d bajas%s" % [Superviviente.reloj(juego.sup.t), juego.sup.bajas, "   ·   récord %d" % rec if rec > 0 else ""]; return
+	if juego.sup: var rec := int(Partida.d.super.get("ola", 0)); l_ronda.text = "Oleada %d%s" % [juego.sup.ola, "  ·  " + juego.sup.tema[1] if not juego.sup.tema.is_empty() else ""]; l_ronda2.text = "%s   ·   %d bajas%s" % [Superviviente.reloj(juego.sup.t), juego.sup.bajas, "   ·   récord %d" % rec if rec > 0 else ""]; return
 	var rs: Array = Partida.islas()[juego.isla].rondas; var n: int = juego.enemigos.size() + juego.cola.size(); var zona: String = Partida.islas()[juego.isla].nombre; var rel := "Reliquias %d de 3" % Partida.tesoros(int(Partida.d.mundo))
 	if juego.modo == "tutorial": l_ronda.text = "Tutorial"; l_ronda2.text = zona
 	elif juego.modo == "ronda": l_ronda.text = "Ronda %d de %d" % [mini(juego.ronda + 1, rs.size()), rs.size()]; l_ronda2.text = "Aguanta %d s" % ceili(juego.aguanta) if juego.aguanta > 0.0 else "Quedan %d" % n if juego.golem == null and juego.minis.is_empty() else ""
