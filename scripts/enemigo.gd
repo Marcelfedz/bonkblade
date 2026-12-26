@@ -23,6 +23,12 @@ const PARTES := {
 	"cangrejo": {"cuerpo": ["cg_cuerpo", Vector3(0, 0.42, 0)], "pats": ["cg_patas", Vector3(0, 0.42, 0)], "bD": ["cg_pinza", Vector3(-0.72, 0.55, 0.45)], "bI": ["cg_pinza", Vector3(0.72, 0.55, 0.45)]},
 	"nido": {"cuerpo": ["ni_base", Vector3.ZERO], "cab": ["ni_corazon", Vector3(0, 1.35, 0)]},
 }
+## Champions of survival: several times tougher than their kind, with one power each. No boss bar, no boss life.
+const RASGOS := {
+	"veloz": {"nombre": "Veloz", "color": Color("5ad8ff")}, "blindado": {"nombre": "Blindado", "color": Color("c8d0e0")}, "ardiente": {"nombre": "Ardiente", "color": Color("ff7a2e")},
+	"explosivo": {"nombre": "Explosivo", "color": Color("ff4a5a")}, "eterno": {"nombre": "Eterno", "color": Color("7dff8a")}, "invocador": {"nombre": "Invocador", "color": Color("c08aff")},
+}
+const APODO := {"zombi": "Zombi", "zombicorre": "Corredor", "zombigordo": "Gordo", "hechicera": "Bruja", "esbirro": "Esqueleto", "guerrero": "Guerrero", "mago": "Mago"}
 var juego
 var tipo := "esbirro"        # how it behaves
 var clase := "esbirro"       # which enemy it is: looks and numbers
@@ -70,6 +76,10 @@ var mano_p: Node3D
 var hondo := 0.0             # moles travel under the ground
 var cava := false
 var helado := 0.0
+var rasgo := ""              # champions: which power this one has
+var aro: MeshInstance3D
+var t_rasgo := 2.0
+var t_ileso := 0.0
 var esquel := true           # skeletons have their own animations
 
 func preparar(g, t: String, isla: int) -> void:
@@ -80,6 +90,22 @@ func preparar(g, t: String, isla: int) -> void:
 	if tipo in ["caja", "peonza"]: radio = 0.8
 	if tipo in ["pato", "peonza"]: alto = 1.7
 
+func campeon(q: String) -> void:
+	## Called before entering the scene.
+	rasgo = q; vida_max *= 6.5; vida = vida_max; dano *= 1.4; almas *= 6; esc *= 1.5; alto *= 1.5; radio *= 1.4; if q == "veloz": vel *= 1.5
+
+func _corona() -> void:
+	## Ring at the feet, light and name, so you see which power is coming.
+	var c: Color = RASGOS[rasgo].color; aro = MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 0.92; tm.outer_radius = 1.05; tm.rings = 36; tm.ring_segments = 5; aro.mesh = tm; aro.material_override = Fx._solido(c, 1.6); aro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; aro.position.y = 0.12; aro.scale = Vector3(1.25, 0.6, 1.25) * esc; add_child(aro)
+	var l := OmniLight3D.new(); l.light_color = c; l.omni_range = 5.5; l.light_energy = 2.4; l.position.y = 1.6; add_child(l); var n := Label3D.new(); n.text = "%s %s" % [APODO.get(clase, "Campeón"), String(RASGOS[rasgo].nombre).to_lower()]; n.font = Fx.fuente; n.font_size = 46; n.pixel_size = 0.0085; n.outline_size = 14; n.modulate = c.lightened(0.35); n.outline_modulate = Color("1a1430"); n.billboard = BaseMaterial3D.BILLBOARD_ENABLED; n.no_depth_test = true; n.position.y = alto + 0.95 + vuela; add_child(n); barra.scale = Vector3(1.7, 1.7, 1.7); barra.visible = true; Fx.anillo(global_position, 6.0, c, 0.7); Sfx.en("rugido", global_position, 0.0, 1.5)
+
+func _poder(dt: float) -> void:
+	aro.rotation.y += dt * 2.0; t_rasgo -= dt; t_ileso += dt
+	match rasgo:
+		"ardiente": if t_rasgo <= 0.0 and estado == "va": t_rasgo = 1.3; juego.veneno(global_position, 1.7, 3.2, dano * 0.35, Color("ff8a2e"))
+		"eterno": if t_ileso > 2.5 and vida < vida_max: vida = minf(vida_max, vida + vida_max * 0.045 * dt); barra.material_override.set_shader_parameter("v", vida / vida_max); if fmod(juego.t_total, 0.3) < dt: Fx.particulas("magia", global_position + Vector3(0, 1.2, 0), Vector3.UP, Color("7dff8a"), 1.0)
+		"invocador": if t_rasgo <= 0.0: t_rasgo = 7.0; if juego.enemigos.size() < 20: Fx.anillo(global_position, 5.0, Color("c08aff"), 0.6); Sfx.en("hechizo", global_position, 2.0, 0.6); for i in 2: juego.crear("zombi", juego.mundo.contener(global_position + Vector3(randf_range(-3, 3), 0.2, randf_range(-3, 3)), juego.isla, true, 1.5), 1)
+
 func _ready() -> void:
 	collision_layer = 0; collision_mask = 1; floor_snap_length = 0.5
 	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.4 * esc; s.height = 1.7 * esc; c.shape = s; c.position.y = 0.86 * esc; add_child(c)
@@ -87,6 +113,7 @@ func _ready() -> void:
 	else: _montar_personaje()
 	barra = MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(1.15, 0.13); barra.mesh = qm; var sm := ShaderMaterial.new(); barra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sm.shader = juego.sh_barra; barra.material_override = sm; barra.position.y = alto + 0.45 + vuela; barra.visible = false; add_child(barra)
+	if rasgo != "": _corona()
 	estado = "nace"; reloj = 1.5; espera = randf_range(0.2, 1.0); girar_a(juego.jugador.global_position - global_position); modelo.rotation.y = atan2(mira.x, mira.z)
 	var tm := Partida.tema(); esquel = String(Partida.ENEMIGO[clase].get("modelo", "")).begins_with("Skeleton")
 	if esquel: anim("Skeletons_Awaken_Floor", 0.0, 1.5); Fx.particulas("polvo", global_position, Vector3.UP, Color(0.8, 0.75, 0.7), 1.4); Fx.particulas("magia", global_position, Vector3.UP, Color("7fe8ff")); Sfx.en("huesos1", global_position, -8.0, 0.7)
@@ -150,6 +177,7 @@ func _physics_process(dt: float) -> void:
 		velocity.y -= 30.0 * dt; move_and_slide(); modelo.rotation.x += dt * 5.0
 		if global_position.y < juego.mundo.islas[juego.isla].c.y - 14.0: _pop(true)
 		return
+	if rasgo != "" and estado != "nace": _poder(dt)
 	match estado:
 		"nace":
 			if y_vuelo > vuela and PARTES.has(clase):
@@ -325,11 +353,12 @@ func recibir(x: float, empuje: Vector3, fuerte: bool, _crit := false, dot := fal
 			escudo -= 1; Sfx.en("escudo", global_position, 0.0, 1.1); Fx.particulas("chispa", global_position + mira * 0.7 + Vector3(0, 1.1, 0), mira + Vector3.UP, Color("cfe0ff"), 0.9); impulso = empuje * 0.35; bulto = 0.93; if estado == "va": anim("Block_Hit", 0.05, 1.6, true)
 			if escudo > 0: Fx.texto(global_position + Vector3(0, 2.6, 0), "¡Bloqueado!", 28, Color("cfe0ff")); return
 			Fx.texto(global_position + Vector3(0, 2.8, 0), "¡Guardia rota!", 38, Color("ffd54a")); estado = "herido"; reloj = 1.3; _fin_turno(); return
-	vida -= x; barra.visible = true; barra.material_override.set_shader_parameter("v", clampf(vida / vida_max, 0, 1)); Fx.flash(modelo, 0.07 if not dot else 0.04)
+	if rasgo == "blindado" and not fuerte and not dot: x *= 0.45; Sfx.en("escudo", global_position, -8.0, 1.3, 0.1, 0.08)
+	t_ileso = 0.0; vida -= x; barra.visible = true; barra.material_override.set_shader_parameter("v", clampf(vida / vida_max, 0, 1)); Fx.flash(modelo, 0.07 if not dot else 0.04)
 	if dot: Fx.numero(global_position + Vector3(0, alto + vuela, 0), x, false, Color("ff9a4a"))
 	if vida <= 0.0: _morir(empuje, fuerte); return
 	if dot or empuje == Vector3.ZERO: return
-	var pesado := tipo in ["guerrero", "verdugo", "caja", "nido", "cangrejo"]; var firme := pesado and not fuerte or gira > 0.0 and not tipo in ["gargola", "murci"]; bulto = 0.78; impulso = empuje * (0.0 if tipo in ["caja", "nido"] else 0.35 if firme else (0.6 if pesado else 1.0)); velocity.y = empuje.y
+	var pesado := tipo in ["guerrero", "verdugo", "caja", "nido", "cangrejo"]; var firme := rasgo != "" or pesado and not fuerte or gira > 0.0 and not tipo in ["gargola", "murci"]; bulto = 0.78; impulso = empuje * (0.0 if tipo in ["caja", "nido"] else 0.35 if firme else (0.6 if pesado else 1.0)); velocity.y = empuje.y
 	if estado == "avisa" and reloj < 0.22 and not fuerte: return   # Too late to interrupt: dodge it.
 	if tipo == "nido": return
 	hondo = 0.0; cava = false
@@ -345,6 +374,10 @@ func _caer() -> void:
 	muerto = true; caida = true; _fin_turno(); juego.baja(self); if ap: ap.play("Jump_Idle", 0.1)
 	velocity = impulso * 1.1 + Vector3(0, 5, 0); barra.visible = false; Fx.texto(global_position + Vector3(0, 2.6, 0), "¡Al vacío!", 46, Color("ffd54a"), 1.0); Sfx.en("tajo_pesado", global_position, 0.0, 0.8)
 
+func _trofeo() -> void:
+	var p := global_position; var c: Color = RASGOS[rasgo].color; Fx.anillo(p, 7.0, c, 0.6); Fx.particulas("magia", p + Vector3(0, 1.4, 0), Vector3.UP, c, 2.2); Fx.sacudir(0.5); Sfx.en("explosion", p, 0.0, 1.2); Fx.texto(p + Vector3(0, 3.4, 0), "¡Campeón vencido!", 44, c.lightened(0.3), 1.2); juego.soltar_monedas(p + Vector3(0, 1.5, 0), 12 + 3 * int(Partida.d.mundo_max)); juego.soltar_bono(Partida.BONOS.keys().pick_random(), juego.mundo.contener(p, juego.isla, true, 1.5))
+	if rasgo == "explosivo": var j = juego; var x := dano * 1.3; Fx.peligro(p, 4.4, 0.95); Sfx.en("aviso", p, 2.0, 0.6); juego.get_tree().create_timer(0.95, false).timeout.connect(func(): if is_instance_valid(j): j.estallido(p, 4.4, x))
+
 func _morir(empuje: Vector3, fuerte: bool) -> void:
 	muerto = true; _fin_turno(); juego.baja(self); barra.visible = false; if ap: ap.active = false
 	Fx.flash(modelo, 0.4); if fuerte: Fx.empujon(empuje.normalized() * 0.25)
@@ -352,6 +385,7 @@ func _morir(empuje: Vector3, fuerte: bool) -> void:
 	var d := empuje.normalized(); var t := create_tween(); t.tween_property(modelo, "scale", Vector3(1.28, 1.2, 1.28) * esc, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT); t.parallel().tween_property(self, "global_position", global_position + Vector3(d.x, 0.25, d.z) * 0.6, 0.09); t.tween_callback(_pop.bind(false, d))
 
 func _pop(vacio: bool, d := Vector3.UP) -> void:
+	if rasgo != "": _trofeo()
 	var p := global_position + Vector3(0, alto * 0.5 + y_vuelo, 0); var tm := Partida.tema()
 	if not vacio:
 		if esquel: Fx.particulas("hueso", p, d + Vector3(0, 0.9, 0), Color.WHITE, esc); Fx.particulas("craneo", p + Vector3(0, 0.6, 0), d * 0.7 + Vector3.UP); Sfx.azar("huesos", 3, p, 1.0)

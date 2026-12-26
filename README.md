@@ -34,7 +34,7 @@
 - **Explore.** Climb for the key that opens the gate, then jump your way to the boss across moving platforms and traps.
 - **Collect.** Three relics are hidden on every map, plus one golden duck. The menu shows which ones you are missing.
 - **Build your hero.** Every level gives a point for a map of 32 skills in four paths: warrior, tank, archer and sorcerer. Points can be taken back for free.
-- **Survive.** One huge moor, waves that never stop, a mini boss every five, crates falling from the sky, and a smith who stops time while you shop.
+- **Survive.** One huge moor, waves that never stop, whole waves of a single enemy, champions with powers of their own, the big bosses every ten, crates falling from the sky, and a smith who stops time while you shop.
 - **Start again.** Up to six named saves, each beginning with the weapon you choose.
 - **Dress up.** Horns, wings, crowns, a rocket, a solid gold suit. Coins buy style, never power.
 
@@ -45,7 +45,7 @@
 
 | | |
 |:---:|:---:|
-| <img src="docs/img/survival.jpg" alt="Surrounded by zombies, bats and witches on a moor at night"> | <img src="docs/img/skills.jpg" alt="The skill map with its four paths"> |
+| <img src="docs/img/survival.jpg" alt="A dragon falling on a moor at night"> | <img src="docs/img/skills.jpg" alt="The skill map with its four paths"> |
 | Survival | Skill map |
 
 ## Play

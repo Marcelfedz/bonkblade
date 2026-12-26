@@ -127,7 +127,7 @@ func _vuelo() -> void:
 	## Up, a pass over the arena dropping fire, and a landing that shakes the floor.
 	var id := ataque_id; suave = 6.0; meta = BASE.duplicate(); meta.merge({"plie": 0.0, "ala": 0.2, "pata": 0.7, "cola": 0.4, "y": 2.6}, true); volando = 1.0; Sfx.en("dragon", global_position, 4.0, 1.2); var y0 := global_position.y; var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS); t.tween_property(self, "global_position:y", y0 + 9.0, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT); await t.finished
 	if not _sigue(id): return
-	var c: Vector3 = juego.mundo.islas[juego.isla].c; var a0 := atan2(global_position.x - c.x, global_position.z - c.z); var t0 := reloj; var n := 0; var dura := 3.0
+	var c: Vector3 = juego.mundo.islas[juego.isla].c if juego.sup == null else juego.mundo.contener(global_position, 0, true, 16.0); c.y = y0; var a0 := atan2(global_position.x - c.x, global_position.z - c.z); var t0 := reloj; var n := 0; var dura := 3.0
 	while reloj - t0 < dura:
 		await get_tree().physics_frame
 		if not _sigue(id): return
