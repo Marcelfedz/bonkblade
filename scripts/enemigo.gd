@@ -67,6 +67,7 @@ var muro := 0.0
 var mano_p: Node3D
 var hondo := 0.0             # moles travel under the ground
 var cava := false
+var helado := 0.0
 
 func preparar(g, t: String, isla: int) -> void:
 	juego = g; tipo = t; var q: Dictionary = Partida.ENEMIGO[t]; vida_max = float(q.vida) * Partida.mult_vida(isla); vida = vida_max; dano = float(q.dano) * Partida.mult_dano(isla); vel = float(q.vel) * randf_range(0.9, 1.12); almas = maxi(1, int(round(int(q.almas) * Partida.mult_almas()))); esc = float(q.escala); alto = 2.2 * esc; radio = 0.5 * esc; lado = 1.0 if randf() < 0.5 else -1.0; vuela = float(q.get("vuela", 0.0)); lejos = tipo in LEJOS
@@ -164,6 +165,7 @@ func _physics_process(dt: float) -> void:
 			var q: Vector3 = global_position - o.global_position; q.y = 0; var l := q.length(); var m: float = radio + o.radio + 0.45
 			if l < m and l > 0.01: v += q / l * (m - l) * 5.0
 		if dist < radio + 0.65 and dist > 0.01 and vuela == 0.0: v -= hacia / dist * 3.0
+	if helado > 0.0: helado -= dt; v *= 0.45
 	velocity = Vector3(v.x + impulso.x, velocity.y - 26.0 * dt, v.z + impulso.z)
 	if is_on_floor() and velocity.y < 0.0: velocity.y = -1.0
 	impulso = impulso.move_toward(Vector3.ZERO, dt * 30.0); var antes := global_position; move_and_slide()
@@ -308,6 +310,7 @@ func _pegar() -> void:
 
 func _fin_turno() -> void: _sin_laser(); if turno: turno = false; juego.soltar_turno(self)
 func arder(x: float) -> void: fuego = 2.6; fuego_d = x
+func helar(s: float) -> void: helado = s; Fx.flash(modelo, minf(s, 0.9), juego.hielo); Fx.particulas("magia", global_position + Vector3(0, 1, 0), Vector3.UP, Color("a8f0ff"), 1.2)
 
 func recibir(x: float, empuje: Vector3, fuerte: bool, _crit := false, dot := false) -> void:
 	if muerto or hondo > 0.6 and tipo == "topo" and not dot and x < vida_max * 9.0: return

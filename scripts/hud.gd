@@ -30,6 +30,8 @@ var b_aba: ColorRect
 var vin: ColorRect
 var p_forja: Control
 var menu: Menu
+var arbol: Arbol
+var t_nivel := 0.0           # seconds left of the "new points" reminder
 var bono_ic := {}
 var p_pausa: Control
 var p_fin: Control
@@ -70,7 +72,7 @@ func _ready() -> void:
 		if q: b_arr = r
 		else: b_aba = r
 	raiz.move_child(barras, -1); raiz.move_child(l_jefe, -1)
-	_hacer_forja(); _hacer_titulo(); _hacer_pausa(); _hacer_bonos(); _hacer_leccion(); armas(); almas(); monedas(); fundido(false)
+	_hacer_forja(); _hacer_titulo(); _hacer_pausa(); _hacer_bonos(); _hacer_leccion(); arbol = Arbol.new(); arbol.hud = self; raiz.add_child(arbol); armas(); almas(); monedas(); fundido(false)
 
 func _l(t: int, f: Font, c: Color, borde := 7) -> Label:
 	var l := Label.new(); l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", t); l.add_theme_color_override("font_color", c); l.add_theme_color_override("font_outline_color", Color(TINTA, 0.85)); l.add_theme_constant_override("outline_size", borde); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; raiz.add_child(l); return l
@@ -142,7 +144,7 @@ func estado_ronda() -> void:
 
 func _dibuja() -> void:
 	var a := barras.size; var g := barras
-	if not juego.modo in ["titulo", "vestidor"] and b_arr.offset_bottom < 5.0:
+	if not juego.modo in ["titulo", "vestidor", "arbol"] and b_arr.offset_bottom < 5.0:
 		var y := a.y - 92; var mx := Partida.vida_max(); var w := 250.0 + mx * 0.75; g.draw_style_box(_caja(Color(TINTA, 0.78), 13), Rect2(40, y, w, 30)); var rw := (w - 8)
 		if v_lag > 0.01: g.draw_style_box(_caja(Color(1, 1, 1, 0.85), 9), Rect2(44, y + 4, maxf(18, rw * v_lag), 22))
 		if v_vis > 0.0: var cv := Color("ff4f5e") if v_vis > 0.3 else Color("ff4f5e").lerp(Color("ffb3a0"), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)); g.draw_style_box(_caja(cv, 9), Rect2(44, y + 4, maxf(18, rw * v_vis), 22)); g.draw_style_box(_caja(Color(1, 1, 1, 0.22), 5), Rect2(50, y + 7, maxf(6, rw * v_vis - 12), 6))
@@ -156,6 +158,13 @@ func _dibuja() -> void:
 		elif jj.energia >= 50.0: l_poder.text = "F   Cargar golpe especial"; l_poder.modulate = Color(1, 1, 1, 0.65 + 0.35 * puls)
 		elif falta > 0.0: l_poder.text = "Sin energía: golpea para llenarla"; l_poder.modulate = Color("ff9a8a")
 		else: l_poder.text = "Poder"; l_poder.modulate = Color(1, 1, 1, 0.55)
+		# Level, experience and the R skill.
+		var ny := y - 74.0; var nv := "Nivel %d" % Habilidades.nivel(); var pt := Habilidades.puntos(); g.draw_string_outline(f_t, Vector2(42, ny), nv, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 7, Color(TINTA, 0.8)); g.draw_string(f_t, Vector2(42, ny), nv, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, CLARO); g.draw_style_box(_caja(Color(TINTA, 0.7), 5), Rect2(40, ny + 8, 190, 10)); if Habilidades.avance() > 0.03: g.draw_style_box(_caja(Color("ffd25a"), 4), Rect2(42, ny + 10, 186.0 * Habilidades.avance(), 6))
+		if pt > 0 and (t_nivel > 0.0 or juego.modo == "libre"): var av := "%d %s   H" % [pt, "punto" if pt == 1 else "puntos"]; var wx := 56.0 + f_t.get_string_size(nv, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x; g.draw_string_outline(f_t, Vector2(wx, ny), av, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 7, Color(TINTA, 0.8)); g.draw_string(f_t, Vector2(wx, ny), av, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(ORO, 0.7 + 0.3 * puls))
+		var ac: String = Partida.d.activa
+		if ac != "" and juego.modo != "forja":
+			var o2 := Vector2(a.x / 2 + 226, a.y - 78); var rc: Color = Habilidades.RAMAS[ac[0]].color; var q := clampf(jj.t_hab / jj.espera_hab(), 0, 1); g.draw_circle(o2, 45, Color(TINTA, 0.78)); Arbol.glifo(g, Habilidades.N[ac][2], o2, 21.0, Color(CLARO, 0.35 if q > 0.0 else 1.0)); g.draw_arc(o2, 42, -PI / 2, -PI / 2 + TAU * (1.0 - q), 48, rc, 5.0, true); g.draw_string_outline(f_t, o2 + Vector2(24, -26), "R", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 7, Color(TINTA, 0.9)); g.draw_string(f_t, o2 + Vector2(24, -26), "R", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, ORO)
+			if q > 0.0: var sg := str(ceili(jj.t_hab)); g.draw_string(f_t, o2 + Vector2(-f_t.get_string_size(sg, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x / 2, 10), sg, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, CLARO)
 		var tm := l_mon.text.length() * 18.5; g.draw_circle(Vector2(a.x - 78 - tm, 97), 12, Color("c98a1e")); g.draw_circle(Vector2(a.x - 78 - tm, 97), 9, ORO)
 		var ts := l_almas.text.length() * 24.0; var o := Vector2(a.x - 84 - ts, 52); g.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -17), o + Vector2(11, -2), o + Vector2(0, 17), o + Vector2(-11, -2)]), Color("9fe8ff")); g.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -17), o + Vector2(0, 17), o + Vector2(-11, -2)]), Color("e4faff"))
 	if j_v >= 0.0:
@@ -166,7 +175,7 @@ func _dibuja() -> void:
 func _process(dt: float) -> void:
 	var r := dt / maxf(0.05, Engine.time_scale); var j: Jugador = juego.jugador; var v := j.vida / Partida.vida_max(); v_vis = lerpf(v_vis, v, 1.0 - exp(-22.0 * r)); if absf(v_vis - v) < 0.004: v_lag = move_toward(v_lag, v, r * 0.55); v_lag = maxf(v_lag, v_vis)
 	e_vis = lerpf(e_vis, j.energia / Partida.energia_max(), 1.0 - exp(-10.0 * r)); if j_v >= 0.0: j_lag = move_toward(j_lag, j_v, r * 0.09)
-	falta = maxf(0.0, falta - r); dano_t = maxf(0.0, dano_t - r * 1.7); vin.material.set_shader_parameter("rojo", maxf(dano_t, 0.35 + 0.12 * sin(Time.get_ticks_msec() * 0.006) if v < 0.3 and juego.modo == "ronda" else 0.0))
+	t_nivel = maxf(0.0, t_nivel - r); falta = maxf(0.0, falta - r); dano_t = maxf(0.0, dano_t - r * 1.7); vin.material.set_shader_parameter("rojo", maxf(dano_t, 0.35 + 0.12 * sin(Time.get_ticks_msec() * 0.006) if v < 0.3 and juego.modo == "ronda" else 0.0))
 	if j.t_racha <= 0.0 and l_racha.modulate.a > 0.0: l_racha.modulate.a -= r * 3.0; l_racha2.modulate.a = l_racha.modulate.a
 	var ver: bool = juego.modo in ["libre", "ronda", "muerto", "tutorial"]; for k in ranuras: ranuras[k].visible = ver
 	for l in [l_almas, l_mon, l_ronda, l_ronda2, l_poder]: l.visible = ver or (l == l_almas and juego.modo == "forja")
@@ -216,8 +225,9 @@ func _hacer_forja() -> void:
 			if c >= 0: var o := Vector2(x - 18, 37); b.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -13), o + Vector2(8, -1), o + Vector2(0, 13), o + Vector2(-8, -1)]), Color("9fe8ff") if puede else Color(CLARO, 0.35)))
 		filas[k] = b
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); v.add_child(h); p_forja.set_meta("h", h)
-	for q in [["Aspecto", func(): juego.abrir_vestidor()], ["Volver", func(): juego.cerrar_forja()]]:
-		var s := _boton(q[0], 22); s.pressed.connect(func(): if not forjando: q[1].call()); s.custom_minimum_size.y = 52; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(s); p_forja.set_meta(q[0], s)
+	for q in [["Habilidades", func(): juego.abrir_arbol()], ["Aspecto", func(): juego.abrir_vestidor()], ["Volver", func(): juego.cerrar_forja()]]:
+		var s := _boton(q[0], 20); s.pressed.connect(func(): if not forjando: q[1].call()); s.custom_minimum_size.y = 52; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; for z in ["normal", "hover", "pressed", "focus"]: s.get_theme_stylebox(z).content_margin_left = 6.0; s.get_theme_stylebox(z).content_margin_right = 6.0
+		h.add_child(s); p_forja.set_meta(q[0], s)
 
 func _elige(k: String) -> void:
 	if forjando: return
@@ -238,7 +248,8 @@ func _compra(k: String) -> void:
 	if forjando: return
 	sel = k; forjando = true; await juego.forjar(k); forjando = false; armas(); almas()
 
-func forja(si: bool) -> void: p_forja.visible = si; l_pista.text = ""; _aviso_f = false; if si: sel = juego.jugador.arma; _refresca(); filas[sel].grab_focus()
+func forja(si: bool) -> void:
+	var pu := Habilidades.puntos(); p_forja.get_meta("Habilidades").text = "Habilidades" + (" (%d)" % pu if pu > 0 else ""); p_forja.visible = si; l_pista.text = ""; _aviso_f = false; if si: sel = juego.jugador.arma; _refresca(); filas[sel].grab_focus()
 
 # --- Title, pause, end ----------------------------------------------------------------------------
 func _hacer_titulo() -> void:

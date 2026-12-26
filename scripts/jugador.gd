@@ -8,7 +8,7 @@ const COMBO := {
 }
 const GIRO := "2H_Melee_Attack_Spinning"
 var juego
-var ctl := {"mov": Vector3.ZERO, "atacar": false, "especial": false, "esquivar": false, "saltar": false}
+var ctl := {"mov": Vector3.ZERO, "atacar": false, "especial": false, "esquivar": false, "saltar": false, "habilidad": false}
 var vida := 100.0
 var energia := 0.0
 var estado := "mover"        # mover, atacar, esquivar, girar, herido, muerto, cine
@@ -53,10 +53,17 @@ var aire := false
 var picado := false
 var trabado := 0.0
 var cuenta := {"aire": 0, "dos": 0, "esq": 0, "pic": 0}   # for the tutorial
+var especial_k := 1.0
 var resorte := 0.0           # just bounced: the jump key must not cut the flight
 var margen := 0.0            # coyote time
 var pide_salto := 0.0
 var dos := false
+var sed := false             # next blow is a sure critical
+var t_grito := 0.0
+var t_hab := 0.0             # cooldown of the R skill
+var t_bloqueo := 0.0
+var aliento := false         # second wind already used this round
+var escudo_m: MeshInstance3D
 var a_campana := false       # this bolt is for the bell
 
 func _ready() -> void:
@@ -78,7 +85,7 @@ func vestir() -> void:
 		for q in COMBO[a]: golpes[a].append(Modelos.medir(modelo, q[0], 1.6 if a == "espada" else 1.75))
 	golpes["ballesta"] = [{"a": 0.25, "b": 0.3, "dur": ap.get_animation("1H_Ranged_Shoot").length, "pico": 0.25, "malla": null}]
 	golpes["giro"] = Modelos.medir(modelo, GIRO, 1.75)
-	modelo.add_child(tajo); mano = Modelos.mano(modelo); arma = ""; _anim = ""; cargado = false; equipar(String(Partida.d.arma)); anim("Idle")
+	modelo.add_child(tajo); mano = Modelos.mano(modelo); escudo_m = Modelos.pieza("escudo"); escudo_m.scale = Vector3.ONE * 0.95; escudo_m.position.z = 0.16; Modelos.mano(modelo, "l").add_child(escudo_m); escudo_m.visible = false; arma = ""; _anim = ""; cargado = false; equipar(String(Partida.d.arma)); anim("Idle")
 
 func equipar(a: String) -> void:
 	if Partida.nivel(a) == 0: return
@@ -107,7 +114,7 @@ func objetivo(dir: Vector3, alcance: float) -> Node3D:
 	return mejor
 
 func _physics_process(dt: float) -> void:
-	invul -= dt; enfria -= dt; buffer -= dt; t_combo -= dt; t_racha -= dt; fantasma -= dt; frio -= dt
+	invul -= dt; enfria -= dt; buffer -= dt; t_combo -= dt; t_racha -= dt; fantasma -= dt; frio -= dt; t_grito -= dt; t_hab -= dt; t_bloqueo -= dt; if escudo_m: escudo_m.visible = Habilidades.rango("t3") > 0 and t_bloqueo <= 0.0
 	if t_racha <= 0.0: racha = 0
 	if ctl.atacar: buffer = 0.24
 	if congelado > 0.0:
@@ -121,6 +128,7 @@ func _physics_process(dt: float) -> void:
 	if resorte > 0.0: pide_salto = 0.0; margen = 0.0
 	if pide_salto > 0.0 and (margen > 0.0 or not dos and aire) and estado in ["mover", "esquivar"] and not picado: _saltar()
 	if ctl.especial and estado in ["mover", "atacar"]: _cargar()
+	if ctl.habilidad and not estado in ["muerto", "cine"]: _habilidad()
 	if t_combo <= 0.0 and estado == "mover": paso_combo = 0
 	match estado:
 		"mover":
@@ -137,7 +145,7 @@ func _physics_process(dt: float) -> void:
 			tajo.visible = true; tajo.material_override.set_shader_parameter("cabeza", fmod(_giro_t * 1.6, 1.0) * 1.35); tajo.material_override.set_shader_parameter("vida", clampf(reloj * 5.0, 0, 1))
 			if _tic <= 0.0:
 				_tic = 0.17; dados = {}; Sfx.en("tajo%d" % (randi() % 3), global_position, -2.0, 0.9)
-				_golpear(4.3, PI, 1.15, 6.0, true)
+				_golpear(4.3, PI, 1.15 * especial_k, 6.0, true)
 			if reloj <= 0.0: tajo.visible = false; tajo.scale = Vector3.ONE; estado = "mover"; enfria = 0.1
 		"esquivar":
 			reloj -= dt; v = mira * lerpf(4.0, 15.5, clampf(reloj / 0.26, 0, 1))
@@ -174,7 +182,7 @@ func escudo_visual(resta: float, dt: float) -> void:
 	var a := Time.get_ticks_msec() * 0.0021
 	for i in 3: var p: Node3D = placas[i]; var g := a + TAU * i / 3.0; p.visible = campo > 0.4; p.position = Vector3(sin(g) * 1.85, 1.15 + 0.22 * sin(a * 1.6 + i * 2.0), cos(g) * 1.85) * Vector3(campo, 1, campo); p.rotation.y = g + PI
 
-func _ritmo() -> float: return (0.58 if frio > 0.0 else 1.0) * (1.35 if juego.bonos.has("furia") else 1.0)
+func _ritmo() -> float: return (0.58 if frio > 0.0 else 1.0) * (1.35 if juego.bonos.has("furia") else 1.0) * (1.0 + Habilidades.pct("a6")) * (1.15 if t_grito > 0.0 else 1.0)
 
 func _saltar() -> void:
 	dos = margen <= 0.0; cuenta["dos" if dos else "aire"] += 1; pide_salto = 0.0; margen = 0.0; aire = true; estado = "mover"; velocity.y = maxf(velocity.y, 10.4 if not dos else 9.2); escala = Vector3(0.8, 1.28, 0.8); anim("Jump_Start", 0.05, 2.2, true); Sfx.en("esquiva", global_position, -3.0, 1.4 if not dos else 1.7); Fx.particulas("polvo", global_position, Vector3.UP); if dos: Fx.anillo(global_position, 1.6, Color.WHITE, 0.3)
@@ -244,7 +252,7 @@ func _atacar() -> void:
 		if ctl.mov.length() < 0.1: dir = Vector3(-sin(juego.yaw), 0, -cos(juego.yaw))
 		var b: Vector3 = juego.mundo.islas[juego.isla].campana - global_position; b.y = 0; a_campana = juego.modo == "libre" and juego.interludio == "" and b.length() < 40.0 and dir.angle_to(b) < 0.42; girar_a(b if a_campana else dir)
 	else: girar_a(dir); impulso = mira * 5.0
-	var fu := 1.35 if juego.bonos.has("furia") else 1.0; estado = "atacar"; reloj = 0.0; anim(q[0], 0.06, q[1] * fu, true)
+	var fu := (1.35 if juego.bonos.has("furia") else 1.0) * (1.0 + Habilidades.pct("a2" if arma == "ballesta" else "g2")); estado = "atacar"; reloj = 0.0; anim(q[0], 0.06, q[1] * fu, true)
 	var desde: float = maxf(0.0, g.a - 0.17 * q[1]) if arma != "ballesta" else 0.0
 	ap.seek(desde, true); reloj = desde
 	if g.malla: tajo.mesh = g.malla
@@ -293,24 +301,27 @@ func _golpear(alcance: float, arco: float, mult: float, fuerza: float, fin: bool
 		if c.length() < alcance + 0.8: dados["campana"] = true; juego.campana()
 
 func herir(e, mult: float, empuje: Vector3, fin: bool, cadena := true) -> void:
-	var crit := randf() < (0.1 if not fin else 0.22); var x := Partida.dano(arma) * mult * randf_range(0.92, 1.08) * (1.7 if crit else 1.0); var col := Partida.color(arma); var n := Partida.nivel(arma); var letal: bool = juego.bonos.has("calavera")
+	var crit := sed or randf() < (0.1 if not fin else 0.22) + Habilidades.pct("g3"); sed = false; var x := Partida.dano(arma) * mult * _pericia(e, fin) * randf_range(0.92, 1.08) * (1.7 if crit else 1.0); var col := Partida.color(arma); var n := Partida.nivel(arma); var letal: bool = juego.bonos.has("calavera")
 	if letal: x = e.vida + 1.0 if e is Enemigo else x * 2.0; crit = true; col = Color("ff4d5e")
 	var p: Vector3 = e.global_position + Vector3(0, e.alto * 0.55 + (e.vuela if e is Enemigo else 0.0), 0) - empuje.normalized() * e.radio * 0.6
 	e.recibir(x, empuje, fin or arma == "martillo", crit)
-	racha += 1; t_racha = 2.6; energia = minf(Partida.energia_max(), energia + (0.0 if estado in ["girar", "cine_aire"] else 4.0 if arma != "martillo" else 7.0)); juego.hud.racha(racha)
+	racha += 1; t_racha = 2.6; energia = minf(Partida.energia_max(), energia + (0.0 if estado in ["girar", "cine_aire"] else 4.0 if arma != "martillo" else 7.0) * (1.0 + Habilidades.pct("h1"))); juego.hud.racha(racha)
 	Fx.particulas("chispa", p, empuje.normalized() + Vector3(0, 0.25, 0), col.lerp(Color("ffcf70"), 0.4), 1.3 if fin else 1.0); Fx.numero(e.global_position + Vector3(0, e.alto + 0.2, 0), x, crit)
 	Sfx.azar("golpe", 3, p, 0.0 if not fin else 3.0, 0.85 if arma == "martillo" else 1.0)
 	if arma != "ballesta" and estado == "atacar": var h := 0.085 if fin else 0.05; congelar(h); e.congelar(h)
 	Fx.sacudir(0.34 if fin else 0.17); Fx.empujon(empuje.normalized() * (0.22 if fin else 0.1))
 	if not is_instance_valid(e): return
-	if n >= 4: e.arder(Partida.dano(arma) * 0.22)
-	if n >= 5 and cadena:
+	if e.muerto: return
+	if n >= 4 or randf() < Habilidades.pct("h2"): e.arder(Partida.dano(arma) * 0.22)
+	if e is Enemigo and randf() < Habilidades.pct("h3"): e.helar(2.2)
+	if cadena and (n >= 5 or randf() < Habilidades.pct("h4")):
 		var k := 0
 		for o in juego.enemigos.duplicate():
 			if o == e or o.muerto or k >= 2 or o.global_position.distance_to(e.global_position) > 6.0: continue
 			k += 1; Fx.rayo(p, o.global_position + Vector3(0, 1.1, 0), col); Sfx.en("rayo", p, -4.0); o.recibir(x * 0.4, Vector3.ZERO, false, false)
 
 func _impacto(radio: float, mult: float, k: float) -> void:
+	if arma == "martillo": radio *= 1.0 + Habilidades.pct("t5")
 	var p := global_position + mira * 1.9 * k; Fx.anillo(p, radio * 1.5, Partida.color(arma), 0.5); Fx.particulas("cascote", p, Vector3.UP, Color.WHITE, 0.8 * k); Fx.particulas("polvo", p, Vector3.UP, Color(0.93, 0.88, 0.8), 1.6); Fx.sacudir(0.5 * k); Sfx.en("golpe_pesado", p, 2.0); juego.rutas.romper(p, radio)
 	for e in juego.enemigos.duplicate():
 		if e.muerto or dados.has(e): continue
@@ -318,30 +329,32 @@ func _impacto(radio: float, mult: float, k: float) -> void:
 		if v.length() - e.radio < radio: dados[e] = true; herir(e, mult, v.normalized() * 10.0 + Vector3(0, 5, 0), true)
 
 func _disparar() -> void:
-	var p: Vector3 = mano.global_position + mira * 0.7; var n := 3 if Partida.nivel(arma) >= 5 else 1; Sfx.en("disparo", p); Fx.particulas("chispa", p, mira, Partida.color(arma), 0.7); Fx.empujon(-mira * 0.13); Fx.sacudir(0.1); impulso = -mira * 2.2
+	var p: Vector3 = mano.global_position + mira * 0.7; var n := 3 if Partida.nivel(arma) >= 5 else 1; if randf() < Habilidades.pct("a4"): n += 2
+	Sfx.en("disparo", p); Fx.particulas("chispa", p, mira, Partida.color(arma), 0.7); Fx.empujon(-mira * 0.13); Fx.sacudir(0.1); impulso = -mira * 2.2
 	if a_campana: juego.proyectil(p, (juego.mundo.islas[juego.isla].campana + Vector3(0, 2.5, 0) - p).normalized(), Partida.dano(arma), "virote", Partida.color(arma), 44.0); return
 	for i in n: juego.proyectil(p, mira.rotated(Vector3.UP, (i - (n - 1) / 2.0) * 0.16), Partida.dano(arma), "virote", Partida.color(arma), 26.0)
 
 func _especial() -> void:
 	## The charged blow. Everything the reels taught, at once.
+	var po := 1.0 + Habilidades.pct("h5"); especial_k = po; if Habilidades.rango("h8") > 0 and randf() < 0.34: energia = minf(Partida.energia_max(), energia + 50.0); Fx.texto(global_position + Vector3(0, 4.0, 0), "¡Eco!", 38, Color("d8b0ff"))
 	cargado = false; _aura(false); dados = {}; Fx.fov_extra = 9.0; invul = maxf(invul, 0.5); buffer = 0.0; var c := Partida.color(arma); var e := objetivo(mira, 14.0)
 	if e: var h: Vector3 = e.global_position - global_position; h.y = 0; girar_a(h)
 	Fx.texto(global_position + Vector3(0, 3.1, 0), {"espada": "¡WHIRLSLASH!", "martillo": "¡MEGABONK!", "ballesta": "¡SKYPIERCER!"}[arma], 50, c.lightened(0.35), 0.9)
 	match arma:
 		"ballesta":
-			Sfx.en("explosion", global_position, 2.0, 1.5); Sfx.en("disparo", global_position, 6.0, 0.5); anim("1H_Ranged_Shoot", 0.05, 2.0, true); estado = "herido"; reloj = 0.45; impulso = -mira * 9.0; Fx.sacudir(0.8); Fx.empujon(-mira * 0.5); Fx.anillo(global_position + mira, 4.0, c, 0.4); juego.proyectil(global_position + Vector3(0, 1.1, 0) + mira, mira, Partida.dano(arma) * 7.0, "lanza", c, 34.0)
-			for i in 10: juego.proyectil(global_position + Vector3(0, 1.1, 0), mira.rotated(Vector3.UP, TAU * (i + 0.5) / 10.0), Partida.dano(arma) * 1.2, "virote", c, 20.0)
+			Sfx.en("explosion", global_position, 2.0, 1.5); Sfx.en("disparo", global_position, 6.0, 0.5); anim("1H_Ranged_Shoot", 0.05, 2.0, true); estado = "herido"; reloj = 0.45; impulso = -mira * 9.0; Fx.sacudir(0.8); Fx.empujon(-mira * 0.5); Fx.anillo(global_position + mira, 4.0, c, 0.4); juego.proyectil(global_position + Vector3(0, 1.1, 0) + mira, mira, Partida.dano(arma) * 7.0 * po, "lanza", c, 34.0)
+			for i in 10: juego.proyectil(global_position + Vector3(0, 1.1, 0), mira.rotated(Vector3.UP, TAU * (i + 0.5) / 10.0), Partida.dano(arma) * 1.2 * po, "virote", c, 20.0)
 		"martillo":
 			invul = 1.1; aire = true; velocity.y = 13.5; impulso = mira * 6.0; Sfx.en("tajo_pesado", global_position, 3.0, 0.7); anim("2H_Melee_Attack_Chop", 0.05, 0.75, true); estado = "cine_aire"; escala = Vector3(0.75, 1.35, 0.75); await get_tree().create_timer(0.42, false).timeout
 			if estado == "muerto": return
 			velocity.y = -34.0; ap.speed_scale = 3.0
 			while not is_on_floor(): await get_tree().physics_frame
-			aire = false; _impacto(6.5, 3.4, 0.6); Fx.anillo(global_position, 12.0, Color.WHITE, 0.7); Fx.anillo(global_position, 8.0, c, 0.55); Fx.sacudir(1.0); Fx.lento(0.25, 0.22); Sfx.en("explosion", global_position, 4.0, 0.9)
+			aire = false; _impacto(6.5, 3.4 * po, 0.6); Fx.anillo(global_position, 12.0, Color.WHITE, 0.7); Fx.anillo(global_position, 8.0, c, 0.55); Fx.sacudir(1.0); Fx.lento(0.25, 0.22); Sfx.en("explosion", global_position, 4.0, 0.9)
 			for i in 8: Fx.particulas("cascote", global_position + Vector3(cos(i * 0.785), 0, sin(i * 0.785)) * 3.6)
 			estado = "herido"; reloj = 0.3; escala = Vector3(1.4, 0.6, 1.4)
 		_:
 			estado = "girar"; reloj = 1.35; _giro_t = 0.0; _tic = 0.0; tajo.mesh = golpes.giro.malla; tajo.scale = Vector3.ONE * 1.45; tajo.material_override.set_shader_parameter("cola", 0.95); anim(GIRO, 0.08, 1.9); Sfx.en("giro", global_position, 4.0)
-			for i in 6: juego.proyectil(global_position + Vector3(0, 1.1, 0), mira.rotated(Vector3.UP, TAU * i / 6.0), Partida.dano(arma) * 1.5, "onda", c, 11.0)
+			for i in 6: juego.proyectil(global_position + Vector3(0, 1.1, 0), mira.rotated(Vector3.UP, TAU * i / 6.0), Partida.dano(arma) * 1.5 * po, "onda", c, 11.0)
 
 func congelar(s: float) -> void: congelado = maxf(congelado, s); ap.active = false
 
@@ -352,12 +365,66 @@ func recibir(x: float, desde: Vector3, fuerza := 7.0) -> bool:
 	if estado in ["muerto", "cine"] or invul > 0.0:
 		if estado == "esquivar" and fantasma <= 0.0: fantasma = 1.0; Fx.texto(global_position + Vector3(0, 2.6, 0), "¡Esquivado!", 34, Color("9fe8ff")); energia = minf(Partida.energia_max(), energia + 12.0); Fx.lento(0.35, 0.16)
 		return false
-	vida -= x; invul = 0.75; racha = 0; picado = false; var d := global_position - desde; d.y = 0; d = d.normalized(); Fx.flash(modelo, 0.1, juego.rojo); Fx.sacudir(0.55); Fx.empujon(d * 0.3); Sfx.en("dano", global_position, 2.0); juego.hud.golpe()
+	if Habilidades.rango("t3") > 0 and t_bloqueo <= 0.0:
+		t_bloqueo = Habilidades.valor("t3"); invul = 0.55; var de := (desde - global_position); de.y = 0; de = de.normalized(); Sfx.en("escudo", global_position, 5.0, 0.9); Fx.particulas("chispa", global_position + de * 0.8 + Vector3(0, 1.1, 0), de + Vector3.UP, Color("bfe0ff"), 1.5); Fx.texto(global_position + Vector3(0, 2.7, 0), "¡Bloqueado!", 40, Color("9fd0ff")); Fx.anillo(global_position, 2.6, Color("9fd0ff"), 0.3); Fx.sacudir(0.3); impulso = -de * 4.0; _espinas(desde); return false
+	x *= 1.0 - Habilidades.pct("t2"); vida -= x; invul = 0.75; racha = 0; picado = false; var d := global_position - desde; d.y = 0; d = d.normalized(); Fx.flash(modelo, 0.1, juego.rojo); Fx.sacudir(0.55); Fx.empujon(d * 0.3); Sfx.en("dano", global_position, 2.0); juego.hud.golpe()
 	Fx.numero(global_position + Vector3(0, 2.5, 0), x, false, Color("ff6b61")); tajo.visible = false
+	_espinas(desde)
+	if vida <= 0.0 and Habilidades.rango("t6") > 0 and not aliento:
+		aliento = true; vida = Partida.vida_max() * Habilidades.pct("t6"); invul = 2.2; Fx.lento(0.25, 0.5); juego.hud.destello(0.6); Sfx.ui("mejora", 0.0, 0.8); Fx.anillo(global_position, 8.0, Color("9fd0ff"), 0.8); Fx.particulas("magia", global_position + Vector3(0, 1, 0), Vector3.UP, Color("9fd0ff"), 2.2); Fx.texto(global_position + Vector3(0, 3.0, 0), "¡Segundo aliento!", 48, Color("bfe0ff"), 1.4); return true
 	if vida <= 0.0:
 		vida = 0.0; estado = "muerto"; anim("Death_A", 0.05, 0.8, true); ap.active = true; congelado = 0.0; Fx.lento(0.25, 0.7); juego.derrota()
-	elif estado not in ["girar", "cine_aire"]: estado = "herido"; reloj = 0.32; anim("Hit_A", 0.05, 1.6, true); impulso = d * fuerza
+	elif estado not in ["girar", "cine_aire"] and Habilidades.rango("t8") == 0: estado = "herido"; reloj = 0.32; anim("Hit_A", 0.05, 1.6, true); impulso = d * fuerza
 	return true
+
+# --- Skills ---------------------------------------------------------------------------------------
+func _pericia(e, fin: bool) -> float:
+	## Everything the skill map adds to a blow.
+	var k := 1.0
+	if arma == "ballesta": k += Habilidades.pct("a1") + (Habilidades.pct("a5") if e.global_position.distance_to(global_position) > 10.0 else 0.0)
+	else: k += Habilidades.pct("g1") + (Habilidades.pct("t5") if arma == "martillo" else 0.0) + (Habilidades.pct("g6") if fin else 0.0)
+	if "vida_max" in e and e.vida < e.vida_max * 0.33: k += Habilidades.pct("g5")
+	return k * (1.4 if t_grito > 0.0 else 1.0)
+
+func _espinas(desde: Vector3) -> void:
+	if Habilidades.rango("t4") == 0: return
+	for e in juego.enemigos.duplicate(): if is_instance_valid(e) and not e.muerto and e.global_position.distance_to(desde) < 1.6 + e.radio and e.global_position.distance_to(global_position) < 4.5: var v: Vector3 = (e.global_position - global_position).normalized(); Fx.particulas("chispa", e.global_position + Vector3(0, 1, 0), v, Color("9fd0ff"), 1.0); e.recibir(Partida.dano(arma) * Habilidades.pct("t4"), v * 3.0, false); return
+
+func al_matar() -> void:
+	if Habilidades.rango("g4") > 0 and estado != "muerto": vida = minf(Partida.vida_max(), vida + Habilidades.valor("g4"))
+	if Habilidades.rango("g8") > 0: sed = true
+
+func espera_hab() -> float: var a: String = Partida.d.activa; return Habilidades.ACTIVAS[a] - 2.0 * (Habilidades.rango(a) - 1) if a != "" else 1.0
+
+func _habilidad() -> void:
+	## R: the skill you chose on the map.
+	var a: String = Partida.d.activa; ctl.habilidad = false
+	if a == "" or Habilidades.rango(a) == 0 or juego.modo == "tutorial": return
+	if t_hab > 0.0: Sfx.ui("ui_no", -8.0); return
+	t_hab = espera_hab(); var r := Habilidades.rango(a); var c: Color = Habilidades.RAMAS[a[0]].color; escala = Vector3(1.25, 0.8, 1.25); Fx.texto(global_position + Vector3(0, 3.2, 0), "¡%s!" % String(Habilidades.N[a][0]), 46, c.lightened(0.35), 0.9); Fx.sacudir(0.5); Fx.anillo(global_position, 7.0, c, 0.55)
+	match a:
+		"g7": t_grito = Habilidades.valor(a); Sfx.en("rugido", global_position, 4.0, 1.5); Fx.particulas("magia", global_position + Vector3(0, 1.2, 0), Vector3.UP, c, 2.2); for e in juego.enemigos: if e is Enemigo and not e.muerto and e.global_position.distance_to(global_position) < 5.0: e.impulso = (e.global_position - global_position).normalized() * 9.0
+		"t7": juego.bonos["escudo"] = maxf(float(juego.bonos.get("escudo", 0.0)), Habilidades.valor(a)); Sfx.en("campo", global_position, 4.0, 0.8)
+		"h7": _nova(Habilidades.valor(a), 1.8 + 0.7 * r)
+		"a7": _lluvia(int(Habilidades.valor(a)))
+
+func _nova(radio: float, mult: float) -> void:
+	Sfx.en("explosion", global_position, 5.0, 1.1); Sfx.en("fuego", global_position, 4.0, 1.4); Fx.anillo(global_position, radio * 1.5, Color("ff9a3a"), 0.6); Fx.sacudir(0.7); invul = maxf(invul, 0.4)
+	for i in 7: var d := Vector3(cos(i * TAU / 7), 0, sin(i * TAU / 7)); Fx.particulas("fuego", global_position + d * radio * 0.55 + Vector3(0, 0.6, 0), d + Vector3.UP * 0.5, Color("ff8a2e"), 2.2)
+	for e in juego.enemigos.duplicate():
+		if not is_instance_valid(e) or e.muerto: continue
+		var v: Vector3 = e.global_position - global_position; v.y = 0; if v.length() - e.radio > radio: continue
+		herir(e, mult, v.normalized() * 11.0 + Vector3(0, 4, 0), true, false); if is_instance_valid(e) and not e.muerto: e.arder(Partida.dano(arma) * 0.35)
+
+func _lluvia(n: int) -> void:
+	var o := objetivo(mira, 18.0); var c: Vector3 = o.global_position if o else global_position + mira * 7.0; var y: float = juego.mundo.suelo(c); Fx.peligro(Vector3(c.x, y, c.z), 5.2, 1.9, Color("9dff8a")); Sfx.en("disparo", global_position, 5.0, 0.6)
+	for i in n:
+		var a := randf() * TAU; var q := Vector3(c.x, y, c.z) + Vector3(cos(a), 0, sin(a)) * 5.0 * sqrt(randf()); var m := Modelos.pieza("virote"); m.scale = Vector3.ONE * 1.7; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; juego.add_child(m); m.global_position = q + Vector3(0.8, 17, 0.8); m.rotation.x = PI / 2; m.reset_physics_interpolation(); m.visible = false
+		var t := m.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS); t.tween_interval(0.25 + 1.5 * i / n); t.tween_callback(m.show); t.tween_property(m, "global_position", q, 0.24); t.tween_callback(_clava.bind(q)); t.tween_interval(0.35); t.tween_callback(m.queue_free)
+
+func _clava(q: Vector3) -> void:
+	Fx.particulas("chispa", q, Vector3.UP, Color("9dff8a"), 0.8); Sfx.en("golpe0", q, -8.0, 1.5, 0.1, 0.05)
+	for e in juego.enemigos.duplicate(): if is_instance_valid(e) and not e.muerto and Vector2(e.global_position.x - q.x, e.global_position.z - q.z).length() < 1.5 + e.radio: herir(e, 0.75, Vector3(0, 2, 0), false, false)
 
 func curar(x: float) -> void:
 	vida = minf(Partida.vida_max(), vida + x); Fx.particulas("magia", global_position + Vector3(0, 1, 0), Vector3.UP, Color("7dffa0")); Fx.texto(global_position + Vector3(0, 2.6, 0), "+%d" % int(x), 44, Color("7dffa0")); Sfx.ui("cura", -4.0)
