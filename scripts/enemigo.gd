@@ -5,8 +5,8 @@ extends CharacterBody3D
 ## Attack animation and reach.
 const GOLPE := {"esbirro": ["1H_Melee_Attack_Chop", 1.9], "picaro": ["1H_Melee_Attack_Stab", 2.2], "guerrero": ["2H_Melee_Attack_Chop", 3.0], "mago": ["Spellcast_Shoot", 14.0], "bomba": ["1H_Melee_Attack_Chop", 2.2], "bruja": ["Spellcast_Raise", 17.0],
 	"guardia": ["1H_Melee_Attack_Slice_Diagonal", 2.2], "ballestero": ["1H_Ranged_Shoot", 15.0], "verdugo": ["2H_Melee_Attack_Chop", 3.2], "hechicero": ["Spellcast_Shoot", 14.0], "gargola": ["", 7.0],
-	"osito": ["", 2.2], "soldado": ["", 13.0], "peonza": ["", 9.0], "pato": ["", 2.1], "caja": ["", 18.0], "topo": ["", 2.2], "murci": ["", 7.0], "cangrejo": ["", 7.5], "dinamitero": ["", 14.0], "nido": ["", 60.0]}
-const AVISO := {"esbirro": 0.5, "picaro": 0.42, "guerrero": 0.95, "mago": 0.7, "bomba": 0.75, "bruja": 0.9, "guardia": 0.5, "ballestero": 0.75, "verdugo": 0.95, "hechicero": 0.65, "gargola": 0.55, "osito": 0.5, "soldado": 0.65, "peonza": 0.65, "pato": 0.75, "caja": 0.7, "topo": 0.5, "murci": 0.5, "cangrejo": 0.8, "dinamitero": 0.7, "nido": 1.2}
+	"osito": ["", 2.2], "soldado": ["", 13.0], "peonza": ["", 9.0], "pato": ["", 2.1], "caja": ["", 18.0], "topo": ["", 2.2], "murci": ["", 7.0], "cangrejo": ["", 7.5], "dinamitero": ["", 14.0], "nido": ["", 60.0], "sabueso": ["", 5.2]}
+const AVISO := {"esbirro": 0.5, "picaro": 0.42, "guerrero": 0.95, "mago": 0.7, "bomba": 0.75, "bruja": 0.9, "guardia": 0.5, "ballestero": 0.75, "verdugo": 0.95, "hechicero": 0.65, "gargola": 0.55, "osito": 0.5, "soldado": 0.65, "peonza": 0.65, "pato": 0.75, "caja": 0.7, "topo": 0.5, "murci": 0.5, "cangrejo": 0.8, "dinamitero": 0.7, "nido": 1.2, "sabueso": 0.36}
 const LEJOS := ["mago", "bruja", "ballestero", "hechicero", "soldado", "caja", "dinamitero", "nido"]
 ## Parts: name -> [mesh, joint position]. b_/p_ are arms and legs, right then left.
 const PARTES := {
@@ -18,6 +18,7 @@ const PARTES := {
 	"gargola": {"cuerpo": ["ga_cuerpo", Vector3.ZERO]},
 	"calabaza": {"cuerpo": ["cz_cuerpo", Vector3(0, 0.3, 0)], "pD": ["pa_pata", Vector3(-0.28, 0.28, 0)], "pI": ["pa_pata", Vector3(0.28, 0.28, 0)]},
 	"murci": {"cuerpo": ["mu_cuerpo", Vector3.ZERO]},
+	"sabueso": {"cuerpo": ["sb_cuerpo", Vector3(0, 0.82, 0)], "cab": ["sb_cabeza", Vector3(0, 1.02, 0.62)], "bD": ["sb_mano", Vector3(-0.22, 0.72, 0.42)], "bI": ["sb_mano", Vector3(0.22, 0.72, 0.42)], "pD": ["sb_pata", Vector3(-0.22, 0.72, -0.5)], "pI": ["sb_pata", Vector3(0.22, 0.72, -0.5)], "cola": ["sb_cola", Vector3(0, 0.95, -0.76)]},
 	"topo": {"cuerpo": ["tp_cuerpo", Vector3(0, 0.45, 0)], "cab": ["tp_cabeza", Vector3(0, 1.3, 0)], "bD": ["tp_pico", Vector3(-0.52, 1.22, 0)], "bI": ["tp_brazo", Vector3(0.52, 1.22, 0)], "pD": ["tp_pierna", Vector3(-0.24, 0.52, 0)], "pI": ["tp_pierna", Vector3(0.24, 0.52, 0)]},
 	"dinamitero": {"cuerpo": ["tp_cuerpo", Vector3(0, 0.45, 0)], "cab": ["dn_cabeza", Vector3(0, 1.3, 0)], "bD": ["tp_brazo", Vector3(-0.52, 1.22, 0)], "bI": ["tp_brazo", Vector3(0.52, 1.22, 0)], "pD": ["tp_pierna", Vector3(-0.24, 0.52, 0)], "pI": ["tp_pierna", Vector3(0.24, 0.52, 0)]},
 	"cangrejo": {"cuerpo": ["cg_cuerpo", Vector3(0, 0.42, 0)], "pats": ["cg_patas", Vector3(0, 0.42, 0)], "bD": ["cg_pinza", Vector3(-0.72, 0.55, 0.45)], "bI": ["cg_pinza", Vector3(0.72, 0.55, 0.45)]},
@@ -28,7 +29,7 @@ const RASGOS := {
 	"veloz": {"nombre": "Veloz", "color": Color("5ad8ff")}, "blindado": {"nombre": "Blindado", "color": Color("c8d0e0")}, "ardiente": {"nombre": "Ardiente", "color": Color("ff7a2e")},
 	"explosivo": {"nombre": "Explosivo", "color": Color("ff4a5a")}, "eterno": {"nombre": "Eterno", "color": Color("7dff8a")}, "invocador": {"nombre": "Invocador", "color": Color("c08aff")},
 }
-const APODO := {"zombi": "Zombi", "zombicorre": "Corredor", "zombigordo": "Gordo", "hechicera": "Bruja", "esbirro": "Esqueleto", "guerrero": "Guerrero", "mago": "Mago"}
+const APODO := {"zombi": "Zombi", "zombicorre": "Corredor", "zombigordo": "Gordo", "hechicera": "Bruja", "esbirro": "Esqueleto", "guerrero": "Guerrero", "mago": "Mago", "sabueso": "Sabueso"}
 var juego
 var tipo := "esbirro"        # how it behaves
 var clase := "esbirro"       # which enemy it is: looks and numbers
@@ -92,6 +93,7 @@ func preparar(g, t: String, isla: int) -> void:
 	if tipo == "cangrejo": radio = 1.0; alto = 2.0
 	if tipo in ["caja", "peonza"]: radio = 0.8
 	if tipo in ["pato", "peonza"]: alto = 1.7
+	if tipo == "sabueso": alto = 1.6; radio = 0.7
 
 func campeon(q: String) -> void:
 	## Called before entering the scene.
@@ -134,7 +136,10 @@ func brotar() -> void:
 
 func _brota(dt: float) -> void:
 	sale -= dt; var k := clampf(1.0 - sale / Brote.SALE, 0.0, 1.0)
-	if sale <= Brote.SALE and not modelo.visible: modelo.visible = true; if ap: anim("Spellcast_Raise" if Brote.de_bola(clase) else "Jump_Idle" if clase == "zombicorre" else "Cheer", 0.0, 1.3)
+	if sale <= Brote.SALE and not modelo.visible:
+		modelo.visible = true
+		if clase == "sabueso": Sfx.en("aullido", global_position, -2.0, 1.0, 0.12, 1.6)
+		if ap: anim("Spellcast_Raise" if Brote.de_bola(clase) else "Jump_Idle" if clase == "zombicorre" else "Cheer", 0.0, 1.3)
 	if Brote.de_bola(clase): talla = clampf(ease(k, 0.4) * 1.08, 0.05, 1.08); modelo.position.y = (1.0 - ease(k, 3.0)) * 0.6 if ap else 0.0
 	else: modelo.position.y = -(1.0 - ease(k, 0.35)) * (alto + 0.3) + sin(k * PI) * 0.45
 	if k > 0.45: oculto = false
@@ -198,6 +203,10 @@ func _physics_process(dt: float) -> void:
 		if global_position.y < juego.mundo.islas[juego.isla].c.y - 14.0: _pop(true)
 		return
 	if rasgo != "" and estado != "nace": _poder(dt)
+	if tipo == "sabueso" and estado == "avisa":
+		# Barks without slowing down, and picks its landing spot a moment before the leap: a late side step works.
+		v = hacia.normalized() * (_galope(j) if dist > 3.0 else 2.0)
+		if reloj > 0.12: rumbo = hacia + j.velocity * Vector3(1, 0, 1) * 0.4; rumbo = rumbo.normalized()
 	match estado:
 		"nace":
 			if sale >= 0.0: _brota(dt)
@@ -245,22 +254,36 @@ func _va(j: Jugador, hacia: Vector3, dist: float) -> Vector3:
 		if fmod(juego.t_total + lado, 0.1) < 0.017: Fx.particulas("polvo", global_position, Vector3.UP, Color(0.62, 0.5, 0.48), 1.1)
 		if not cava: hondo = 0.0; bulto = 1.45; espera = 0.45; Fx.particulas("cascote", global_position, Vector3.UP, Color.WHITE, 0.8); Sfx.en("piedra0", global_position, 0.0, 1.3)
 		return v
+	elif tipo == "sabueso":
+		# Always faster than the hero, whatever their skills: nobody outruns it. Circles while it waits for its bite.
+		var corre := _galope(j)
+		if dist > 6.5 or espera <= 0.0 and _toca_morder(): v = d.rotated(Vector3.UP, sin(juego.t_total * 2.2 + lado * vel) * 0.22) * corre
+		else: v = tan * corre * 0.72 + d * corre * clampf((dist - 5.5) * 0.6, -0.7, 0.7)
+		girar_a(v); if fmod(juego.t_total + vel, 0.16) < 0.017: Fx.particulas("polvo", global_position - mira * 0.7, Vector3.UP, Color(0.42, 0.34, 0.5), 0.6)
 	elif tipo in ["gargola", "murci"]: v = tan * vel * 0.75 + d * vel * clampf(dist - 6.0, -1.0, 1.0)
 	elif tipo == "peonza": v = tan * vel + d * vel * clampf(dist - 6.5, -1.0, 1.0)
 	elif lejos: v = -d * vel if dist < 5.5 else (d * vel if dist > 11.0 else tan * vel * 0.6)
 	elif not turno and dist < 4.2: v = tan * vel * 0.55 + (-d * vel * 0.4 if dist < 3.0 else Vector3.ZERO)
 	else: v = d * vel
 	if tipo == "hechicero" and dist < 4.0 and espera <= 0.4: _teletransporte(); return Vector3.ZERO
+	if tipo == "sabueso" and not _toca_morder(): return v
 	if dist < al + (3.2 if tipo in ["picaro", "osito", "topo"] else 0.0) and espera <= 0.0:
 		if juego.pedir_turno(self): turno = true
 		if turno: _avisar(); return Vector3.ZERO
-	if dist < 6.0 and not turno and not lejos and espera <= 0.0: turno = juego.pedir_turno(self)
+	if dist < 6.0 and not turno and not lejos and tipo != "sabueso" and espera <= 0.0: turno = juego.pedir_turno(self)
 	var s := v.length()
 	if ap:
 		var corre := s >= 3.2 or tipo in ["guerrero", "picaro", "guardia", "verdugo"]
 		if s > 0.4: anim(("Running_C" if esquel else "Running_A") if corre else ("Walking_D_Skeletons" if esquel else "Walking_A"), 0.2, clampf(s / (4.0 if corre else 1.9), 0.7, 1.6))
 		else: anim("Idle_Combat" if esquel else "Idle", 0.2)
 	return v
+
+func _toca_morder() -> bool:
+	## Packs take turns: two bite, the rest circle.
+	if not turno and juego.turnos.filter(func(x): return is_instance_valid(x) and x is Enemigo and x.tipo == "sabueso" and x != self).size() >= 2: return false
+	turno = turno or espera <= 0.0 and juego.pedir_turno(self); return turno
+
+func _galope(j: Jugador) -> float: return maxf(vel, 6.8 * j._ritmo() * 1.35)
 
 func _avisar() -> void:
 	estado = "avisa"; reloj = AVISO[tipo]; Fx.flash(modelo, 0.12, juego.aviso); Sfx.en("aviso", global_position, -13.0, 0.7 if tipo in ["guerrero", "verdugo"] else 1.0)
@@ -277,6 +300,7 @@ func _avisar() -> void:
 			laser = MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(0.045, 0.045, 1.0); laser.mesh = b; var mt := Fx._solido(Color("ff3b4a"), 1.0); mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.albedo_color.a = 0.55; laser.material_override = mt; laser.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; laser.top_level = true; add_child(laser); _apunta(juego.jugador)
 		"peonza": Sfx.en("giro", global_position, 0.0, 1.4); rumbo = mira; Fx.peligro(global_position, 1.6, reloj, Color("ffb03a"))
 		"gargola", "murci": Sfx.en("aleteo", global_position, 0.0, 1.4)
+		"sabueso": Sfx.en("ladrido", global_position, 0.0, 1.0)
 		"cangrejo": Fx.peligro(global_position, 3.0, reloj, Color("5ce0ff")); Sfx.en("control", global_position, -4.0, 0.7)
 		"nido": Fx.particulas("magia", global_position + Vector3(0, 1.6, 0), Vector3.UP, Color("ff8ad0"), 1.8); Sfx.en("hechizo", global_position, -2.0, 0.5); create_tween().tween_property(self, "bulto", 1.18, reloj)
 
@@ -293,6 +317,9 @@ func _empieza_golpe(dist: float) -> void:
 		"verdugo": if gira > 0.0: anim("2H_Melee_Attack_Spinning", 0.08, 1.4, true); Sfx.en("giro", global_position, 0.0, 0.7)
 		"peonza": gira = 1.25; rumbo = mira
 		"gargola", "murci": gira = 0.75; rumbo = mira; Sfx.en("tajo_pesado", global_position, 0.0, 1.3)
+		"sabueso":
+			# Leaps at where the hero is going to be.
+			girar_a(rumbo); gira = 0.46; salto = 1.0; Sfx.en("tajo_pesado", global_position, -5.0, 1.5)
 		"soldado": tiros_q = 3; reloj = 0.0
 		"ballestero": tiros_q = 1; reloj = 0.0
 		"hechicero": tiros_q = 3; reloj = 0.0
@@ -312,6 +339,12 @@ func _pega(dt: float, j: Jugador, _hacia: Vector3, dist: float) -> Vector3:
 				if dist < 1.5 and y_vuelo < 1.4: j.recibir(dano, global_position, 9.0)
 				return rumbo * 13.0
 			return _termina(1.2)
+		"sabueso":
+			gira -= dt; girar_a(rumbo)
+			if gira > 0.0:
+				if not _hecho and dist < 1.5 and j.global_position.y - global_position.y < 1.3: _hecho = true; if j.recibir(dano, global_position, 8.0): Sfx.en("ladrido", global_position, 2.0, 0.8)
+				return rumbo * 17.0
+			_fin_turno(); estado = "herido"; reloj = 0.75; espera = 1.3; return Vector3.ZERO    # out of breath: free hits
 		"verdugo":
 			if gira > 0.0:
 				gira -= dt; girar_a(j.global_position - global_position); if dist < 2.9 and j.global_position.y - global_position.y < 1.6: j.recibir(dano * 0.7, global_position, 12.0)
@@ -379,7 +412,7 @@ func recibir(x: float, empuje: Vector3, fuerte: bool, _crit := false, dot := fal
 	if dot: Fx.numero(global_position + Vector3(0, alto + vuela, 0), x, false, Color("ff9a4a"))
 	if vida <= 0.0: _morir(empuje, fuerte); return
 	if dot or empuje == Vector3.ZERO: return
-	var pesado := tipo in ["guerrero", "verdugo", "caja", "nido", "cangrejo"]; var firme := rasgo != "" or pesado and not fuerte or gira > 0.0 and not tipo in ["gargola", "murci"]; bulto = 0.78; impulso = empuje * (0.0 if tipo in ["caja", "nido"] else 0.35 if firme else (0.6 if pesado else 1.0)); velocity.y = empuje.y
+	var pesado := tipo in ["guerrero", "verdugo", "caja", "nido", "cangrejo"]; var firme := rasgo != "" or pesado and not fuerte or gira > 0.0 and not tipo in ["gargola", "murci", "sabueso"]; bulto = 0.78; impulso = empuje * (0.0 if tipo in ["caja", "nido"] else 0.35 if firme else (0.6 if pesado else 1.0)); velocity.y = empuje.y
 	if estado == "avisa" and reloj < 0.22 and not fuerte: return   # Too late to interrupt: dodge it.
 	if tipo == "nido": return
 	hondo = 0.0; cava = false
@@ -435,6 +468,14 @@ func _mueve_partes(dt: float, s: float, _dist: float) -> void:
 			elif pg: bd = -0.9; bi = -0.9
 			else: bd -= 0.5; bi -= 0.5
 			pz.bD.rotation.x = lerpf(pz.bD.rotation.x, bd, k); pz.bI.rotation.x = lerpf(pz.bI.rotation.x, bi, k); pz.bD.rotation.z = lerpf(pz.bD.rotation.z, -0.6 if av and not rig else -0.18, k); pz.bI.rotation.z = lerpf(pz.bI.rotation.z, 0.6 if av and not rig else 0.18, k); pz.cab.rotation = Vector3(0.05 * sin(r * 3.0), 0.0, 0.14 * sin(r * 2.1) if not rig else 0.0)
+		"sabueso":
+			# Gallop: front pair and back pair out of step, spine rocking between them.
+			var g: float = juego.t_total * 17.0 + lado; var z := clampf(s / 6.0, 0.0, 1.0); var f := sin(g) * 1.05 * z; var a := sin(g + 2.2) * 1.05 * z; var q := 0.12 * sin(r * 14.0) if gol else 0.0
+			if pg and gira > 0.0: f = -1.35; a = 1.15
+			elif av: f = -0.75; a = 0.35
+			pz.bD.rotation.x = lerpf(pz.bD.rotation.x, f, k); pz.bI.rotation.x = lerpf(pz.bI.rotation.x, f + 0.35 * z, k); pz.pD.rotation.x = lerpf(pz.pD.rotation.x, a, k); pz.pI.rotation.x = lerpf(pz.pI.rotation.x, a - 0.35 * z, k)
+			pz.raiz.position.y += maxf(0.0, sin(g + 0.9)) * 0.22 * z - (0.12 if av else 0.0); pz.raiz.rotation.x = lerpf(pz.raiz.rotation.x, -0.25 if pg and gira > 0.0 else (0.2 if av else sin(g + 1.2) * 0.13 * z), k)
+			pz.cab.rotation = Vector3((-0.3 if pg else 0.25 if gol else -0.1 - sin(g) * 0.1 * z) + q, 0, 0); pz.cola.rotation = Vector3(-0.5 * z, sin(r * (18.0 if av else 7.0)) * 0.35, 0)
 		"pato":
 			pz.raiz.rotation.z = sin(fase * 1.2) * 0.2 * anda; pz.pD.rotation.x = sin(fase * 1.2) * 0.8 * anda; pz.pI.rotation.x = -sin(fase * 1.2) * 0.8 * anda; pz.cuerpo.position.y = 0.3 + absf(sin(fase * 1.2)) * 0.1 * anda
 			if clase == "pato" and fmod(r, 1.6) < dt: Sfx.en("pato", global_position, -12.0, randf_range(0.9, 1.2), 0.0, 0.3)

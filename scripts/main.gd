@@ -12,6 +12,7 @@ var cola: Array = []
 var t_sale := 0.0
 var turnos: Array = []
 var yaw := 0.0
+var huye := Vector3.ZERO      # tests: runs this way instead of reading the keys
 var pitch := -0.42
 var cam_pos := Vector3.ZERO
 var cam_mira := Vector3.ZERO
@@ -106,6 +107,7 @@ func _estados_iniciales() -> void:
 	if args.has("portal"): mundo.abrir_portal(isla)
 	if args.has("forja"): get_tree().create_timer(1.0).timeout.connect(func(): abrir_forja(); if args.forja != "1": _demo_forja(args.forja))
 	if args.has("prueba_brote"): _prueba_brote()
+	if args.has("prueba_caza"): _prueba_caza()
 	if args.has("dios"): get_tree().create_timer(0.5).timeout.connect(func(): jugador.invul = 99999.0)
 	if args.has("xp"): Partida.d.xp = int(args.xp)
 	if args.has("hab"): for q in args.hab.split(","): var z: PackedStringArray = q.split(":"); Partida.d.hab[z[0]] = int(z[1]) if z.size() > 1 else 1; if Habilidades.ACTIVAS.has(z[0]): Partida.d.activa = z[0]
@@ -837,6 +839,7 @@ func _physics_process(dt: float) -> void:
 			var v := Vector2(float(Input.is_physical_key_pressed(KEY_D)) + float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A)) - float(Input.is_physical_key_pressed(KEY_LEFT)), float(Input.is_physical_key_pressed(KEY_S)) + float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_UP)))
 			var s := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)); if s.length() > 0.2: v = s
 			v = v.limit_length(1.0); jugador.ctl.mov = Vector3(v.x, 0, v.y).rotated(Vector3.UP, yaw)
+			if huye != Vector3.ZERO: jugador.ctl.mov = huye
 			var r := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); if r.length() > 0.15: yaw -= r.x * dt * 3.0; pitch = clampf(pitch - r.y * dt * 2.0, -1.15, 0.25)
 	else: jugador.ctl.mov = Vector3.ZERO
 	(func(): jugador.ctl.atacar = false; jugador.ctl.especial = false; jugador.ctl.esquivar = false; jugador.ctl.saltar = false; jugador.ctl.habilidad = false).call_deferred()
@@ -945,7 +948,7 @@ func _prueba_brote() -> void:
 	## Every arrival in front of the camera, and what must hold while it lasts: --super --jugar --prueba_brote
 	await get_tree().create_timer(1.0).timeout; var ok := func(n: String, x: bool, v = "") -> void: print("[bot] %s %s %s" % ["BIEN" if x else "MAL ", n, v])
 	jugador.invul = 99999.0; sup.t_sale = 9999.0; sup.t_ola = 9999.0; for e in enemigos.duplicate(): e.queue_free()
-	enemigos.clear(); var h: Vector3 = jugador.global_position; var ad: Vector3 = -cam.global_basis.z; ad.y = 0; ad = ad.normalized(); var la := ad.cross(Vector3.UP); var ks := ["zombi", "hechicera", "esbirro", "murci", "calabaza", "zombigordo", "mago", "zombicorre"]; var v: Array = []
+	enemigos.clear(); var h: Vector3 = jugador.global_position; var ad: Vector3 = -cam.global_basis.z; ad.y = 0; ad = ad.normalized(); var la := ad.cross(Vector3.UP); var ks := ["zombi", "hechicera", "esbirro", "murci", "calabaza", "zombigordo", "mago", "zombicorre", "sabueso"]; var v: Array = []
 	for i in ks.size(): var p: Vector3 = h + ad * (6.0 + 3.5 * (i % 2)) + la * (i - 3.5) * 2.3; p.y = mundo.suelo(p) + 0.05; v.append(crear(ks[i], p, -1, "ardiente" if i == 5 else ""))
 	await get_tree().create_timer(0.4).timeout; ok.call("avisan antes de verse", v.all(func(e): return e.oculto and not e.modelo.visible))
 	var antes: Array = v.map(func(e): return e.vida); for e in v: jugador.herir(e, 5.0, Vector3.FORWARD, true)
@@ -960,6 +963,24 @@ func _prueba_brote() -> void:
 		minis.clear(); enemigos.clear()
 	sup._grande(2); await get_tree().create_timer(3.5).timeout; ok.call("sale Mister Boing", golem != null and golem.visible and absf(golem.global_position.y - mundo.suelo(golem.global_position)) < 1.5, golem.estado)
 	get_tree().quit()
+
+func _prueba_caza() -> void:
+	## Runs away in a straight line from each kind, 8 m ahead: only the hound may catch the hero. --super --jugar --prueba_caza
+	await get_tree().create_timer(1.0).timeout; sup.t_sale = 9999.0; sup.t_ola = 9999.0; sup.t_caja = 9999.0; var o := Vector3.ZERO; var d := Vector3.FORWARD
+	for i in 4000:      # a clear lane, 46 m long
+		o = Vector3(randf_range(-40, 40), 0, randf_range(-40, 40)); d = Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
+		if range(24).all(func(n): var p: Vector3 = o + d * 2.0 * n; return p.length() < 54.0 and not mundo.islas[0].obst.any(func(x): return Vector2(p.x - x.x, p.z - x.z).length() < x.r + 1.6)): break
+	for k in ["zombi", "zombicorre", "sabueso"] if args.prueba_caza != "sabueso" else ["sabueso"]:
+		for e in enemigos.duplicate(): e.queue_free()
+		enemigos.clear(); turnos.clear(); jugador.invul = 0.0; jugador.vida = 9999.0; jugador.velocity = Vector3.ZERO; var q := o + d * 8.0; q.y = mundo.suelo(q) + 0.3; jugador.global_position = q; yaw = atan2(-d.x, -d.z) + PI; var p := o; p.y = mundo.suelo(o) + 0.1; var e := crear(k, p); await get_tree().create_timer(Brote.AVISO + Brote.SALE + 0.1).timeout
+		var t := 0.0; while t < 5.4 and jugador.vida >= 9999.0: huye = d; await get_tree().physics_frame; t += 1.0 / 60.0
+		huye = Vector3.ZERO; var pilla := jugador.vida < 9999.0; print("[bot] %s %s %s (%.1f s, a %.1f m; el heroe corrio %.0f m)" % ["BIEN" if pilla == (k == "sabueso") else "MAL ", k, "te pilla corriendo" if pilla else "no te alcanza", t, e.global_position.distance_to(jugador.global_position), jugador.global_position.distance_to(q)])
+	# And it can be dodged: a roll to the side when it barks.
+	var fallos := 0; jugador.vida = 9999.0; var e2: Enemigo = enemigos[-1]
+	for i in 8:
+		while e2.estado != "avisa" and is_instance_valid(e2): await get_tree().physics_frame
+		await get_tree().create_timer(0.24).timeout; var v0 := jugador.vida; huye = d.cross(Vector3.UP) * (1.0 if i % 2 == 0 else -1.0); await get_tree().physics_frame; jugador._esquivar(); await get_tree().create_timer(0.9).timeout; huye = Vector3.ZERO; fallos += int(jugador.vida < v0)
+	print("[bot] %s esquivar el salto: %d mordiscos de 8" % ["BIEN" if fallos <= 2 else "MAL ", fallos]); get_tree().quit()
 
 func _capturas() -> void:
 	## --shots=3,8,12 saves real frames and the frame rate.

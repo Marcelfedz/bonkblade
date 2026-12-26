@@ -2,7 +2,7 @@
 
 Léelo antes de tocar nada. Resume cómo es el juego hoy, dónde se cambia cada cosa y qué errores ya se han cometido. Los comandos completos están en [DESARROLLO.md](DESARROLLO.md) y las ideas pendientes en [ROADMAP.md](ROADMAP.md).
 
-Última puesta al día: 2026-12-26 (versión 7.3, hasta el PR 24).
+Última puesta al día: 2026-12-26 (versión 7.4, hasta el PR 25).
 
 ## Qué es
 
@@ -74,6 +74,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 - No es solo matar: entre peleas hay parkour, llaves y tesoros, lejos de la arena.
 - Caerse quita un poco de vida y nunca mata. Ningún sitio puede dejar al jugador sin salida.
 - Lo que mejora al héroe se alcanza desde el herrero, sin volver al menú.
+- En supervivencia no se puede huir para siempre: el héroe corre a 6,8 y casi todos van más lentos, pero el sabueso (`sabueso`) va siempre un 35 % más rápido que él, tenga las mejoras que tenga. Avisa con un ladrido, fija el salto 0,12 s antes y luego queda sin aliento. Solo dos muerden a la vez.
 - En supervivencia nadie aparece de golpe: primero 0,7 s de aviso, y hasta que sale no pega ni recibe (`oculto`). Los normales se abren a más de 11 m; los jefes, delante de la cámara.
 - Todo golpe fuerte avisa con un círculo rojo que se llena justo cuando cae.
 - Estilo low-poly limpio, pero sin triángulos grandes a la vista ni agua o lava que parezcan una imagen repetida.
@@ -111,7 +112,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 | Interfaz o controles | `--teclas` |
 | Habilidades | `--prueba_hab` |
 | Partidas | `--saves=prueba --huecos` |
-| Supervivencia | `--saves=prueba --prueba_super` (37), `--super --jugar --prueba_brote` (19), `./sv.sh` |
+| Supervivencia | `--saves=prueba --prueba_super` (37), `--super --jugar --prueba_brote` (20), `--super --jugar --prueba_caza` (4: quién alcanza al héroe en línea recta), `./sv.sh` |
 | Rutas o decorado | `./rutas.sh`, `--choques`, `./bots.sh` |
 | Enemigos o jefes | `./mb.sh` en los cuatro mapas |
 | Campana o ballesta | `--prueba_campana` |
