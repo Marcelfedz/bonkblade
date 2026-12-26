@@ -108,6 +108,7 @@ func _estados_iniciales() -> void:
 	if args.has("forja"): get_tree().create_timer(1.0).timeout.connect(func(): abrir_forja(); if args.forja != "1": _demo_forja(args.forja))
 	if args.has("prueba_brote"): _prueba_brote()
 	if args.has("prueba_caza"): _prueba_caza()
+	if args.has("muestra_tajo"): _muestra_tajo()
 	if args.has("dios"): get_tree().create_timer(0.5).timeout.connect(func(): jugador.invul = 99999.0)
 	if args.has("xp"): Partida.d.xp = int(args.xp)
 	if args.has("hab"): for q in args.hab.split(","): var z: PackedStringArray = q.split(":"); Partida.d.hab[z[0]] = int(z[1]) if z.size() > 1 else 1; if Habilidades.ACTIVAS.has(z[0]): Partida.d.activa = z[0]
@@ -676,7 +677,7 @@ func _almas(dt: float) -> void:
 func proyectil(p: Vector3, d: Vector3, x: float, tipo: String, col: Color, alcance: float) -> void:
 	var m: MeshInstance3D
 	if tipo == "onda":
-		m = MeshInstance3D.new(); m.mesh = jugador.golpes.espada[1].malla; var s: ShaderMaterial = jugador.tajo.material_override.duplicate(); s.set_shader_parameter("cabeza", 1.05); s.set_shader_parameter("cola", 1.3); s.set_shader_parameter("vida", 1.0); m.material_override = s; p.y -= 1.1; Sfx.en("onda", p)
+		m = MeshInstance3D.new(); m.mesh = Modelos.luna(Modelos.ARCOS.onda); var s: ShaderMaterial = jugador.tajo.material_override.duplicate(); s.set_shader_parameter("cabeza", 1.4); s.set_shader_parameter("cola", 3.0); s.set_shader_parameter("vida", 1.0); m.material_override = s; p.y -= 1.1; Sfx.en("onda", p)
 	else: m = Modelos.pieza("virote"); m.scale = Vector3.ONE * (1.3 if tipo == "virote" else 5.0)
 	if tipo == "lanza": m.material_overlay = jugador.aura; var ll := OmniLight3D.new(); ll.light_color = col; ll.omni_range = 9.0; ll.light_energy = 4.0; m.add_child(ll)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); m.global_position = p; m.rotation.y = atan2(d.x, d.z); m.reset_physics_interpolation(); tiros.append({"m": m, "d": d, "x": x, "v": {"virote": 34.0, "onda": 19.0, "lanza": 30.0}[tipo], "q": alcance, "tipo": tipo, "dados": {}, "malo": false, "col": col})
@@ -981,6 +982,12 @@ func _prueba_caza() -> void:
 		while e2.estado != "avisa" and is_instance_valid(e2): await get_tree().physics_frame
 		await get_tree().create_timer(0.24).timeout; var v0 := jugador.vida; huye = d.cross(Vector3.UP) * (1.0 if i % 2 == 0 else -1.0); await get_tree().physics_frame; jugador._esquivar(); await get_tree().create_timer(0.9).timeout; huye = Vector3.ZERO; fallos += int(jugador.vida < v0)
 	print("[bot] %s esquivar el salto: %d mordiscos de 8" % ["BIEN" if fallos <= 2 else "MAL ", fallos]); get_tree().quit()
+
+func _muestra_tajo() -> void:
+	## Swings the whole combo of the weapon at nothing, to look at the slash frame by frame: --jugar --muestra_tajo --arma=espada
+	await get_tree().create_timer(3.4).timeout; yaw = float(args.get("lado", "0"))
+	for i in 12:
+		jugador.global_position = mundo.islas[isla].c + Vector3(0, 0.3, 6); jugador.velocity = Vector3.ZERO; jugador.mira = Vector3(0, 0, -1); jugador.ctl.atacar = true; await get_tree().physics_frame; jugador.ctl.atacar = true; print("[bot] golpe %d f=%d" % [jugador.paso_combo, Engine.get_process_frames()]); await get_tree().create_timer(0.5).timeout
 
 func _capturas() -> void:
 	## --shots=3,8,12 saves real frames and the frame rate.

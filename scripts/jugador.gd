@@ -270,7 +270,7 @@ func _en_ataque(dt: float, v: Vector3, quiere: Vector3) -> Vector3:
 	var a := float(g.a); var b := float(g.b)
 	if not tajo_v.sono and reloj >= a - 0.05: tajo_v.sono = true; Sfx.en("tajo_pesado" if arma == "martillo" else "tajo%d" % paso_combo, global_position)
 	if reloj >= a and reloj < b + 0.45:
-		tajo.visible = true; var u := (reloj - a) / maxf(0.05, b - a); tajo.material_override.set_shader_parameter("cabeza", minf(u, 1.0) + maxf(0.0, u - 1.0) * 0.12); tajo.material_override.set_shader_parameter("cola", lerpf(1.25, 0.45, clampf((reloj - b) / 0.42, 0, 1))); tajo.material_override.set_shader_parameter("vida", 1.0 - smoothstep(b + 0.14, b + 0.44, reloj)); tajo.scale = Vector3.ONE * (1.1 + 0.12 * clampf((reloj - b) / 0.42, 0, 1))
+		tajo.visible = true; var u := (reloj - a) / maxf(0.05, b - a); var du := 1.5 if tajo_v.fin else 1.0; tajo.material_override.set_shader_parameter("cabeza", minf(u, 1.0) + maxf(0.0, u - 1.0) * 0.12); tajo.material_override.set_shader_parameter("cola", lerpf(1.25, 0.5, clampf((reloj - b) / (0.32 * du), 0, 1))); tajo.material_override.set_shader_parameter("vida", 1.0 - smoothstep(b + 0.08 * du, b + 0.33 * du, reloj)); tajo.scale = Vector3.ONE * (1.1 + 0.12 * clampf((reloj - b) / 0.42, 0, 1))
 	else: tajo.visible = false
 	if reloj >= a and reloj <= b + 0.03: _golpear(float(Partida.ARMAS[arma].alcance), 1.25 if not (tajo_v.fin and arma == "espada") else 0.95, tajo_v.mult, 5.5 if not tajo_v.fin else 11.0, tajo_v.fin)
 	if tajo_v.fin and not _disparo and reloj >= b - 0.04:
