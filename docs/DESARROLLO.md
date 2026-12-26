@@ -33,6 +33,8 @@ Opciones de arranque: `--mundo --isla --ronda --espada --martillo --ballesta --v
 
     ./correr.sh 60 --bot=1 --mundo=2 --isla=2 --ronda=4 --meta=3   # el bot sube hasta el cofre 3 (ronda=4: tramo entre zonas)
     ./correr.sh 40 --cofres4 --jugar --mundo=4 --isla=2   # los dos cofres de Underbonk que no están en una ruta
+    godot --path . -- --mute --saves=prueba --huecos          # partidas, en su propia carpeta (nunca las del jugador)
+    ./correr.sh 60 --jugar --prueba_hab                       # una comprobación por habilidad (N=60)
     ./rutas.sh                                      # mide todos los saltos: "!!" demasiado lejos, "ATAJO", "choca"
     ./bots.sh                                       # bots por las 3 llaves, 3 caminos, 9 cofres y 3 patos
     godot --path . -- --nosave --mundo=3 --jugar --planta --abre --shots=3   # mapa entero desde arriba
