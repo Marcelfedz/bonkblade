@@ -261,7 +261,17 @@ def sfx3():
     print("[audio] sfx3")
 
 
-if sys.argv[1] == "sfx3": sfx3()
+def sfx4():
+    """Survival arrivals: a hole opening in the ground, and a black orb that swells and bursts."""
+    s = 1.5; t = T(s); burst = np.where(t > .7, np.exp(-(t - .7) * 7), 0)
+    save("brota", room(1.2 * sweep(noise(s), 90, 700, .7) * np.minimum(1, t / .6) * np.where(t < .7, 1, np.exp(-(t - .7) * 9)) + .7 * sin(1, np.cumsum(46 + 30 * t) / SR) * np.minimum(1, t / .3) * np.clip((1.3 - t) / .5, 0, 1) + 1.5 * eq(noise(s), 120, 1700) * burst + .8 * eq(noise(s), 1800, 5000) * burst ** 2, .4, .2), .8)
+    s = 1.3; t = T(s); up = np.where(t < .7, (t / .7) ** 2, 0); pop = np.where(t > .7, np.exp(-(t - .7) * 9), 0)
+    save("brota_bola", room(.9 * sweep(noise(s), 200, 2600, .7) * up + .8 * sin(1, np.cumsum(70 + 260 * np.minimum(1, t / .7) ** 2) / SR) * (1 + .4 * sin(19, t)) * up + 1.2 * sin(1, np.cumsum(60 + 240 * np.exp(-np.maximum(0, t - .7) * 16)) / SR) * pop + .7 * eq(noise(s), 600, 4500) * pop ** 2, .6, .28), .75)
+    print("[audio] sfx4")
+
+
+if sys.argv[1] == "sfx4": sfx4()
+elif sys.argv[1] == "sfx3": sfx3()
 elif sys.argv[1] == "mapa": mapa(int(sys.argv[2]))
 elif sys.argv[1] == "sfx2": sfx2()
 else: {"sfx": sfx, "musica": musica}[sys.argv[1]]()

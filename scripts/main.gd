@@ -105,6 +105,7 @@ func _estados_iniciales() -> void:
 	if args.has("tropa"): var nt := 0; modo = "ronda"; for t in args.tropa.split(","): crear(t, jugador.global_position + Vector3(-5.0 + 2.6 * nt, 0.2, -5.0 + 0.8 * (nt % 2))); nt += 1; jugador.invul = 99.0
 	if args.has("portal"): mundo.abrir_portal(isla)
 	if args.has("forja"): get_tree().create_timer(1.0).timeout.connect(func(): abrir_forja(); if args.forja != "1": _demo_forja(args.forja))
+	if args.has("prueba_brote"): _prueba_brote()
 	if args.has("dios"): get_tree().create_timer(0.5).timeout.connect(func(): jugador.invul = 99999.0)
 	if args.has("xp"): Partida.d.xp = int(args.xp)
 	if args.has("hab"): for q in args.hab.split(","): var z: PackedStringArray = q.split(":"); Partida.d.hab[z[0]] = int(z[1]) if z.size() > 1 else 1; if Habilidades.ACTIVAS.has(z[0]): Partida.d.activa = z[0]
@@ -206,14 +207,15 @@ func _prueba_super() -> void:
 		ok.call("vuelve a la aventura donde estaba", modo == "titulo" and int(Partida.d.mundo) == 1 and int(Partida.d.isla) == 1 and int(Partida.d.ronda) == 2 and mundo.mapa == 1); ok.call("el boton ensena el record", hud.menu.b_super.text.contains("récord"), hud.menu.b_super.text); var j := Partida._lee(Partida.archivo(Partida.hueco)); ok.call("record guardado en disco", int(j.super.ola) == 3 and int(j.mundo) == 1); get_tree().quit(); return
 	ok.call("entra directo a pelear", modo == "ronda" and sup != null and mundo.mapa == 4); await get_tree().create_timer(3.0).timeout; ok.call("salen zombis", enemigos.size() > 0, enemigos.size()); jugador.invul = 9999.0
 	for i in 6: crear("zombi", mundo.islas[0].c + Vector3(18 + i, 0.3, 3))
-	jugador.global_position = mundo.islas[0].forja + mundo.islas[0].forja_dir * 3.0 + Vector3(0, 0.3, 0); await get_tree().create_timer(0.4).timeout; await tecla.call(KEY_E); await get_tree().create_timer(0.3).timeout; ok.call("E abre la tienda y para el tiempo", modo == "forja" and get_tree().paused)
+	jugador.global_position = mundo.islas[0].forja + mundo.islas[0].forja_dir * 3.0 + Vector3(0, 0.3, 0); await get_tree().create_timer(0.4).timeout; var br := Brote.abre(self, mundo.islas[0].c + Vector3(15, 0.1, 0), 1.0, Color.WHITE); await tecla.call(KEY_E); await get_tree().create_timer(0.3).timeout; ok.call("E abre la tienda y para el tiempo", modo == "forja" and get_tree().paused)
 	var ps: Array = enemigos.map(func(x): return x.global_position); var t0 := sup.t; await get_tree().create_timer(1.5).timeout; var quietos := true; for i in ps.size(): quietos = quietos and is_instance_valid(enemigos[i]) and enemigos[i].global_position.distance_to(ps[i]) < 0.01
+	ok.call("los agujeros tambien se paran", is_instance_valid(br))
 	ok.call("nadie se mueve mientras compras", quietos and sup.t == t0); hud.filas.espada.grab_focus(); await tecla.call(KEY_ENTER); await get_tree().create_timer(1.8).timeout; ok.call("se puede forjar", Partida.nivel("espada") == 5); hud.p_forja.get_meta("Habilidades").pressed.emit(); await get_tree().create_timer(0.3).timeout; ok.call("habilidades desde la tienda", modo == "arbol"); await tecla.call(KEY_ESCAPE); ok.call("y vuelve", modo == "forja"); hud.p_forja.get_meta("Aspecto").pressed.emit(); await get_tree().create_timer(0.3).timeout; ok.call("vestuario tambien", modo == "vestidor" and get_tree().paused); await tecla.call(KEY_ESCAPE); await get_tree().create_timer(0.2).timeout; await tecla.call(KEY_ESCAPE)
 	await get_tree().create_timer(1.5).timeout; ok.call("al salir sigue la pelea", modo == "ronda" and not get_tree().paused and sup.t > t0); await tecla.call(KEY_ESCAPE); ok.call("Esc es pausa", get_tree().paused and hud.p_pausa.visible); await tecla.call(KEY_ESCAPE); ok.call("sigue", not get_tree().paused)
 	sup._caja(); await get_tree().create_timer(5.4).timeout; var q: Dictionary = sup.cajas[-1]; jugador.vida = 10.0; jugador.global_position = q.n.global_position + Vector3(0, 0.3, 0.5); await get_tree().create_timer(0.4).timeout; ok.call("la caja cura", jugador.vida > 10.0 and not q in sup.cajas)
 	sup._nueva_ola(); sup._nueva_ola(); ok.call("oleada 3", sup.ola == 3); var otros := enemigos.duplicate(); await get_tree().create_timer(2.5).timeout; ok.call("la 3 es de un solo tipo", not sup.tema.is_empty() and enemigos.all(func(x): return x in otros or x.clase == sup.tema[0])); sup._jefe("clank"); await get_tree().create_timer(1.0).timeout; ok.call("mini jefe en el paramo", minis.size() == 1 and hud.j_v > 0.0); minis[0].estado = "va"; minis[0].bloquea = false; minis[0].recibir(1e9, Vector3.ZERO, true); await get_tree().create_timer(0.8).timeout; ok.call("cae y la partida sigue", minis.is_empty() and modo == "ronda")
 	for ra in Enemigo.RASGOS:
-		charcos.clear(); var nn := enemigos.size(); sup._campeon("zombi", ra); var ca: Enemigo = enemigos[-1]; ca.global_position = jugador.global_position + Vector3(4, 0.2, 0); ca.t_rasgo = 0.0; var nor: float = float(Partida.ENEMIGO.zombi.vida) * Partida.super_v; ok.call("campeon %s" % ra, ca.rasgo == ra and is_equal_approx(ca.vida_max, nor * 6.5) and ca.aro != null); await get_tree().create_timer(1.7).timeout
+		charcos.clear(); var nn := enemigos.size(); sup._campeon("zombi", ra); var ca: Enemigo = enemigos[-1]; ca.global_position = jugador.global_position + Vector3(4, 0.2, 0); await get_tree().create_timer(Brote.AVISO + Brote.SALE + 0.15).timeout; ca.t_rasgo = 0.0; var nor: float = float(Partida.ENEMIGO.zombi.vida) * Partida.super_v; ok.call("campeon %s" % ra, ca.rasgo == ra and is_equal_approx(ca.vida_max, nor * 6.5) and ca.aro != null); await get_tree().create_timer(1.7).timeout
 		match ra:
 			"blindado": var w0 := ca.vida; ca.recibir(10.0, Vector3.ZERO, false); ok.call("   para la mitad", is_equal_approx(w0 - ca.vida, 4.5))
 			"eterno": ca.vida = ca.vida_max * 0.5; ca.t_ileso = 9.0; ca.set_physics_process(false); ca._poder(1.0); ok.call("   se cura", ca.vida > ca.vida_max * 0.54); ca.set_physics_process(true)
@@ -388,7 +390,7 @@ func _punto_libre() -> Vector3:
 func crear(t: String, p := Vector3.INF, almas := -1, rasgo := "") -> Enemigo:
 	var e := Enemigo.new(); e.preparar(self, t, isla); if rasgo != "": e.campeon(rasgo)
 	if almas >= 0: e.almas = almas
-	if p == Vector3.INF: p = _punto_libre()
+	if p == Vector3.INF: p = sup._sitio() if sup else _punto_libre()
 	e.position = p; add_child(e); enemigos.append(e); e.reset_physics_interpolation(); return e
 
 func pedir_turno(e) -> bool:
@@ -938,6 +940,26 @@ func _bot(dt: float) -> void:
 	if golem and is_instance_valid(golem) and not torpe and (golem.ultimo in ["coletazo", "carrusel", "ondas"] and golem.estado == "ataque") and jugador.is_on_floor(): c.saltar = true; c.esquivar = false
 
 func _hacia(q: Vector3) -> Vector3: var v := q - jugador.global_position; v.y = 0; return v.normalized() if v.length() > 0.4 else Vector3.ZERO
+
+func _prueba_brote() -> void:
+	## Every arrival in front of the camera, and what must hold while it lasts: --super --jugar --prueba_brote
+	await get_tree().create_timer(1.0).timeout; var ok := func(n: String, x: bool, v = "") -> void: print("[bot] %s %s %s" % ["BIEN" if x else "MAL ", n, v])
+	jugador.invul = 99999.0; sup.t_sale = 9999.0; sup.t_ola = 9999.0; for e in enemigos.duplicate(): e.queue_free()
+	enemigos.clear(); var h: Vector3 = jugador.global_position; var ad: Vector3 = -cam.global_basis.z; ad.y = 0; ad = ad.normalized(); var la := ad.cross(Vector3.UP); var ks := ["zombi", "hechicera", "esbirro", "murci", "calabaza", "zombigordo", "mago", "zombicorre"]; var v: Array = []
+	for i in ks.size(): var p: Vector3 = h + ad * (6.0 + 3.5 * (i % 2)) + la * (i - 3.5) * 2.3; p.y = mundo.suelo(p) + 0.05; v.append(crear(ks[i], p, -1, "ardiente" if i == 5 else ""))
+	await get_tree().create_timer(0.4).timeout; ok.call("avisan antes de verse", v.all(func(e): return e.oculto and not e.modelo.visible))
+	var antes: Array = v.map(func(e): return e.vida); for e in v: jugador.herir(e, 5.0, Vector3.FORWARD, true)
+	ok.call("dentro no reciben golpes", range(v.size()).all(func(i): return v[i].vida == antes[i])); await get_tree().create_timer(1.25).timeout
+	for e in v: ok.call("sale entero: " + e.clase, is_instance_valid(e) and not e.muerto and not e.oculto and e.modelo.visible and e.estado != "nace" and absf(e.modelo.position.y) < 0.01 and e.talla == 1.0, e.estado)
+	ok.call("el campeon lleva su aro", v[5].aro != null); await get_tree().create_timer(0.6).timeout; ok.call("no quedan agujeros", get_children().filter(func(x): return x is Brote).is_empty())
+	var peor := 99.0; for i in 200: jugador.velocity = Vector3(8, 0, 0).rotated(Vector3.UP, randf() * TAU); peor = minf(peor, sup._sitio().distance_to(jugador.global_position))
+	ok.call("ninguno se abre encima", peor > 7.0, "%.1f m" % peor)
+	for e in enemigos.duplicate(): e.queue_free()
+	enemigos.clear(); for q in ["rattle", "clank", "oso", "topo", "arana"]:
+		sup._jefe(q); await get_tree().create_timer(2.0).timeout; ok.call("sale mini jefe " + q, not minis.is_empty() and minis.all(func(m): return m.visible and m.estado != "cine" and absf(m.global_position.y - mundo.suelo(m.global_position)) < 1.5), minis.map(func(m): return [m.visible, m.estado, snappedf(m.global_position.y - mundo.suelo(m.global_position), 0.1)])); for m in minis: m.queue_free()
+		minis.clear(); enemigos.clear()
+	sup._grande(2); await get_tree().create_timer(3.5).timeout; ok.call("sale Mister Boing", golem != null and golem.visible and absf(golem.global_position.y - mundo.suelo(golem.global_position)) < 1.5, golem.estado)
+	get_tree().quit()
 
 func _capturas() -> void:
 	## --shots=3,8,12 saves real frames and the frame rate.
