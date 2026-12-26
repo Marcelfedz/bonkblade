@@ -67,10 +67,11 @@ func empezar() -> void:
 	await _pausa(1.4); juego.enemigos.erase(muneco); Fx.particulas("confeti", muneco.global_position + Vector3(0, 1, 0), Vector3.UP, Color.WHITE, 1.4); Sfx.en("rompe", muneco.global_position); muneco.queue_free(); muneco = null
 	# 6. Forge.
 	juego.modo = "libre"
-	if Partida.nivel("espada") == 1 and not Partida.repaso:
-		Partida.d.almas = maxi(int(Partida.d.almas), Partida.coste("espada")); hud.almas(true)
-		if not await _leccion("Toma unas almas. Ven a mi forja y mejora la espada.", ["E"], 1, func() -> int: return int(Partida.nivel("espada") > 1)): return
-		if not await _leccion("Buen filo. Cierra la forja.", ["Esc"], 1, func() -> int: return int(juego.modo == "libre")): return
+	var ar: String = Partida.d.arma
+	if Partida.nivel(ar) == 1 and not Partida.repaso:
+		Partida.d.almas = maxi(int(Partida.d.almas), Partida.coste(ar)); hud.almas(true)
+		if not await _leccion("Toma unas almas. Ven a mi forja y mejora %s." % {"espada": "la espada", "martillo": "el martillo", "ballesta": "la ballesta"}[ar], ["E"], 1, func() -> int: return int(Partida.nivel(ar) > 1)): return
+		if not await _leccion("Buen trabajo. Cierra la forja.", ["Esc"], 1, func() -> int: return int(juego.modo == "libre")): return
 	_fin(true)
 
 func _cuenta(antes: Array, que: String) -> int:

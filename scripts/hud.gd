@@ -91,8 +91,12 @@ func _ranura(k: String) -> Control:
 func armas() -> void:
 	for k in Partida.ORDEN:
 		var n := Partida.nivel(k); var c: Control = ranuras[k]; var act: bool = Partida.d.arma == k; var col := Partida.color(k)
-		c.get_node("p").add_theme_stylebox_override("panel", _caja(Color(TINTA, 0.72 if act else 0.42), 18, 3 if act else 0, col)); var m: MeshInstance3D = iconos[k].m; m.mesh = Fx.piezas["%s%d" % [k, Partida.tier(k)]]; m.rotation = Vector3(0, 0.5, -0.75) if k != "ballesta" else Vector3(0.9, 0.7, 0.0); m.position = Vector3.ZERO; var ab: AABB = m.mesh.get_aabb(); m.position = -(m.basis * ab.get_center()); m.scale = Vector3.ONE * (1.9 / maxf(ab.size.y, ab.size.z)); m.position = -(m.basis * ab.get_center()); iconos[k].v.render_target_update_mode = SubViewport.UPDATE_ONCE
+		c.get_node("p").add_theme_stylebox_override("panel", _caja(Color(TINTA, 0.72 if act else 0.42), 18, 3 if act else 0, col)); var m: MeshInstance3D = iconos[k].m; m.mesh = Fx.piezas["%s%d" % [k, Partida.tier(k)]]; encuadra(m, k); iconos[k].v.render_target_update_mode = SubViewport.UPDATE_ONCE
 		c.get_node("t").modulate = Color.WHITE if n > 0 else Color(0.03, 0.03, 0.08, 0.55); create_tween().tween_property(c, "scale", Vector2.ONE * (1.12 if act else 0.92), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func encuadra(m: MeshInstance3D, k: String) -> void:
+	## Turns and scales a weapon to fill its icon.
+	m.rotation = Vector3(0, 0.5, -0.75) if k != "ballesta" else Vector3(0.9, 0.7, 0.0); var ab: AABB = m.mesh.get_aabb(); m.scale = Vector3.ONE * (1.9 / maxf(ab.size.y, ab.size.z)); m.position = -(m.basis * ab.get_center())
 
 func _hacer_leccion() -> void:
 	p_lec = Panel.new(); p_lec.mouse_filter = Control.MOUSE_FILTER_IGNORE; p_lec.add_theme_stylebox_override("panel", _caja(Color(TINTA, 0.86), 24)); raiz.add_child(p_lec); _pon(p_lec, 0.5, 0, -430, 108, 860, 176); p_lec.pivot_offset = Vector2(430, 88); p_lec.visible = false; l_lec = _l(29, f_t, CLARO, 0); l_lec.reparent(p_lec); l_lec.position = Vector2(30, 14); l_lec.size = Vector2(800, 76); l_lec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l_lec.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l_lec.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -250,7 +254,7 @@ func _hacer_pausa() -> void:
 	for q in [["Sensibilidad", "sens", 0.3, 2.5], ["Volumen", "volumen", 0.0, 1.0]]:
 		var l := _l(20, f_b, CLARO, 0); l.text = q[0]; l.reparent(v); var s := HSlider.new(); s.min_value = q[2]; s.max_value = q[3]; s.step = 0.05; s.value = float(Partida.d[q[1]]); s.custom_minimum_size = Vector2(340, 26); v.add_child(s); s.value_changed.connect(func(x: float): Partida.d[q[1]] = x; if q[1] == "volumen": AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, x))))
 	var vi := _boton("Volver a la isla", 24); vi.pressed.connect(func(): _cierra_pausa(); juego.rutas.a_la_isla()); v.add_child(vi); vi.visible = false; p_pausa.set_meta("isla", vi)
-	var m := _boton("Menú principal", 24); m.pressed.connect(func(): Partida.guardar(); juego.reintentar()); v.add_child(m); p_pausa.set_meta("menu", m); var bo := _boton("Borrar partida", 22); bo.pressed.connect(_borrar.bind(bo)); v.add_child(bo); bo.visible = false; p_pausa.set_meta("borrar", bo)
+	var m := _boton("Menú principal", 24); m.pressed.connect(func(): Partida.guardar(); juego.reintentar()); v.add_child(m); p_pausa.set_meta("menu", m)
 
 func _tapa() -> Control:
 	var c := ColorRect.new(); c.color = Color(TINTA, 0.72); c.set_anchors_preset(Control.PRESET_FULL_RECT); raiz.add_child(c); c.visible = false; var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14); c.add_child(v); _pon(v, 0.5, 0.5, -230, -250, 460, 500); v.alignment = BoxContainer.ALIGNMENT_CENTER; c.set_meta("v", v); return c
@@ -258,7 +262,7 @@ func _tapa() -> Control:
 func pausa(si: bool) -> void: p_pausa.get_meta("isla").visible = juego.modo == "libre" and juego.rutas.en_ruta; get_tree().paused = si; p_pausa.visible = si; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if si else Input.MOUSE_MODE_CAPTURED; _tras_pausa(si)
 func ajustes(si: bool) -> void:
 	## Same panel, opened from the title.
-	p_pausa.visible = si; p_pausa.get_meta("tit").text = "Ajustes" if si else "Pausa"; p_pausa.get_meta("foco").text = "Volver" if si else "Seguir"; p_pausa.get_meta("menu").visible = not si; p_pausa.get_meta("borrar").visible = si; _tras_pausa(si)
+	p_pausa.visible = si; p_pausa.get_meta("tit").text = "Ajustes" if si else "Pausa"; p_pausa.get_meta("foco").text = "Volver" if si else "Seguir"; p_pausa.get_meta("menu").visible = not si; _tras_pausa(si)
 	if not si: menu.ir("inicio")
 func _cierra_pausa() -> void:
 	if juego.modo == "titulo": ajustes(false)
@@ -266,9 +270,6 @@ func _cierra_pausa() -> void:
 func _tras_pausa(si: bool) -> void:
 	if si: p_pausa.get_meta("foco").grab_focus()
 	else: Partida.guardar()
-func _borrar(b: Button) -> void:
-	if b.text == "Borrar partida": b.text = "¿Seguro? Se pierde todo"; return
-	var l: Dictionary = Partida.d.look.duplicate(); Partida.nueva(); l.cabeza = "propio"; l.espalda = "capa"; Partida.d.look = l; Partida.guardar(); juego.reintentar()
 func _input(e: InputEvent) -> void:
 	if p_pausa.visible and e is InputEventKey and e.pressed and e.physical_keycode == KEY_ESCAPE: _cierra_pausa(); get_viewport().set_input_as_handled()
 
