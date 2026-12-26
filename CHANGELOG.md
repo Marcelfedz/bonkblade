@@ -6,6 +6,16 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 - **MINOR** (0.7.6 → 0.8.0): something new to play with, such as an enemy, a mode or a map.
 - **MAJOR**: 1.0.0 will be the first version anyone can download and play without Godot.
 
+## [0.8.0] - 2026-12-26
+
+### Added
+- **Flamethrower**, a fourth weapon: hold to burn everyone in front. It overheats instead of running out of ammo, has five forms, and its charged blow is a fire tornado.
+- **Minigun** pickup: ten seconds of endless bullets.
+- Dash with a double tap of W, A, S or D. Shift still works.
+
+### Changed
+- Enemies hit many times a second no longer flash white all the time.
+
 ## [0.7.5] - 2026-12-26
 
 First tagged version.
@@ -30,4 +40,5 @@ These versions were not tagged; the numbers come from the roadmap.
 - **0.2.0**: character customisation and pickups.
 - **0.1.0**: first demo.
 
+[0.8.0]: https://github.com/Marcelfedz/bonkblade/releases/tag/v0.8.0
 [0.7.5]: https://github.com/Marcelfedz/bonkblade/releases/tag/v0.7.5
