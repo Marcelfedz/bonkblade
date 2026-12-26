@@ -83,7 +83,7 @@ func _aplica_args() -> void:
 	Partida.args_hechos = true; 
 	if args.has("isla"): Partida.d.isla = int(args.isla) - 1; Partida.d.ronda = 0
 	if args.has("ronda"): Partida.d.ronda = int(args.ronda) - 1
-	for k in ["espada", "martillo", "ballesta", "vida", "energia", "almas", "monedas", "bajas", "jefes", "mundo_max"]: if args.has(k): Partida.d[k] = int(args[k])
+	for k in ["espada", "martillo", "ballesta", "lanzallamas", "vida", "energia", "almas", "monedas", "bajas", "jefes", "mundo_max"]: if args.has(k): Partida.d[k] = int(args[k])
 	if args.has("vuelta"): for i in Partida.d.vueltas.size(): Partida.d.vueltas[i] = int(args.vuelta)
 	if args.has("arma"): Partida.d.arma = args.arma
 
@@ -113,6 +113,7 @@ func _estados_iniciales() -> void:
 	if args.has("prueba_brote"): _prueba_brote()
 	if args.has("prueba_caza"): _prueba_caza()
 	if args.has("prueba_minigun"): _prueba_minigun()
+	if args.has("prueba_llamas"): _prueba_llamas()
 	if args.has("muestra_tajo"): _muestra_tajo()
 	if args.has("dios"): get_tree().create_timer(0.5).timeout.connect(func(): jugador.invul = 99999.0)
 	if args.has("xp"): Partida.d.xp = int(args.xp)
@@ -755,7 +756,7 @@ func exponer(k: String) -> void:
 	if expuesta: expuesta.queue_free(); expuesta = null
 	if k in Partida.ORDEN:
 		expuesta = Modelos.pieza("%s%d" % [k, Partida.tier(k)]); add_child(expuesta); expuesta.global_position = mundo.islas[isla].forja + Vector3(0, 1.75, 0); expuesta.scale = Vector3.ONE * 0.2; create_tween().tween_property(expuesta, "scale", Vector3.ONE * 1.05, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		if k == "ballesta": expuesta.global_position.y += 0.55
+		if k in ["ballesta", "lanzallamas"]: expuesta.global_position.y += 0.55
 
 func forjar(k: String) -> bool:
 	if not Partida.comprar(k): Sfx.ui("ui_no"); return false
@@ -831,13 +832,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		if (k == KEY_E or g == JOY_BUTTON_DPAD_UP) and (modo == "libre" or sup):
 			if cerca_forja(): abrir_forja()
 			elif sup == null and jugador.global_position.distance_to(mundo.islas[isla].campana) < 3.6: campana()
-		for i in 3: if k == KEY_1 + i: cambiar(Partida.ORDEN[i])
+		for i in Partida.ORDEN.size(): if k == KEY_1 + i: cambiar(Partida.ORDEN[i])
 		if b in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] or g in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER] or k == KEY_Q: _rota(1 if b == MOUSE_BUTTON_WHEEL_DOWN or g == JOY_BUTTON_RIGHT_SHOULDER or k == KEY_Q else -1)
 
 func cambiar(a: String) -> void: if Partida.nivel(a) > 0 and jugador.estado == "mover" and jugador.arma != a: jugador.equipar(a); hud.armas()
 func _rota(s: int) -> void:
 	var i := Partida.ORDEN.find(jugador.arma)
-	for k in 2: i = posmod(i + s, 3); if Partida.nivel(Partida.ORDEN[i]) > 0: cambiar(Partida.ORDEN[i]); return
+	for k in Partida.ORDEN.size() - 1: i = posmod(i + s, Partida.ORDEN.size()); if Partida.nivel(Partida.ORDEN[i]) > 0: cambiar(Partida.ORDEN[i]); return
 func cerca_forja() -> bool: return jugador.global_position.distance_to(mundo.islas[isla].forja) < 4.3
 
 func _physics_process(dt: float) -> void:
@@ -948,11 +949,11 @@ func _bot(dt: float) -> void:
 		if o is Enemigo and (o.estado == "avisa" and o.reloj < 0.18 or o.gira > 0.0) and o.global_position.distance_to(p) < 4.0: peligro = true; huye += (p - o.global_position).normalized()
 	for t in tiros: if t.malo and t.m.global_position.distance_to(p) < 2.4: peligro = true; huye += t.d.cross(Vector3.UP)
 	for gr in grandes(): if gr.estado == "ataque" and gr.debil == 1.0 and gr.global_position.distance_to(p) < 7.5: huye = (p - gr.global_position).normalized(); if fmod(t_total, 0.9) < dt * 3: peligro = true
-	var lejos := 6.5 if jugador.arma == "ballesta" or bonos.has("minigun") else 1.4
+	var lejos := 6.5 if jugador.arma == "ballesta" or bonos.has("minigun") else 3.4 if jugador.arma == "lanzallamas" else 1.4
 	if peligro and not torpe and bot_t <= 0.0: huye.y = 0; c.mov = huye.normalized().rotated(Vector3.UP, 0.5); c.esquivar = true; bot_t = 0.55
 	elif l > lejos: c.mov = v.normalized()
 	elif jugador.arma == "ballesta" and l < 4.5: c.mov = -v.normalized().rotated(Vector3.UP, 0.7)
-	if l < lejos + (8.0 if lejos > 6.0 else 1.2): c.atacar = true
+	if l < lejos + (8.0 if lejos > 6.0 else 1.8 if lejos > 3.0 else 1.2): c.atacar = true
 	if jugador.energia >= 50.0 and l < 5.0 and not torpe: c.especial = true
 	if Partida.d.activa != "" and jugador.t_hab <= 0.0 and l < 7.0: c.habilidad = true
 	if golem and is_instance_valid(golem) and not torpe and (golem.ultimo in ["coletazo", "carrusel", "ondas"] and golem.estado == "ataque") and jugador.is_on_floor(): c.saltar = true; c.esquivar = false
@@ -1007,6 +1008,20 @@ func _prueba_minigun() -> void:
 	huye = ad.cross(Vector3.UP); var x0 := jugador.global_position; await get_tree().create_timer(1.0).timeout; ok.call("corre mientras dispara", jugador.global_position.distance_to(x0) > 3.0 and jugador.disparando and jugador.ap.current_animation.begins_with("Running_Strafe") and jugador.torso.is_playing(), jugador.ap.current_animation)
 	huye = Vector3.ZERO; jugador._esquivar(); await get_tree().create_timer(0.1).timeout; ok.call("puede esquivar", jugador.estado == "esquivar"); await get_tree().create_timer(8.0).timeout
 	ok.call("se acaba y vuelve el arma", not bonos.has("minigun") and jugador.fuego_m == null and jugador.malla_arma.visible and not jugador.torso.is_playing()); gatillo = false; await get_tree().create_timer(1.0).timeout; ok.call("no quedan balas", tiros.is_empty()); get_tree().quit()
+
+func _prueba_llamas() -> void:
+	## --super --jugar --prueba_llamas --lanzallamas=5 --arma=lanzallamas
+	await get_tree().create_timer(1.0).timeout; var ok := func(n: String, x: bool, v = "") -> void: print("[bot] %s %s %s" % ["BIEN" if x else "MAL ", n, v])
+	jugador.invul = 99999.0; sup.t_sale = 9999.0; sup.t_ola = 9999.0; Partida.d.arma = "lanzallamas"; jugador.equipar("lanzallamas"); hud.armas(); for e in enemigos.duplicate(): e.queue_free()
+	enemigos.clear(); var ad := Vector3(-sin(yaw), 0, -cos(yaw)); var la := ad.cross(Vector3.UP); var h: Vector3 = jugador.global_position; var v: Array = []
+	for q in [[4.0, 0.0, "zombi"], [4.4, 1.3, "zombigordo"], [4.4, -1.3, "esbirro"], [12.0, 0.0, "zombi"], [-4.0, 0.0, "zombi"]]: var p: Vector3 = h + ad * q[0] + la * q[1]; p.y = mundo.suelo(p) + 0.1; var e := crear(q[2], p); e.vida = 1e6; e.vida_max = 1e6; e.vel = 0.0; e.espera = 9999.0; v.append(e)
+	yaw += float(args.get("lado", "0")); await get_tree().create_timer(1.6).timeout; gatillo = true; await get_tree().create_timer(2.0).timeout
+	ok.call("quema a los tres de delante", v.slice(0, 3).all(func(e): return e.vida < 1e6 and e.fuego > 0.0), "%.0f por segundo a cada uno (dano %d)" % [(1e6 - v[0].vida) / 2.0, int(Partida.dano("lanzallamas"))]); ok.call("no llega a lo lejos ni atras", v[3].vida == 1e6 and v[4].vida == 1e6)
+	if Partida.nivel("lanzallamas") >= 3: ok.call("el fuego azul frena", v[0].helado > 0.0)
+	var t := 2.0; while not jugador.ahogado and t < 8.0: await get_tree().create_timer(0.1).timeout; t += 0.1
+	ok.call("se recalienta", jugador.ahogado, "a los %.1f s" % t); await get_tree().create_timer(0.3).timeout; ok.call("y deja de echar fuego", not jugador.disparando and not jugador.llama.emitting); await get_tree().create_timer(1.6).timeout; ok.call("se enfria solo y sigue", not jugador.ahogado and jugador.disparando)
+	gatillo = false; await get_tree().create_timer(0.5).timeout; ok.call("al soltar guarda el arma en la mano", jugador.fuego_m == null and jugador.malla_arma.visible); for e in v: e.fuego = 0.0
+	var x0: float = v[0].vida; jugador.energia = 100.0; jugador._cargar(); jugador.buffer = 0.2; await get_tree().create_timer(3.4).timeout; ok.call("tornado", not jugador.cargado and x0 - v[0].vida > Partida.dano("lanzallamas") * 10.0, "%.0f de dano" % (x0 - v[0].vida)); await get_tree().create_timer(0.6).timeout; get_tree().quit()
 
 func _muestra_tajo() -> void:
 	## Swings the whole combo of the weapon at nothing, to look at the slash frame by frame: --jugar --muestra_tajo --arma=espada

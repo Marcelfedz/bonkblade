@@ -41,7 +41,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 | Rondas, escenas, cámara, forja, entrada de teclado, bots y pruebas | `main.gd` |
 | Mapas: carga, cielo, luces, puertas, caverna de lava | `mundo.gd` |
 | Llave, parkour, cofres, reliquias, columnas | `rutas.gd` |
-| Armas de fuego (se mantiene el clic): puntería, torso aparte de las piernas, minigun | `_fuego()` y `picar()` en `jugador.gd`, modelos en `art/fuego.py` |
+| Armas de fuego (se mantiene el clic): puntería, torso aparte de las piernas, minigun, lanzallamas (`_soplar`, `_tornado`, calor) | `_fuego()` y `picar()` en `jugador.gd`, modelos en `art/fuego.py` |
 | Oleadas | `superviviente.gd` |
 | Cómo aparecen los enemigos en supervivencia (agujero o bola negra) | `brote.gd`, `Enemigo.brotar()`, shaders `brote_*` |
 | Interfaz de juego, forja, pausa, final | `hud.gd` |
@@ -56,6 +56,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 
 - **Un enemigo:** entrada en `ENEMIGO`. Con `"como": "esbirro"` hereda el comportamiento de otro. `clase` es quién es; `tipo`, cómo se comporta. Si no usa un personaje KayKit, sus piezas van en `PARTES`.
 - **Una bonificación:** entrada en `BONOS`, un modelo `bono_<clave>` y su efecto donde se mire `bonos.has("<clave>")`. El icono y la caída al suelo salen solos.
+- **Un arma:** `ORDEN` y `ARMAS` en `partida.gd`, su clave en `nueva()`, cinco modelos `<clave>1..5`, texto del especial y su rama en `_especial()`, y los poderes por nivel en `hud._refresca()`. Tienda, ranuras, teclas y fichas de partida recorren `ORDEN`.
 - **Una habilidad:** entrada en `N`, sitio en `SITIO`, efecto con `Habilidades.pct()` o `valor()`, y una comprobación en `_prueba_hab`.
 - **Una ronda especial:** claves `jefe`, `mini`, `nido` o `{"aguanta": s, "de": [...]}` en `rondas`.
 - **Un mapa:** `MUNDOS`, un tono por zona en `TONOS`, modelos y JSON, y un valor más en cada lista indexada por `mapa` o por tema (busca `][mapa]`, `][m]` y `tema()`).
@@ -92,6 +93,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 **Godot**
 - `queue_free()` tarda un fotograma: lo que se recoge con `find_children` puede estar ya condenado. Filtra con `is_queued_for_deletion()`.
 - Al recargar un personaje KayKit se pierden los bucles de animación; `Modelos.personaje()` los repone siempre.
+- Un golpe que se repite muchas veces por segundo va por `picar()`, no por `herir()`: sin congelar, y con `Fx.suave` para que el enemigo no parpadee en blanco.
 - `Fx.flash` usa `material_overlay` y luego lo borra: no pongas ahí un brillo permanente.
 - El tiempo parado de la tienda en supervivencia usa `get_tree().paused` con la escena en `ALWAYS`. Un nodo nuevo que deba pararse tiene que ser `PAUSABLE`.
 - Sin ventana (`--headless`) un MultiMesh devuelve posiciones a cero.
@@ -120,6 +122,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 | Enemigos o jefes | `./mb.sh` en los cuatro mapas |
 | Campana o ballesta | `--prueba_campana` |
 | Minigun | `--super --jugar --prueba_minigun` (7) |
+| Lanzallamas | `--super --jugar --prueba_llamas --lanzallamas=5` (8) |
 | Tutorial | `--alumno`, y también con `--repaso` |
 
 Los bots en paralelo se estorban: con batería o más de seis a la vez, no terminan a tiempo.

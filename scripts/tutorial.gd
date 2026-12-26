@@ -70,7 +70,7 @@ func empezar() -> void:
 	var ar: String = Partida.d.arma
 	if Partida.nivel(ar) == 1 and not Partida.repaso:
 		Partida.d.almas = maxi(int(Partida.d.almas), Partida.coste(ar)); hud.almas(true)
-		if not await _leccion("Toma unas almas. Ven a mi forja y mejora %s." % {"espada": "la espada", "martillo": "el martillo", "ballesta": "la ballesta"}[ar], ["E"], 1, func() -> int: return int(Partida.nivel(ar) > 1)): return
+		if not await _leccion("Toma unas almas. Ven a mi forja y mejora %s." % {"espada": "la espada", "martillo": "el martillo", "ballesta": "la ballesta", "lanzallamas": "el lanzallamas"}[ar], ["E"], 1, func() -> int: return int(Partida.nivel(ar) > 1)): return
 	elif not await _leccion("Ven a mi tienda. Aquí se compra todo.", ["E"], 1, func() -> int: return int(juego.modo == "forja")): return
 	# 7. The rest of the shop: skills and clothes.
 	if not Partida.repaso and Habilidades.puntos() == 0 and Habilidades.gastados() == 0: Partida.d.xp = Habilidades.xp_de(2)

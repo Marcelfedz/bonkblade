@@ -86,7 +86,7 @@ func _icono(tam: int) -> Dictionary:
 	var m := MeshInstance3D.new(); v.add_child(m); return {"v": v, "m": m}
 
 func _ranura(k: String) -> Control:
-	var i := Partida.ORDEN.find(k); var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; raiz.add_child(c); _pon(c, 0.5, 1, -156 + i * 106, -128, 98, 98); var ic := _icono(196); iconos[k] = ic
+	var i := Partida.ORDEN.find(k); var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; raiz.add_child(c); _pon(c, 0.5, 1, -209 + i * 106, -128, 98, 98); var ic := _icono(196); iconos[k] = ic
 	var p := Panel.new(); p.set_anchors_preset(Control.PRESET_FULL_RECT); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.name = "p"; c.add_child(p); var t := TextureRect.new(); t.texture = ic.v.get_texture(); t.set_anchors_preset(Control.PRESET_FULL_RECT); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.name = "t"; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(t)
 	var n := _l(18, f_t, CLARO, 6); n.reparent(c); n.position = Vector2(9, 4); n.text = str(i + 1); c.pivot_offset = Vector2(49, 98); return c
 
@@ -98,7 +98,7 @@ func armas() -> void:
 
 func encuadra(m: MeshInstance3D, k: String) -> void:
 	## Turns and scales a weapon to fill its icon.
-	m.rotation = Vector3(0, 0.5, -0.75) if k != "ballesta" else Vector3(0.9, 0.7, 0.0); var ab: AABB = m.mesh.get_aabb(); m.scale = Vector3.ONE * (1.9 / maxf(ab.size.y, ab.size.z)); m.position = -(m.basis * ab.get_center())
+	m.rotation = Vector3(0, 0.5, -0.75) if not k in ["ballesta", "lanzallamas"] else Vector3(0.9, 0.7, 0.0); var ab: AABB = m.mesh.get_aabb(); m.scale = Vector3.ONE * (1.9 / maxf(ab.size.y, ab.size.z)); m.position = -(m.basis * ab.get_center())
 
 func _hacer_leccion() -> void:
 	p_lec = Panel.new(); p_lec.mouse_filter = Control.MOUSE_FILTER_IGNORE; p_lec.add_theme_stylebox_override("panel", _caja(Color(TINTA, 0.86), 24)); raiz.add_child(p_lec); _pon(p_lec, 0.5, 0, -430, 108, 860, 176); p_lec.pivot_offset = Vector2(430, 88); p_lec.visible = false; l_lec = _l(29, f_t, CLARO, 0); l_lec.reparent(p_lec); l_lec.position = Vector2(30, 14); l_lec.size = Vector2(800, 76); l_lec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l_lec.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l_lec.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -151,10 +151,14 @@ func estado_ronda() -> void:
 func _dibuja() -> void:
 	var a := barras.size; var g := barras
 	if not juego.modo in ["titulo", "vestidor", "arbol"] and b_arr.offset_bottom < 5.0:
-		var y := a.y - 92; var mx := Partida.vida_max(); var w := 250.0 + mx * 0.75; g.draw_style_box(_caja(Color(TINTA, 0.78), 13), Rect2(40, y, w, 30)); var rw := (w - 8)
+		var y := a.y - 92; var mx := Partida.vida_max(); var w := minf(250.0 + mx * 0.75, a.x / 2.0 - 285.0); g.draw_style_box(_caja(Color(TINTA, 0.78), 13), Rect2(40, y, w, 30)); var rw := (w - 8)
 		if v_lag > 0.01: g.draw_style_box(_caja(Color(1, 1, 1, 0.85), 9), Rect2(44, y + 4, maxf(18, rw * v_lag), 22))
 		if v_vis > 0.0: var cv := Color("ff4f5e") if v_vis > 0.3 else Color("ff4f5e").lerp(Color("ffb3a0"), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)); g.draw_style_box(_caja(cv, 9), Rect2(44, y + 4, maxf(18, rw * v_vis), 22)); g.draw_style_box(_caja(Color(1, 1, 1, 0.22), 5), Rect2(50, y + 7, maxf(6, rw * v_vis - 12), 6))
 		g.draw_string_outline(f_t, Vector2(56, y + 22), "%d / %d" % [ceili(juego.jugador.vida), int(mx)], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 6, Color(TINTA, 0.8)); g.draw_string(f_t, Vector2(56, y + 22), "%d / %d" % [ceili(juego.jugador.vida), int(mx)], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, CLARO)
+		# Heat of the flamethrower, over the weapon slots.
+		var ca: float = juego.jugador.calor
+		if ca > 0.01 and juego.jugador.arma == "lanzallamas":
+			var ah: bool = juego.jugador.ahogado; var o := Vector2(a.x / 2.0 - 110, a.y - 24); g.draw_style_box(_caja(Color(TINTA, 0.78), 9), Rect2(o, Vector2(220, 18))); g.draw_style_box(_caja(Color("ff4438") if ah and fmod(Time.get_ticks_msec() * 0.001, 0.24) < 0.14 else Color("ffd23a").lerp(Color("ff4a2a"), ca), 6), Rect2(o + Vector2(3, 3), Vector2(maxf(12, 214 * ca), 12)))
 		# Power bar: every full segment is one charged blow.
 		var n := int(Partida.energia_max() / 50.0); var e := e_vis * Partida.energia_max(); var sw := 96.0; var puls := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008); var jj: Jugador = juego.jugador
 		for i in n:
@@ -229,11 +233,11 @@ func _boton(t: String, tam := 28, principal := false) -> Button:
 
 # --- Forge ----------------------------------------------------------------------------------------
 func _hacer_forja() -> void:
-	p_forja = Panel.new(); p_forja.add_theme_stylebox_override("panel", _caja(Color(TINTA, 0.88), 26)); raiz.add_child(p_forja); _pon(p_forja, 1, 0.5, -620, -385, 570, 770); p_forja.visible = false
+	p_forja = Panel.new(); p_forja.add_theme_stylebox_override("panel", _caja(Color(TINTA, 0.88), 26)); raiz.add_child(p_forja); _pon(p_forja, 1, 0.5, -620, -392, 570, 784); p_forja.visible = false
 	var v := VBoxContainer.new(); v.set_anchors_preset(Control.PRESET_FULL_RECT); v.offset_left = 32; v.offset_right = -32; v.offset_top = 24; v.offset_bottom = -24; v.add_theme_constant_override("separation", 8); p_forja.add_child(v)
 	det_n = _l(36, f_t, CLARO, 0); det_n.reparent(v); det_t = _l(21, f_b, Color(CLARO, 0.82), 0); det_t.reparent(v); det_t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; det_t.custom_minimum_size.y = 54; det_p = _l(22, f_b, VERDE, 0); det_p.reparent(v); det_p.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; det_p.custom_minimum_size.y = 62
 	for k in Partida.ORDEN + ["vida", "energia"]:
-		var b := _boton("", 24); b.custom_minimum_size = Vector2(0, 74); v.add_child(b); b.pressed.connect(_compra.bind(k)); b.focus_entered.connect(_elige.bind(k)); b.mouse_entered.connect(func(): b.grab_focus())
+		var b := _boton("", 24); b.custom_minimum_size = Vector2(0, 70); v.add_child(b); b.pressed.connect(_compra.bind(k)); b.focus_entered.connect(_elige.bind(k)); b.mouse_entered.connect(func(): b.grab_focus())
 		b.draw.connect(func():
 			var n := int(Partida.d[k]); var tope := 5 if k != "energia" else 3; b.draw_string(f_t, Vector2(20, 32), {"vida": "Vida", "energia": "Energía"}.get(k, Partida.ARMAS[k].nombre if k in Partida.ARMAS else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, CLARO)
 			for i in tope: b.draw_style_box(_caja(Partida.COLOR[i] if i < n and k in Partida.ORDEN else (Color("ff6b78") if k == "vida" else ORO) if i < n else Color(CLARO, 0.16), 4), Rect2(20 + i * 44, 46, 38, 11))
@@ -254,7 +258,7 @@ func _elige(k: String) -> void:
 func _refresca() -> void:
 	for k in filas: filas[k].queue_redraw()
 	if sel in Partida.ORDEN:
-		var n := Partida.nivel(sel); var a: Dictionary = Partida.ARMAS[sel]; det_n.text = a.tiers[Partida.tier(sel) - 1] + (" +%d" % (n - 5) if n > 5 else ""); det_t.text = a.texto; var pd: Array = Partida.PODER_B if sel == "ballesta" else Partida.PODER
+		var n := Partida.nivel(sel); var a: Dictionary = Partida.ARMAS[sel]; det_n.text = a.tiers[Partida.tier(sel) - 1] + (" +%d" % (n - 5) if n > 5 else ""); det_t.text = a.texto; var pd: Array = Partida.PODER_B if sel == "ballesta" else Partida.PODER_L if sel == "lanzallamas" else Partida.PODER
 		if n == 0: det_p.text = "Consíguela: %d de daño" % a.dano[0]
 		elif n < 5: det_p.text = "Siguiente: %s, daño %d → %d%s" % [a.tiers[n], a.dano[n - 1], a.dano[n], "\n" + pd[n] if pd[n] != "" else ""]
 		else: det_p.text = "Refinar: daño %d → %d" % [int(Partida.dano_en(sel, n)), int(Partida.dano_en(sel, n + 1))]

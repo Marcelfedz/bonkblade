@@ -37,7 +37,7 @@ const N := {
 	"a7": ["Lluvia de flechas", 3, "lluvia", "Tecla R: caen %d virotes sobre los enemigos", [16, 24, 32]],
 	"a8": ["Virotes explosivos", 1, "bomba", "Cada virote estalla y daña a los que están al lado", []],
 	"h1": ["Poder", 5, "orbe", "La barra de Poder se llena un %d %% más deprisa", [10, 20, 30, 40, 50]],
-	"h2": ["Ascuas", 3, "llama", "%d %% de probabilidad de prender fuego con cualquier arma", [12, 24, 36]],
+	"h2": ["Ascuas", 3, "llama", "%d %% de probabilidad de prender fuego. El lanzallamas quema más en esa medida", [12, 24, 36]],
 	"h3": ["Escarcha", 3, "copo", "%d %% de probabilidad de helar: van a la mitad de velocidad", [12, 24, 36]],
 	"h4": ["Chispa", 3, "rayo", "%d %% de probabilidad de que el golpe salte a otros dos", [10, 20, 30]],
 	"h5": ["Sobrecarga", 4, "estrella", "El golpe especial hace un %d %% más de daño", [15, 30, 45, 60]],
