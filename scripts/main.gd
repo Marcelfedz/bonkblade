@@ -170,6 +170,15 @@ func _prueba_super() -> void:
 	await get_tree().create_timer(1.5).timeout; ok.call("al salir sigue la pelea", modo == "ronda" and not get_tree().paused and sup.t > t0); await tecla.call(KEY_ESCAPE); ok.call("Esc es pausa", get_tree().paused and hud.p_pausa.visible); await tecla.call(KEY_ESCAPE); ok.call("sigue", not get_tree().paused)
 	sup._caja(); await get_tree().create_timer(5.4).timeout; var q: Dictionary = sup.cajas[-1]; jugador.vida = 10.0; jugador.global_position = q.n.global_position + Vector3(0, 0.3, 0.5); await get_tree().create_timer(0.4).timeout; ok.call("la caja cura", jugador.vida > 10.0 and not q in sup.cajas)
 	sup._nueva_ola(); sup._nueva_ola(); ok.call("oleada 3", sup.ola == 3); var otros := enemigos.duplicate(); await get_tree().create_timer(2.5).timeout; ok.call("la 3 es de un solo tipo", not sup.tema.is_empty() and enemigos.all(func(x): return x in otros or x.clase == sup.tema[0])); sup._jefe("clank"); await get_tree().create_timer(1.0).timeout; ok.call("mini jefe en el paramo", minis.size() == 1 and hud.j_v > 0.0); minis[0].estado = "va"; minis[0].bloquea = false; minis[0].recibir(1e9, Vector3.ZERO, true); await get_tree().create_timer(0.8).timeout; ok.call("cae y la partida sigue", minis.is_empty() and modo == "ronda")
+	for ra in Enemigo.RASGOS:
+		charcos.clear(); var nn := enemigos.size(); sup._campeon("zombi", ra); var ca: Enemigo = enemigos[-1]; ca.global_position = jugador.global_position + Vector3(4, 0.2, 0); ca.t_rasgo = 0.0; var nor: float = float(Partida.ENEMIGO.zombi.vida) * Partida.super_v; ok.call("campeon %s" % ra, ca.rasgo == ra and is_equal_approx(ca.vida_max, nor * 6.5) and ca.aro != null); await get_tree().create_timer(1.7).timeout
+		match ra:
+			"blindado": var w0 := ca.vida; ca.recibir(10.0, Vector3.ZERO, false); ok.call("   para la mitad", is_equal_approx(w0 - ca.vida, 4.5))
+			"eterno": ca.vida = ca.vida_max * 0.5; ca.t_ileso = 9.0; ca.set_physics_process(false); ca._poder(1.0); ok.call("   se cura", ca.vida > ca.vida_max * 0.54); ca.set_physics_process(true)
+			"ardiente": ca.t_rasgo = 0.0; ca.estado = "va"; ca._poder(0.01); await get_tree().create_timer(0.9).timeout; ok.call("   deja fuego", not charcos.is_empty())
+			"invocador": ca.t_rasgo = 0.0; ca._poder(0.01); ok.call("   llama zombis", enemigos.size() > nn + 1)
+		var su := sueltos.size(); if is_instance_valid(ca) and not ca.muerto: ca.recibir(1e9, Vector3(1, 0, 0), true)
+		await get_tree().create_timer(0.4).timeout; ok.call("   suelta premio", sueltos.size() > su or sueltos.size() >= 2)
 	jugador.invul = 0.0; jugador.vida = 1.0; bonos.clear(); jugador.recibir(99.0, Vector3.ZERO); await get_tree().create_timer(2.8, true, false, true).timeout; ok.call("resumen y record", modo == "muerto" and hud.p_fin.visible and int(Partida.d.super.ola) == 3)
 	Partida.set_meta("paso", 2); hud.p_fin.get_meta("v").get_child(-1).pressed.emit()
 
@@ -334,8 +343,9 @@ func _punto_libre() -> Vector3:
 		if s > md or i == 0: md = s; mejor = p
 	mejor.y = mundo.suelo(mejor) + 0.05; return mejor
 
-func crear(t: String, p := Vector3.INF, almas := -1) -> Enemigo:
-	var e := Enemigo.new(); e.preparar(self, t, isla); if almas >= 0: e.almas = almas
+func crear(t: String, p := Vector3.INF, almas := -1, rasgo := "") -> Enemigo:
+	var e := Enemigo.new(); e.preparar(self, t, isla); if rasgo != "": e.campeon(rasgo)
+	if almas >= 0: e.almas = almas
 	if p == Vector3.INF: p = _punto_libre()
 	e.position = p; add_child(e); enemigos.append(e); e.reset_physics_interpolation(); return e
 
@@ -514,6 +524,7 @@ func grandes() -> Array:
 
 func jefe_cae() -> void:
 	## Finale in five beats: frozen last blow, the boss's own way of dying, light breaking out, silence and blast, the hero.
+	if sup: sup.jefe_muere(golem); return
 	var g: Jefe = golem; enemigos.erase(g); cola = []; modo = "cine"; jugador.invul = 99.0; jugador.estado = "cine"; jugador.cargado = false; jugador._aura(false); jugador.tajo.visible = false; saltar = false; bonos.clear(); hud.jefe(0.0); hud.bandas(true); Sfx.musica(0.0, 0.0, 0.0)
 	for e in enemigos.duplicate(): if e is Enemigo: e.recibir(99999, Vector3(0, 4, 0), true)
 	for t in tiros: t.m.queue_free()
@@ -576,15 +587,15 @@ func _bonos(dt: float) -> void:
 		if s.t <= 0.0: sueltos.erase(s); s.n.queue_free()
 	for c in charcos.duplicate():
 		c.t -= dt; c.tic -= dt; var v: Vector3 = c.p - jugador.global_position; v.y = 0
-		if c.tic <= 0.0: c.tic = 0.35; Fx.particulas("magia", c.p + Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1)), Vector3.UP, Color("7dffb0"), 1.5); if v.length() < c.r: jugador.recibir(c.x, c.p, 1.0)
+		if c.tic <= 0.0: c.tic = 0.35; Fx.particulas("magia", c.p + Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1)), Vector3.UP, c.get("col", Color("7dffb0")), 1.5); if v.length() < c.r: jugador.recibir(c.x, c.p, 1.0)
 		if c.t <= 0.0: charcos.erase(c)
 
 func activar_bono(k: String) -> void:
 	if k == "iman": Sfx.ui("campo", -2.0, 0.6); Fx.anillo(jugador.global_position, 22.0, Color("ff8a9a"), 0.9); Fx.anillo(jugador.global_position, 13.0, Color("8ff0ff"), 0.7)
 	var b: Dictionary = Partida.BONOS[k]; bonos[k] = float(b.dura); hud.rotulo(b.nombre, b.texto, 0.9); Sfx.ui("mejora", -3.0, 1.2); Fx.anillo(jugador.global_position, 7.0, b.color, 0.6); Fx.particulas("magia", jugador.global_position + Vector3(0, 1.2, 0), Vector3.UP, b.color, 2.0); Fx.sacudir(0.35); Fx.lento(0.3, 0.2)
 
-func veneno(p: Vector3, r: float, dura: float, x: float) -> void:
-	Fx.peligro(p, r, 0.7, Color("7dff9a")); get_tree().create_timer(0.7, false).timeout.connect(func(): charcos.append({"p": p, "r": r, "t": dura, "tic": 0.0, "x": x}); Fx.peligro(p, r, dura, Color("5fe08a")); Sfx.en("onda", p, 0.0, 0.6))
+func veneno(p: Vector3, r: float, dura: float, x: float, col := Color("7dff9a")) -> void:
+	Fx.peligro(p, r, 0.7, col); get_tree().create_timer(0.7, false).timeout.connect(func(): charcos.append({"p": p, "r": r, "t": dura, "tic": 0.0, "x": x, "col": col}); Fx.peligro(p, r, dura, col.darkened(0.15)); Sfx.en("onda", p, 0.0, 0.6))
 
 func estallido(p: Vector3, r: float, x: float) -> void:
 	## Bombs hurt everyone, so luring them into a crowd pays off.
@@ -820,7 +831,7 @@ func _process(dt: float) -> void:
 		else: p = cine.p0.lerp(cine.p1, k); m = cine.m0.lerp(cine.m1, k)
 		f = lerpf(cine.f0, cine.f1, k); cam_pos = p; cam_mira = m
 	else:
-		var h := jugador.get_global_transform_interpolated().origin + Vector3(0, 1.75, 0); var d := Vector3(0, 0, 1).rotated(Vector3.RIGHT, pitch).rotated(Vector3.UP, yaw); var L := 8.2 if golem == null or not is_instance_valid(golem) else float([11.5, 13.0, 14.0, 13.5][mundo.mapa]); if not minis.is_empty(): L = 10.5
+		var h := jugador.get_global_transform_interpolated().origin + Vector3(0, 1.75, 0); var d := Vector3(0, 0, 1).rotated(Vector3.RIGHT, pitch).rotated(Vector3.UP, yaw); var L := 8.2 if golem == null or not is_instance_valid(golem) else float({"golem": 11.5, "dragon": 13.0, "payaso": 14.0, "gusano": 13.5}.get(golem.tipo, 12.0)); if not minis.is_empty(): L = 10.5
 		if L > 12.0: h.y += 1.3
 		if rutas.en_ruta: L = 10.5
 		abierto = lerpf(abierto, 2.6 if rutas.en_ruta else 1.0, 1.0 - exp(-4.0 * real)); RenderingServer.global_shader_parameter_set("agujero", abierto)

@@ -5,7 +5,7 @@ const BASE := {"bob": 0.0, "tx": 0.06, "ty": 0.0, "cab": 0.0, "hLx": -0.15, "hLz
 var mat: ShaderMaterial
 var m := 0
 
-func preparar(g, isla: int) -> void: super(g, isla); m = Partida.tema(); tipo = "golem"; pose = BASE.duplicate(); meta = BASE.duplicate(); tono = [Color("ffa060"), Color("7fdcff"), Color("ff8ae0")][m]; tierra = [Color(0.6, 0.5, 0.6), Color(0.85, 0.92, 1.0), Color(0.55, 0.8, 0.7)][m]
+func preparar(g, isla: int) -> void: super(g, isla); m = Partida.tema() if Partida.tema() < 3 else 0; tipo = "golem"; pose = BASE.duplicate(); meta = BASE.duplicate(); tono = [Color("ffa060"), Color("7fdcff"), Color("ff8ae0")][m]; tierra = [Color(0.6, 0.5, 0.6), Color(0.85, 0.92, 1.0), Color(0.55, 0.8, 0.7)][m]
 
 func _ready() -> void:
 	var esc: Node = load(["res://models/golem.glb", "res://models/golem2.glb", "res://models/golem3.glb"][m]).instantiate(); var p := {}

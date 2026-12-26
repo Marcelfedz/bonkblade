@@ -4,6 +4,8 @@ extends Node
 const DURA := 30.0
 ## kind, first wave, weight
 const TROPA := [["zombi", 1, 10], ["zombicorre", 2, 5], ["esbirro", 2, 5], ["calabaza", 3, 3], ["zombigordo", 4, 3], ["mago", 4, 2], ["murci", 5, 4], ["hechicera", 6, 3], ["guerrero", 7, 3], ["bruja", 8, 1.2], ["bomba", 9, 2], ["ballestero", 11, 2]]
+## Every ten waves, one of the big bosses of the adventure
+const GRANDES := ["Magmaw", "Scorchwing", "Mister Boing", "Gulpworm"]
 const JEFES := ["rattle", "clank", "oso", "arana", "topo"]
 ## One-kind waves: kind, name, hint, how many at once, seconds between them at first
 const TEMAS := [["zombicorre", "Estampida", "Solo corredores: no te quedes quieto", 18, 0.55], ["calabaza", "Cosecha maldita", "Solo calabazas: hazlas estallar entre ellas", 16, 0.6], ["murci", "Nube negra", "Solo murciélagos: esquiva los picados", 14, 0.7], ["hechicera", "Aquelarre", "Solo brujas: acércate y no pares", 9, 1.1], ["zombigordo", "Los pesos pesados", "Solo gordos: lentos, pero revientan el suelo", 8, 1.3], ["esbirro", "Revuelta de huesos", "Solo esqueletos, uno detrás de otro", 14, 0.35]]
@@ -30,10 +32,38 @@ func _nueva_ola() -> void:
 	ola += 1; t_ola = DURA; tema = TEMAS[(ola / 5) % TEMAS.size()] if ola % 5 == 3 else []; Partida.super_v = base_v * pow(1.11, ola - 1); Partida.super_d = base_d * pow(1.06, ola - 1); juego.jugador.aliento = false
 	var jefe := ola % 5 == 0; juego.mundo.tono_meta = 1.0 if jefe or not tema.is_empty() else 0.0
 	if not tema.is_empty(): juego.hud.rotulo(tema[1], "Oleada %d  ·  %s" % [ola, tema[2]], 2.4); Sfx.ui("ronda", -2.0, 0.75); Fx.sacudir(0.5)
-	else: juego.hud.rotulo("Oleada %d" % ola, "¡Viene algo grande!" if jefe else {2: "Algunos corren más de lo que parece", 4: "Los gordos revientan el suelo", 6: "Las brujas lanzan de tres en tres", 9: "Atráelos a las bombas"}.get(ola, ""), 1.7); Sfx.ui("ronda", -4.0, 1.0 - 0.01 * minf(ola, 20)); Fx.sacudir(0.25)
+	else: juego.hud.rotulo("Oleada %d" % ola, "¡Un jefe de la aventura!" if ola % 10 == 0 else "¡Viene algo grande!" if jefe else {2: "Algunos corren más de lo que parece", 4: "Los gordos revientan el suelo", 6: "Las brujas lanzan de tres en tres", 9: "Atráelos a las bombas"}.get(ola, ""), 1.7); Sfx.ui("ronda", -4.0, 1.0 - 0.01 * minf(ola, 20)); Fx.sacudir(0.25)
 	if ola > 1: juego.soltar_monedas(juego.jugador.global_position + Vector3(0, 3, 0), 8 + 3 * ola)
-	if jefe: _jefe(JEFES[(ola / 5 - 1) % JEFES.size()])
+	if ola % 10 == 0: _grande((ola / 10 - 1) % GRANDES.size())
+	elif jefe: _jefe(JEFES[(ola / 10) % JEFES.size()])
+	elif tema.is_empty() and ola > 1: for i in mini(1 + ola / 6, 4): get_tree().create_timer(3.0 + 5.0 * i, false).timeout.connect(_campeon)
 	juego.hud.estado_ronda()
+
+func _campeon(clase := "", rasgo := "") -> void:
+	if juego.modo != "ronda" and clase == "": return
+	var ps: Array = ["zombi", "zombicorre", "zombigordo", "hechicera", "esbirro", "guerrero"].filter(func(k): return ola >= {"zombigordo": 4, "hechicera": 6, "guerrero": 7}.get(k, 1)); var rs: Array = Enemigo.RASGOS.keys().filter(func(k): return ola >= {"invocador": 6, "explosivo": 4, "eterno": 4}.get(k, 1))
+	juego.crear(clase if clase != "" else ps.pick_random(), _sitio(), -1, rasgo if rasgo != "" else rs.pick_random())
+
+func _grande(k: int) -> void:
+	## A boss from the adventure steps onto the moor, without its cutscene.
+	if juego.golem and is_instance_valid(juego.golem): return
+	var h: Jugador = juego.jugador; var a := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU); var c: Vector3 = juego.mundo.contener(h.global_position + a * 15.0, 0, true, 9.0); c.y = juego.mundo.suelo(c); var g: Jefe = [Golem, Dragon, Payaso, Gusano][k].new(); juego.golem = g; g.preparar(juego, 0); g.vida_max = 1100.0 * Partida.super_v * pow(1.11, -0.45 * (ola - 10)); g.vida = g.vida_max; g.dano = 15.0 * Partida.super_d; g.almas = int(120 * Partida.mult_almas()); g.position = c; g.mira = (h.global_position - c).normalized(); g.mira.y = 0; g.rotation.y = atan2(g.mira.x, g.mira.z); juego.add_child(g); g.refuerzo = ["zombi", "zombicorre", "zombi", "hechicera"]; g.reset_physics_interpolation(); juego.enemigos.append(g); g.estado = "cine"
+	juego.hud.nombre_jefe(GRANDES[k], "Oleada %d" % ola); juego.hud.jefe(1.0, true); Sfx.musica(0.0, 0.0, 1.0)
+	match k:
+		0: g.position.y = c.y + 22.0; var t := g.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS); t.tween_property(g, "position:y", c.y, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN); t.tween_callback(func(): Fx.sacudir(1.0); Fx.anillo(c, 13.0, g.tono, 0.7); Fx.particulas("cascote", c, Vector3.UP, Color.WHITE, 2.0); Fx.particulas("polvo", c, Vector3.UP, g.tierra, 2.2); Sfx.en("golpe_pesado", c, 8.0, 0.6))
+		1: g.montar(1.7)
+		3: g.cab = c - Vector3(0, 6, 0); g._brota(5.6); g.ondea = 1.0
+	await get_tree().create_timer(1.9, false).timeout; if not is_instance_valid(g) or g.muerto: return
+	g.encender(); g.rugir(); await get_tree().create_timer(1.1, false).timeout; if not is_instance_valid(g) or g.muerto: return
+	g.global_position.y = juego.mundo.suelo(g.global_position); g.meta = g.BASE.duplicate(); g.estado = "va"; g.espera = 0.8
+
+func jefe_muere(g: Jefe) -> void:
+	## Its own death scene, but the horde does not wait for it.
+	if juego.bot: print("[bot] JEFE %s cae en oleada %d t=%.0f vida=%.0f" % [g.tipo, ola, t, juego.jugador.vida])
+	juego.enemigos.erase(g); juego.hud.jefe(-1.0); juego.hud.destello(0.7); Sfx.ui("golpe_pesado", 4.0, 0.6); Fx.lento(0.1, 0.5); var nv := Habilidades.nivel(); Partida.d.bajas = int(Partida.d.bajas) + 1; bajas += 1; Partida.d.xp = int(Partida.d.xp) + int(200 * Partida.super_a); juego._sube_nivel(nv); g._agonia(); await get_tree().create_timer(g.dura_agonia, false).timeout; if not is_instance_valid(g): return
+	g.rayos(1.5); Sfx.ui("carga_final", -2.0); await get_tree().create_timer(1.5, false).timeout; if not is_instance_valid(g): return
+	Sfx.ui("supernova", 0.0); juego.hud.destello(0.8, 0.8); Fx.sacudir(1.0); g._estalla(); juego.golem = null; juego.hud.rotulo("¡%s ha caído!" % GRANDES[clampi(ola / 10 - 1, 0, 99) % GRANDES.size()], "", 1.8); Sfx.ui("tesoro", -3.0); Sfx.musica(0.0, 1.0, 0.0); for b in 2: juego.soltar_bono(Partida.BONOS.keys().pick_random(), juego.mundo.contener(g.global_position + Vector3(4.0 - 8.0 * b, 0, 2), 0, true, 1.5))
+	t_ola = minf(t_ola, 4.0)
 
 func _jefe(id: String) -> void:
 	if not juego.minis.is_empty(): return
@@ -68,8 +98,9 @@ func _sitio() -> Vector3:
 func _physics_process(dt: float) -> void:
 	if juego.modo != "ronda": return
 	t += dt; t_ola -= dt; t_sale -= dt; t_caja -= dt; toque -= dt
-	if t_ola <= 0.0 and (juego.minis.is_empty() or t_ola < -40.0): _nueva_ola()
-	var tope := mini(9 + 2 * ola, 20) if tema.is_empty() else mini(int(tema[3]), 6 + 2 * ola)
+	var hay_jefe: bool = not juego.minis.is_empty() or juego.golem != null
+	if t_ola <= 0.0 and (not hay_jefe or t_ola < -60.0): _nueva_ola()
+	var tope := mini(9 + 2 * ola, 20) if tema.is_empty() else mini(int(tema[3]), 6 + 2 * ola); if juego.golem: tope = 7
 	if t_sale <= 0.0 and juego.enemigos.size() < tope: t_sale = (maxf(0.35, 1.25 - 0.08 * ola) if tema.is_empty() else float(tema[4])) * randf_range(0.7, 1.3); juego.crear(_elige(), _sitio())
 	if toque <= 0.0:
 		toque = 1.0; juego.hud.estado_ronda()
