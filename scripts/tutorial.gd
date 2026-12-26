@@ -71,7 +71,16 @@ func empezar() -> void:
 	if Partida.nivel(ar) == 1 and not Partida.repaso:
 		Partida.d.almas = maxi(int(Partida.d.almas), Partida.coste(ar)); hud.almas(true)
 		if not await _leccion("Toma unas almas. Ven a mi forja y mejora %s." % {"espada": "la espada", "martillo": "el martillo", "ballesta": "la ballesta"}[ar], ["E"], 1, func() -> int: return int(Partida.nivel(ar) > 1)): return
-		if not await _leccion("Buen trabajo. Cierra la forja.", ["Esc"], 1, func() -> int: return int(juego.modo == "libre")): return
+	elif not await _leccion("Ven a mi tienda. Aquí se compra todo.", ["E"], 1, func() -> int: return int(juego.modo == "forja")): return
+	# 7. The rest of the shop: skills and clothes.
+	if not Partida.repaso and Habilidades.puntos() == 0 and Habilidades.gastados() == 0: Partida.d.xp = Habilidades.xp_de(2)
+	var gasta := Habilidades.gastados(); var hay := Habilidades.puntos() > 0
+	if not await _leccion("Las armas cuestan almas. Mira ahora las habilidades.", ["Habilidades"], 1, func() -> int: return int(juego.modo == "arbol")): return
+	if hay and not await _leccion("Tienes un punto: aprende algo.", ["Aprender"], 1, func() -> int: return int(Habilidades.gastados() > gasta)): return
+	if not Partida.repaso and int(Partida.d.monedas) < 150: Partida.d.monedas = 150; hud.monedas(true)
+	if not await _leccion("Vuelve y entra en Aspecto: la ropa se paga con monedas.", ["Volver", "Aspecto"], 1, func() -> int: return int(juego.modo == "vestidor")): return
+	if not await _leccion("Pruébate lo que quieras y pulsa Listo.", ["Listo"], 1, func() -> int: return int(juego.modo != "vestidor")): return
+	if not await _leccion("Vuelve a mi tienda siempre que quieras. Ciérrala y a pelear.", ["Volver"], 1, func() -> int: return int(juego.modo == "libre")): return
 	_fin(true)
 
 func _cuenta(antes: Array, que: String) -> int:

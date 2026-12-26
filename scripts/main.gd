@@ -1007,7 +1007,7 @@ func _alumno(_dt: float) -> void:
 	## Follows the lesson on screen: proves the tutorial can be finished.
 	var c := jugador.ctl; var t: String = hud.lec.t; var p := jugador.global_position; var suelo := jugador.is_on_floor(); c.mov = Vector3.ZERO
 	if t != ruido_leccion: ruido_leccion = t; print("[bot] leccion t=%.0f: %s" % [t_total, t])
-	if hud.lec.ok or fmod(t_total, 0.4) > 0.02 and not t.begins_with("Soy") and not t.begins_with("Mueve") and not t.begins_with("Dale") and not t.begins_with("Toma") and not t.begins_with("Cada"): return
+	if hud.lec.ok or fmod(t_total, 0.4) > 0.02 and not t.begins_with("Soy") and not t.begins_with("Mueve") and not t.begins_with("Dale") and not t.begins_with("Toma") and not t.begins_with("Ven a mi") and not t.begins_with("Cada"): return
 	if t.begins_with("Soy"): c.mov = _hacia(tutorial.meta)
 	elif t.begins_with("Mueve"): yaw += 0.03
 	elif t.begins_with("¡Salta"): c.saltar = suelo
@@ -1017,9 +1017,22 @@ func _alumno(_dt: float) -> void:
 	elif t.begins_with("Salta y"): c.saltar = suelo; c.atacar = not suelo
 	elif t.begins_with("Barra"): c.especial = true
 	elif t.begins_with("Estás"): c.atacar = true
-	elif t.begins_with("Toma") and modo == "libre":
+	elif (t.begins_with("Toma") or t.begins_with("Ven a mi tienda")) and modo == "libre":
 		c.mov = _hacia(mundo.islas[0].forja)
-		if cerca_forja() and jugador.is_on_floor(): abrir_forja(); get_tree().create_timer(0.8).timeout.connect(func(): hud._compra(Partida.d.arma)); get_tree().create_timer(3.5).timeout.connect(cerrar_forja)
+		if cerca_forja() and jugador.is_on_floor(): _compras_alumno()
+func _compras_alumno() -> void:
+	## Goes through the whole shop with its real buttons.
+	abrir_forja(); var pasos: Array = [["compra", 1.0], ["Habilidades", 3.2], ["foto", 1.2], ["aprende", 0.6], ["volver", 2.2], ["Aspecto", 1.6], ["foto", 1.4], ["listo", 1.0], ["cerrar", 2.4]]
+	for q in pasos:
+		await get_tree().create_timer(q[1]).timeout
+		match q[0]:
+			"compra": if not Partida.repaso: hud._compra(Partida.d.arma)
+			"Habilidades", "Aspecto": hud.p_forja.get_meta(q[0]).pressed.emit()
+			"aprende": hud.arbol._sube()
+			"volver": cerrar_arbol()
+			"listo": hud.menu.listo()
+			"cerrar": cerrar_forja()
+			"foto": if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("res://shots/tu_%d.png" % (0 if modo == "arbol" else 1))
 var ruido_leccion := ""
 func _al_muneco(p: Vector3) -> void:
 	var e := tutorial.muneco; if e == null: return

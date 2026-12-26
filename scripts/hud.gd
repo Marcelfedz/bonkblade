@@ -72,7 +72,7 @@ func _ready() -> void:
 		if q: b_arr = r
 		else: b_aba = r
 	raiz.move_child(barras, -1); raiz.move_child(l_jefe, -1)
-	_hacer_forja(); _hacer_titulo(); _hacer_pausa(); _hacer_bonos(); _hacer_leccion(); arbol = Arbol.new(); arbol.hud = self; raiz.add_child(arbol); armas(); almas(); monedas(); fundido(false)
+	_hacer_forja(); _hacer_titulo(); _hacer_pausa(); _hacer_bonos(); _hacer_leccion(); arbol = Arbol.new(); arbol.hud = self; raiz.add_child(arbol); raiz.move_child(p_lec, -1); armas(); almas(); monedas(); fundido(false)
 
 func _l(t: int, f: Font, c: Color, borde := 7) -> Label:
 	var l := Label.new(); l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", t); l.add_theme_color_override("font_color", c); l.add_theme_color_override("font_outline_color", Color(TINTA, 0.85)); l.add_theme_constant_override("outline_size", borde); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; raiz.add_child(l); return l
@@ -113,8 +113,13 @@ func _hacer_leccion() -> void:
 
 func leccion(t: String, teclas: Array, n: int, m: int) -> void:
 	var nueva: bool = t != lec.t; lec = {"t": t, "k": teclas, "n": n, "m": m, "ok": false}; p_lec.visible = t != ""; l_lec.text = t
-	if nueva and t != "": p_lec.scale = Vector2.ONE * 0.8; p_lec.modulate.a = 0.0; var w := create_tween().set_parallel(); w.tween_property(p_lec, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); w.tween_property(p_lec, "modulate:a", 1.0, 0.15); Sfx.ui("ui_ok", -8.0)
-func leccion_ok() -> void: lec.ok = true; p_lec.scale = Vector2.ONE * 1.06; create_tween().tween_property(p_lec, "scale", Vector2.ONE, 0.2)
+	if nueva and t != "": p_lec.scale = Vector2.ONE * 0.8; p_lec.modulate.a = 0.0; var w := create_tween().set_parallel(); w.tween_property(p_lec, "scale", Vector2.ONE * p_lec.get_meta("k", 1.0), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); w.tween_property(p_lec, "modulate:a", 1.0, 0.15); Sfx.ui("ui_ok", -8.0)
+func _sitio_leccion() -> void:
+	## Out of the way: over the shop screens the lesson shrinks into a gap at the top.
+	var m: String = juego.modo; var k := 0.6 if m in ["arbol", "vestidor"] else 0.8 if m == "forja" else 1.0; var c := Vector2(826, 58) if m == "arbol" else Vector2(986, 58) if m == "vestidor" else Vector2(470, 110) if m == "forja" else Vector2(800, 196)
+	p_lec.position = p_lec.position.lerp(c / Vector2(1600, 900) * raiz.size - p_lec.pivot_offset, 0.25); if absf(p_lec.get_meta("k", 1.0) - k) > 0.001: p_lec.set_meta("k", k); create_tween().tween_property(p_lec, "scale", Vector2.ONE * k, 0.2)
+
+func leccion_ok() -> void: lec.ok = true; var k: float = p_lec.get_meta("k", 1.0); p_lec.scale = Vector2.ONE * 1.06 * k; create_tween().tween_property(p_lec, "scale", Vector2.ONE * k, 0.2)
 
 func destello(a := 0.8, dura := 0.4) -> void:
 	var c := ColorRect.new(); c.color = Color(1, 1, 1, a); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; raiz.add_child(c); var t := create_tween().set_ignore_time_scale(true); t.tween_property(c, "color:a", 0.0, dura); t.tween_callback(c.queue_free)
@@ -190,7 +195,8 @@ func _process(dt: float) -> void:
 	if j.t_racha <= 0.0 and l_racha.modulate.a > 0.0: l_racha.modulate.a -= r * 3.0; l_racha2.modulate.a = l_racha.modulate.a
 	var ver: bool = juego.modo in ["libre", "ronda", "muerto", "tutorial"]; for k in ranuras: ranuras[k].visible = ver
 	for l in [l_almas, l_mon, l_ronda, l_ronda2, l_poder]: l.visible = ver or (l == l_almas and juego.modo == "forja")
-	l_racha.visible = ver; l_racha2.visible = ver; l_pista.visible = ver; p_lec.queue_redraw(); barras.queue_redraw(); var act: Array = juego.bonos.keys()
+	l_racha.visible = ver; l_racha2.visible = ver; l_pista.visible = ver; p_lec.queue_redraw(); if p_lec.visible: _sitio_leccion()
+	barras.queue_redraw(); var act: Array = juego.bonos.keys()
 	for k in bono_ic:
 		var c: Control = bono_ic[k]; var i := act.find(k); c.visible = i >= 0 and ver
 		if c.visible: var x := (i - (act.size() - 1) / 2.0) * 90.0 - 39.0; c.offset_left = x; c.offset_right = x + 78; c.queue_redraw()
