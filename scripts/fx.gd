@@ -124,7 +124,11 @@ func peligro(pos: Vector3, radio: float, dura: float, col := Color("ff4438"), me
 	var m := _disco(1 if medio >= PI else 2, col); m.material_override.set_shader_parameter("medio", medio); add_child(m); m.global_position = pos + Vector3(0, 0.16, 0); m.rotation.y = giro; m.scale = Vector3.ONE * radio; m.reset_physics_interpolation()
 	var t := m.create_tween(); t.tween_method(func(x: float): m.material_override.set_shader_parameter("t", x), 0.0, 1.0, dura); t.tween_callback(m.queue_free); return m
 
+var suave := false            # set around rapid light hits: they may not turn the target into a strobe
 func flash(nodo: Node3D, s := 0.08, mat: Material = null) -> void:
+	if suave:
+		var ya := Time.get_ticks_msec(); if ya - int(nodo.get_meta("t_flash", -9999)) < 420: return
+		nodo.set_meta("t_flash", ya); s = 0.05
 	var mm := mat if mat else blanco
 	var ms: Array = nodo.get_meta("mallas") if nodo.has_meta("mallas") else nodo.find_children("*", "MeshInstance3D", true, false)
 	for m in ms: m.material_overlay = mm

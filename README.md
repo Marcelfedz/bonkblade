@@ -27,7 +27,7 @@
 
 ## What you do in it
 
-- **Fight.** Sword, hammer and crossbow, each with five forms that change how it looks and what it does: ice waves, burning enemies, chain lightning.
+- **Fight.** Sword, hammer, crossbow and flamethrower, each with five forms that change how it looks and what it does: ice waves, burning enemies, chain lightning.
 - **Go big.** Hits fill your power bar. Press **F** to charge up and the next blow is your special.
 - **Outsmart.** Every mini boss has a trick: break the king's guard, make the knight run into a wall, watch the teddy split in two.
 - **Forge.** Spend the souls of your enemies with Grumbolt the smith. Upgrades survive defeat, and they never run out.
@@ -70,7 +70,7 @@ The interface is in Spanish for now. A tutorial teaches the controls on your fir
 | Charge the special | F or right click | Y |
 | Skill | R | Stick click |
 | Skill map | H | |
-| Change weapon | 1, 2, 3 or Q | LB / RB |
+| Change weapon | 1, 2, 3, 4 or Q | LB / RB |
 | Forge and bell | E | D-pad up |
 | Pause | Esc | Start |
 

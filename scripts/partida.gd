@@ -3,14 +3,17 @@ extends Node
 const RUTA := "user://cielo_roto.json"       # first save; the others add _2, _3...
 const HUECOS := 6
 const HISTORIA := 4            # maps of the adventure; the one after them is survival
-const ORDEN := ["espada", "martillo", "ballesta"]
+const ORDEN := ["espada", "martillo", "ballesta", "lanzallamas"]
 const ARMAS := {
 	"espada": {"nombre": "Espada", "tiers": ["Rusty Poker", "Kingsteel", "Frostfang", "Magmablade", "Starsplitter"], "dano": [12, 19, 29, 44, 66], "coste": [40, 30, 90, 200, 420], "largo": [1.26, 1.44, 1.55, 1.68, 1.95], "alcance": 3.0, "texto": "Rápida. Tres golpes encadenados."},
 	"martillo": {"nombre": "Martillo", "tiers": ["Quarry Bonker", "Guard Mauler", "Icebreaker", "Volcano Fist", "Sundowner"], "dano": [27, 42, 64, 97, 145], "coste": [45, 50, 110, 230, 460], "largo": [1.6, 1.6, 1.65, 1.65, 1.7], "alcance": 3.3, "texto": "Lento y brutal. El segundo golpe revienta el suelo."},
 	"ballesta": {"nombre": "Ballesta", "tiers": ["Twigshot", "Siegebow", "Borealis", "Scorcher", "Constellation"], "dano": [11, 17, 26, 39, 58], "coste": [60, 45, 100, 210, 430], "largo": [1, 1, 1, 1, 1], "alcance": 20.0, "texto": "A distancia. Dispara sin dejar de moverte."},
+	"lanzallamas": {"nombre": "Lanzallamas", "tiers": ["Backyard Burner", "Toastmaster", "Frostbreath", "Dragonsneeze", "Sunspitter"], "dano": [3, 5, 8, 12, 18], "coste": [80, 50, 105, 220, 440], "largo": [1, 1, 1, 1, 1], "alcance": 6.2, "texto": "Mantén el clic y quema a todos los de delante. Si abusas, se recalienta."},
 }
 const PODER := ["", "", "Hielo: el último golpe lanza una onda cortante", "Fuego: los enemigos arden", "Rayo: cada golpe salta a otro enemigo"]
 const PODER_B := ["", "", "Hielo: el virote atraviesa enemigos", "Fuego: los enemigos arden", "Rayo: tres virotes por disparo"]
+const PODER_L := ["", "", "Hielo: el fuego azul frena a los enemigos", "Fuego: llega más lejos y quema el doble", "Rayo: las llamas saltan a otro enemigo"]
+const LLAMA := [Color("ff8a2e"), Color("ffb23a"), Color("58c8ff"), Color("ff5a1e"), Color("b07bff")]
 const COLOR := [Color("cfd6df"), Color("ffe9b0"), Color("5fd0ff"), Color("ff8a2e"), Color("b48bff")]
 const VIDA_COSTE := [25, 55, 110, 190, 300]
 const ENERGIA_COSTE := [30, 75, 150]
@@ -179,7 +182,7 @@ func _cargar(j: Dictionary) -> void:
 		d.comprado = ["cabeza:" + String(d.look.cabeza), "espalda:" + String(d.look.espalda)]; d.monedas = mini(1500, int(d.bajas) + 100 * int(d.jefes))
 
 func nueva() -> void:
-	d = {"almas": 0, "espada": 1, "martillo": 0, "ballesta": 0, "vida": 0, "energia": 0, "arma": "espada", "isla": 0, "ronda": 0, "mundo": 0, "mundo_max": 0, "vueltas": [0, 0, 0, 0, 0], "avance": [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], "previo": 0, "super": {}, "jefes": 0, "bajas": 0, "monedas": 0, "comprado": [], "tesoros": [], "tutorial": false, "nombre": "", "tiempo": 0.0, "xp": 0, "hab": {}, "activa": "",
+	d = {"almas": 0, "espada": 1, "martillo": 0, "ballesta": 0, "lanzallamas": 0, "vida": 0, "energia": 0, "arma": "espada", "isla": 0, "ronda": 0, "mundo": 0, "mundo_max": 0, "vueltas": [0, 0, 0, 0, 0], "avance": [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], "previo": 0, "super": {}, "jefes": 0, "bajas": 0, "monedas": 0, "comprado": [], "tesoros": [], "tutorial": false, "nombre": "", "tiempo": 0.0, "xp": 0, "hab": {}, "activa": "",
 		"look": {"heroe": "Knight", "ropa": -1, "capa": -1, "piel": -1, "pelo": -1, "cabeza": "propio", "espalda": "capa", "traje": "normal"}, "sens": 1.0, "volumen": 0.8}
 
 func guardar() -> void:

@@ -18,6 +18,11 @@ const SITIO_F := Vector3(-0.62, 0.98, 0.25)      # at the right hip, clear of th
 var disparando := false
 var giro_c := 0.0
 var t_fuego := 0.0
+var calor := 0.0              # flamethrower: at 1 it chokes until it cools down
+var ahogado := false
+var llama: GPUParticles3D
+var t_llama := 0.0
+var tic_l := 0
 var vida := 100.0
 var energia := 0.0
 var estado := "mover"        # mover, atacar, esquivar, girar, herido, muerto, cine
@@ -82,7 +87,7 @@ func _ready() -> void:
 	burbuja = MeshInstance3D.new(); var bm := SphereMesh.new(); bm.radius = 1.55; bm.height = 3.1; burbuja.mesh = bm; bm.radial_segments = 40; bm.rings = 20; var bs := ShaderMaterial.new(); bs.shader = load("res://shaders/escudo.gdshader"); bs.render_priority = 4; burbuja.material_override = bs; burbuja.position.y = 1.15; burbuja.visible = false; burbuja.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(burbuja)
 	for i in 3: var pl := Modelos.pieza("bono_escudo"); pl.scale = Vector3.ONE * 0.62; pl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; pl.visible = false; add_child(pl); placas.append(pl)
 	aura = ShaderMaterial.new(); aura.shader = load("res://shaders/aura.gdshader"); brasas = GPUParticles3D.new(); brasas.amount = 46; brasas.lifetime = 0.8; brasas.emitting = false; brasas.local_coords = false; brasas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var bp := ParticleProcessMaterial.new(); Fx._mat(bp, 1.2, 3.4, 18.0, 4.0, 0.5, 1.3); bp.direction = Vector3.UP; bp.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING; bp.emission_ring_axis = Vector3.UP; bp.emission_ring_radius = 0.95; bp.emission_ring_inner_radius = 0.6; bp.emission_ring_height = 0.2; brasas.process_material = bp; brasas.draw_pass_1 = Fx._caja(Vector3(0.075, 0.42, 0.075)); var bmt := StandardMaterial3D.new(); bmt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; bmt.vertex_color_use_as_albedo = true; brasas.material_override = bmt; add_child(brasas); columna = MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 1.15; cm.bottom_radius = 0.95; cm.height = 3.0; cm.cap_top = false; cm.cap_bottom = false; columna.mesh = cm; columna.position.y = 1.5; columna.visible = false; columna.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var cs := ShaderMaterial.new(); cs.shader = load("res://shaders/haz.gdshader"); columna.material_override = cs; add_child(columna)
-	luz = OmniLight3D.new(); luz.omni_range = 5.5; luz.light_energy = 0.0; luz.position = Vector3(0, 1.5, 0); add_child(luz)
+	_monta_llama(); luz = OmniLight3D.new(); luz.omni_range = 5.5; luz.light_energy = 0.0; luz.position = Vector3(0, 1.5, 0); add_child(luz)
 	vestir(); vida = Partida.vida_max()
 
 func vestir() -> void:
@@ -101,7 +106,7 @@ func equipar(a: String) -> void:
 	var cambia := arma != a; arma = a; Partida.d.arma = a
 	if malla_arma: malla_arma.queue_free()
 	malla_arma = Modelos.pieza("%s%d" % [a, Partida.tier(a)]); mano.add_child(malla_arma)
-	if a == "ballesta": malla_arma.rotation = Vector3(PI / 2, 0, 0); malla_arma.quaternion = Quaternion(0, 0.7071, 0, 0.7071); malla_arma.position = Vector3(-0.1, 0, 0)
+	if a in ["ballesta", "lanzallamas"]: malla_arma.rotation = Vector3(PI / 2, 0, 0); malla_arma.quaternion = Quaternion(0, 0.7071, 0, 0.7071); malla_arma.position = Vector3(-0.1, 0, 0)
 	tajo.material_override.set_shader_parameter("color", Partida.color(a)); paso_combo = 0; if cargado: _aura.call_deferred(true)
 	if not cargado: luz.light_color = Partida.color(a); luz.light_energy = 0.9 if Partida.nivel(a) >= 3 else 0.0
 	if cambia and is_inside_tree(): Sfx.en("tajo0", global_position, -8.0, 1.5); malla_arma.scale = Vector3.ONE * 0.3; create_tween().tween_property(malla_arma, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -148,7 +153,7 @@ func _physics_process(dt: float) -> void:
 			elif buffer > 0.0:
 				if cargado: _especial()
 				elif aire: _picado()
-				else: _atacar()
+				elif arma != "lanzallamas": _atacar()
 		"atacar": v = _en_ataque(dt, v, quiere)
 		"girar":
 			reloj -= dt; _tic -= dt; _giro_t += dt; v = v.move_toward(quiere * 6.0, dt * 40.0)
@@ -330,39 +335,114 @@ func _mira_fuego(alcance: float) -> Node3D:
 	girar_a(dir); return null
 
 func _fuego(dt: float) -> void:
-	var af := "minigun" if juego.bonos.has("minigun") and not estado in ["muerto", "cine"] else ""
-	if af != "": buffer = 0.0
-	if (fuego_m != null) != (af != ""):
-		if fuego_m: fuego_m.queue_free(); fuego_m = null
-		else:
-			fuego_m = Modelos.pieza("mini_cuerpo"); canones = Modelos.pieza("mini_canon"); fuego_m.add_child(canones); fuego_m.scale = Vector3.ONE * 1.55; modelo.add_child(fuego_m); fuego_m.position = SITIO_F; fogonazo = _hace_fogonazo(); fuego_m.add_child(fogonazo); fogonazo.position.z = 1.15
+	var vivo := not estado in ["muerto", "cine"]; t_llama -= dt; t_fuego -= dt
+	var af := "minigun" if juego.bonos.has("minigun") and vivo else ""
+	if af == "minigun": buffer = 0.0
+	elif arma == "lanzallamas" and vivo and not cargado:
+		if ctl.mantiene and estado == "mover" and not ahogado: t_llama = 0.22
+		elif ctl.atacar and ahogado: Sfx.en("vapor", global_position, -10.0, 1.4)
+		if t_llama > 0.0: af = "lanzallamas"
+	var hay: String = fuego_m.get_meta("af") if fuego_m else ""
+	if hay != af:
+		if fuego_m: fuego_m.queue_free(); fuego_m = null; canones = null; fogonazo = null
+		if af == "minigun":
+			fuego_m = Modelos.pieza("mini_cuerpo"); canones = Modelos.pieza("mini_canon"); fuego_m.add_child(canones); fuego_m.scale = Vector3.ONE * 1.55; fogonazo = _hace_fogonazo(); fuego_m.add_child(fogonazo); fogonazo.position.z = 1.15
+		elif af == "lanzallamas": fuego_m = Modelos.pieza("lanzallamas%d" % Partida.tier(arma)); fuego_m.scale = Vector3.ONE * 1.4
+		if fuego_m: fuego_m.set_meta("af", af); modelo.add_child(fuego_m); fuego_m.position = SITIO_F
 		if malla_arma: malla_arma.visible = fuego_m == null
-	disparando = af != "" and ctl.mantiene and estado == "mover"
+	disparando = af != "" and ctl.mantiene and estado == "mover" and not (af == "lanzallamas" and ahogado)
 	var apunta := af != "" and estado == "mover"
 	if apunta and not torso.is_playing(): torso.play("apunta", 0.1)
 	elif not apunta and torso.is_playing(): torso.stop(true)
-	if af == "": giro_c = 0.0; return
+	_soplar(dt, af == "lanzallamas" and disparando); _ametrallar(dt, af == "minigun")
+
+func _ametrallar(dt: float, si: bool) -> void:
+	if not si: giro_c = 0.0; return
 	if disparando and giro_c < 0.05: Sfx.en("canones", global_position, -4.0)
-	giro_c = move_toward(giro_c, 1.0 if disparando else 0.0, dt * (4.0 if disparando else 1.6)); canones.rotation.z += dt * 34.0 * giro_c; t_fuego -= dt
+	giro_c = move_toward(giro_c, 1.0 if disparando else 0.0, dt * (4.0 if disparando else 1.6)); canones.rotation.z += dt * 34.0 * giro_c
 	if not disparando or giro_c < 0.7: return
 	var e := _mira_fuego(24.0)
 	if t_fuego > 0.0: return
 	t_fuego = 0.07 / (1.35 if juego.bonos.has("furia") else 1.0); var p: Vector3 = fuego_m.global_transform * Vector3(0, 0, 1.0); var d := mira
 	if e: d = (e.global_position + Vector3(0, e.alto * 0.5 + (e.vuela if e is Enemigo else 0.0), 0) - p).normalized()
 	d = (d + Vector3(randf_range(-0.05, 0.05), randf_range(-0.03, 0.03), randf_range(-0.05, 0.05))).normalized()
-	juego.proyectil(p, d, Partida.fuerza() * 0.5, "posta", Color("ffc04a"), 27.0); Sfx.en("metralla", p, -5.0, 1.0, 0.08, 0.05); Fx.particulas("chispa", p, mira, Color("ffd97a"), 0.6); Fx.sacudir(0.05); Fx.empujon(-mira * 0.03); fuego_m.position = SITIO_F - Vector3(0, 0, 0.07 * randf()); fogonazo.visible = true; fogonazo.rotation.z = randf() * TAU; fogonazo.scale = Vector3.ONE * randf_range(0.8, 1.35); get_tree().create_timer(0.035, false).timeout.connect(func(): if is_instance_valid(fogonazo): fogonazo.visible = false); luz.light_color = Color("ffb84a"); luz.light_energy = 2.6; create_tween().tween_property(luz, "light_energy", 0.0, 0.08)
+	juego.proyectil(p, d, Partida.fuerza() * 0.5, "posta", Color("ffc04a"), 27.0); Sfx.en("metralla", p, -5.0, 1.0, 0.08, 0.05); Fx.particulas("chispa", p, mira, Color("ffd97a"), 0.6); Fx.sacudir(0.05); Fx.empujon(-mira * 0.03); _destella(Color("ffb84a"), 0.08)
+	var fo := fogonazo; fuego_m.position = SITIO_F - Vector3(0, 0, 0.07 * randf()); fo.visible = true; fo.rotation.z = randf() * TAU; fo.scale = Vector3.ONE * randf_range(0.8, 1.35); get_tree().create_timer(0.035, false).timeout.connect(func(): if is_instance_valid(fo): fo.visible = false)
 
-func picar(e, x: float, empuje: Vector3, col: Color, sonido := "golpe") -> void:
+func _destella(c: Color, s: float) -> void:
+	luz.light_color = c; luz.light_energy = 2.6; var t := create_tween(); t.tween_property(luz, "light_energy", 0.9 if Partida.nivel(arma) >= 3 else 0.0, s); t.tween_callback(func(): luz.light_color = Partida.color(arma))
+
+func _monta_llama() -> void:
+	llama = GPUParticles3D.new(); llama.amount = 110; llama.lifetime = 0.45; llama.emitting = false; llama.local_coords = false; llama.fixed_fps = 60; llama.interpolate = true; llama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; llama.visibility_aabb = AABB(Vector3.ONE * -12, Vector3.ONE * 24)
+	var p := ParticleProcessMaterial.new(); p.direction = Vector3(0, 0, 1); p.spread = 7.5; p.initial_velocity_min = 16.0; p.initial_velocity_max = 21.0; p.damping_min = 5.0; p.damping_max = 10.0; p.gravity = Vector3(0, 3.0, 0); p.scale_min = 0.8; p.scale_max = 1.25
+	var ct := CurveTexture.new(); var cu := Curve.new(); cu.max_value = 2.0; cu.add_point(Vector2(0, 0.2)); cu.add_point(Vector2(0.4, 0.85)); cu.add_point(Vector2(1, 1.95)); ct.curve = cu; p.scale_curve = ct
+	var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 1)); g.set_color(1, Color(1, 1, 1, 0)); var gt := GradientTexture1D.new(); gt.gradient = g; p.color_ramp = gt; llama.process_material = p
+	var q := QuadMesh.new(); q.size = Vector2.ONE * 1.05; llama.draw_pass_1 = q; var m := ShaderMaterial.new(); m.shader = load("res://shaders/llama.gdshader"); m.set_shader_parameter("ruido", Fx.ruido); m.render_priority = 2; llama.material_override = m; add_child(llama)
+
+func alcance_llama() -> float: return float(Partida.ARMAS.lanzallamas.alcance) * (1.2 if Partida.nivel("lanzallamas") >= 4 else 1.0)
+
+func _soplar(dt: float, si: bool) -> void:
+	## A cone of fire that hits everyone in front eight times a second.
+	llama.emitting = si; calor = clampf(calor + (dt / 4.5 if si else -dt / 2.4), 0.0, 1.0)
+	if ahogado and calor < 0.35: ahogado = false; Sfx.ui("ui_ok", -8.0, 1.3)
+	if not si: return
+	if calor >= 1.0: ahogado = true; Sfx.en("vapor", global_position, 2.0); Fx.particulas("polvo", fuego_m.global_transform * Vector3(0, 0.1, 0.6), Vector3.UP, Color(0.9, 0.9, 0.95), 1.3); Fx.texto(global_position + Vector3(0, 2.9, 0), "¡Recalentado!", 36, Color("ffb08a")); return
+	var n := Partida.nivel(arma); var col: Color = Partida.LLAMA[Partida.tier(arma) - 1]; var al := alcance_llama(); _mira_fuego(al + 1.5); var p: Vector3 = fuego_m.global_transform * Vector3(0, 0, 0.75)
+	llama.global_transform = Transform3D(Basis.looking_at(-mira, Vector3.UP), p); llama.material_override.set_shader_parameter("color", col); llama.speed_scale = al / 6.2; luz.light_color = col; luz.light_energy = 2.2 + randf()
+	if t_fuego > 0.0: return
+	t_fuego = 0.12 / (1.35 if juego.bonos.has("furia") else 1.0); tic_l += 1; Sfx.en("llamas", p, -7.0, 1.0, 0.12, 0.2); Fx.sacudir(0.03); var salta := n >= 5 and tic_l % 4 == 0; var x := Partida.dano(arma) * (1.0 + Habilidades.pct("h2"))
+	for e in juego.enemigos.duplicate():
+		if e.muerto or e is Enemigo and e.oculto: continue
+		var v: Vector3 = e.global_position - global_position; var dy := v.y; v.y = 0; var l := v.length()
+		if l - e.radio > al or absf(dy) > 5.0 or l > 1.2 + e.radio and mira.angle_to(v) > 0.4 + e.radio / l: continue
+		picar(e, x, v.normalized() * 2.5 if tic_l % 6 == 0 else Vector3.ZERO, col, "", tic_l % 2 == 0, 0.35)
+		if not is_instance_valid(e) or e.muerto: continue
+		e.arder(x * (1.4 if n >= 4 else 0.7))
+		if n >= 3 and e is Enemigo: e.helado = maxf(e.helado, 0.5)
+		if salta:
+			for o in juego.enemigos.duplicate():
+				if o == e or o.muerto or o is Enemigo and o.oculto or o.global_position.distance_to(e.global_position) > 6.0: continue
+				salta = false; Fx.rayo(e.global_position + Vector3(0, 1.1, 0), o.global_position + Vector3(0, 1.1, 0), col); Sfx.en("rayo", p, -8.0); picar(o, x * 2.5, Vector3.ZERO, col, "", true, 0.0); break
+	if juego.modo == "libre": for i in 3: juego.rutas.romper(global_position + mira * (1.4 + 1.9 * i), 1.0)
+	var c: Vector3 = juego.mundo.islas[juego.isla].campana - global_position; c.y = 0
+	if juego.modo == "libre" and juego.interludio == "" and c.length() < al and mira.angle_to(c) < 0.35: juego.campana()
+
+func _tornado(po: float) -> void:
+	## Special: a whirl of fire that walks ahead, drags the small ones in and bursts.
+	var col: Color = Partida.LLAMA[Partida.tier(arma) - 1]; var x := Partida.dano(arma) * 5.0 * po * (1.0 + Habilidades.pct("h2")); var n := Node3D.new(); juego.add_child(n); n.global_position = global_position + mira * 2.4; var d := mira; var capas: Array = []
+	for i in 3:
+		var m := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 2.9 - 0.75 * i; cy.bottom_radius = 0.9 - 0.2 * i; cy.height = 6.4 - 0.7 * i; cy.cap_top = false; cy.cap_bottom = false; cy.radial_segments = 28; cy.rings = 6; m.mesh = cy; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var s := ShaderMaterial.new(); s.shader = load("res://shaders/tornado.gdshader"); s.set_shader_parameter("ruido", Fx.ruido); s.set_shader_parameter("color", col.lerp(Color("ffe08a"), 0.2 * i)); s.set_shader_parameter("semilla", 0.31 * i); s.set_shader_parameter("alto", cy.height); s.render_priority = 2 + i; m.material_override = s; m.position.y = cy.height / 2.0; n.add_child(m); capas.append(m)
+	var l := OmniLight3D.new(); l.light_color = col; l.light_energy = 4.0; l.omni_range = 11.0; l.position.y = 2.5; n.add_child(l); n.global_position.y = juego.mundo.suelo(n.global_position); n.reset_physics_interpolation(); n.scale = Vector3(0.2, 0.05, 0.2); n.create_tween().tween_property(n, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); Sfx.en("explosion", n.global_position, 2.0, 1.2); Sfx.en("fuego", n.global_position, 6.0, 0.8); Fx.sacudir(0.7); Fx.anillo(global_position, 6.0, col, 0.5)
+	var t := 0.0; var tic := 0.0; var dt := 1.0 / Engine.physics_ticks_per_second
+	while t < 2.6:
+		await get_tree().physics_frame; if not is_instance_valid(n) or not is_inside_tree(): return
+		if get_tree().paused: continue
+		t += dt; tic -= dt; var p: Vector3 = juego.mundo.contener(n.global_position + d * 5.6 * dt, juego.isla, true, 1.5); p.y = juego.mundo.suelo(p); n.global_position = p; for i in 3: capas[i].rotation.y -= dt * (7.0 + 3.0 * i)
+		if tic > 0.0: continue
+		tic = 0.2; Fx.particulas("fuego", p + Vector3(randf_range(-1, 1), 0.4, randf_range(-1, 1)), Vector3.UP, col, 1.6); Sfx.en("llamas", p, -2.0, 0.7, 0.1, 0.1)
+		for e in juego.enemigos.duplicate():
+			if e.muerto or e is Enemigo and e.oculto: continue
+			var v: Vector3 = p - e.global_position; v.y = 0; var q: float = v.length() - e.radio
+			if q < 7.0 and e is Enemigo and e.rasgo == "" and not e.tipo in ["caja", "nido"]: e.impulso += v.normalized() * 3.2
+			if q < 3.2: picar(e, x, Vector3.ZERO, col, "golpe", true, 0.0); if is_instance_valid(e) and not e.muerto: e.arder(x * 0.2)
+	var f := n.global_position; Fx.anillo(f, 8.0, col, 0.6); Fx.particulas("fuego", f + Vector3(0, 1, 0), Vector3.UP, col, 2.2); Fx.sacudir(0.6); Sfx.en("explosion", f, 4.0, 0.9)
+	for e in juego.enemigos.duplicate(): if not e.muerto and e.global_position.distance_to(f) < 4.5 + e.radio: var v: Vector3 = e.global_position - f; v.y = 0; picar(e, x * 2.5, v.normalized() * 9.0 + Vector3(0, 4, 0), col, "golpe", true, 0.0)
+	var tw := n.create_tween(); tw.tween_property(n, "scale", Vector3(1.6, 0.02, 1.6), 0.25); tw.tween_callback(n.queue_free)
+
+func picar(e, x: float, empuje: Vector3, col: Color, sonido := "golpe", ve := true, poder := 0.7) -> void:
 	## A light hit, for things that hit many times a second: no freeze, little noise.
 	if e.muerto or e is Enemigo and e.oculto: return
 	var crit := randf() < 0.06 + Habilidades.pct("g3"); var k := 1.0 + (Habilidades.pct("g5") if "vida_max" in e and e.vida < e.vida_max * 0.33 else 0.0); x *= k * (1.4 if t_grito > 0.0 else 1.0) * (1.7 if crit else 1.0) * randf_range(0.92, 1.08) * (0.5 if e is Jefe or e is Mini else 1.0)
 	if juego.bonos.has("calavera"): x = e.vida + 1.0 if e is Enemigo else x * 2.0; crit = true
-	var p: Vector3 = e.global_position + Vector3(0, e.alto * 0.55 + (e.vuela if e is Enemigo else 0.0), 0); racha += 1; t_racha = 2.6; energia = minf(Partida.energia_max(), energia + 0.7 * (1.0 + Habilidades.pct("h1"))); juego.hud.racha(racha)
-	Fx.particulas("chispa", p, -mira + Vector3(0, 0.6, 0), col, 0.6); Fx.numero(p + Vector3(randf_range(-0.4, 0.4), e.alto * 0.5, 0), x, crit); if sonido != "": Sfx.azar(sonido, 3, p, -9.0, 1.3)
-	e.recibir(x, empuje, false, crit)
+	var p: Vector3 = e.global_position + Vector3(0, e.alto * 0.55 + (e.vuela if e is Enemigo else 0.0), 0); energia = minf(Partida.energia_max(), energia + poder * (1.0 + Habilidades.pct("h1")))
+	if ve: racha += 1; t_racha = 2.6; juego.hud.racha(racha); Fx.particulas("chispa", p, -mira + Vector3(0, 0.6, 0), col, 0.6); Fx.numero(p + Vector3(randf_range(-0.4, 0.4), e.alto * 0.5, 0), x * (1.0 if sonido != "" else 2.0), crit)
+	if sonido != "": Sfx.azar(sonido, 3, p, -9.0, 1.3)
+	Fx.suave = true; e.recibir(x, empuje, false, crit); Fx.suave = false
 
 func herir(e, mult: float, empuje: Vector3, fin: bool, cadena := true) -> void:
 	if e is Enemigo and e.oculto: return
+	if arma == "lanzallamas": mult *= 3.0      # its numbers are per lick of flame; a dive is a whole blow
 	var crit := sed or randf() < (0.1 if not fin else 0.22) + Habilidades.pct("g3"); sed = false; var x := Partida.dano(arma) * mult * _pericia(e, fin) * randf_range(0.92, 1.08) * (1.7 if crit else 1.0); var col := Partida.color(arma); var n := Partida.nivel(arma); var letal: bool = juego.bonos.has("calavera")
 	if letal: x = e.vida + 1.0 if e is Enemigo else x * 2.0; crit = true; col = Color("ff4d5e")
 	var p: Vector3 = e.global_position + Vector3(0, e.alto * 0.55 + (e.vuela if e is Enemigo else 0.0), 0) - empuje.normalized() * e.radio * 0.6
@@ -401,8 +481,9 @@ func _especial() -> void:
 	var po := 1.0 + Habilidades.pct("h5"); especial_k = po; if Habilidades.rango("h8") > 0 and randf() < 0.34: energia = minf(Partida.energia_max(), energia + 50.0); Fx.texto(global_position + Vector3(0, 4.0, 0), "¡Eco!", 38, Color("d8b0ff"))
 	cargado = false; _aura(false); dados = {}; Fx.fov_extra = 9.0; invul = maxf(invul, 0.5); buffer = 0.0; var c := Partida.color(arma); var e := objetivo(mira, 14.0)
 	if e: var h: Vector3 = e.global_position - global_position; h.y = 0; girar_a(h)
-	Fx.texto(global_position + Vector3(0, 3.1, 0), {"espada": "¡WHIRLSLASH!", "martillo": "¡MEGABONK!", "ballesta": "¡SKYPIERCER!"}[arma], 50, c.lightened(0.35), 0.9)
+	Fx.texto(global_position + Vector3(0, 3.1, 0), {"espada": "¡WHIRLSLASH!", "martillo": "¡MEGABONK!", "ballesta": "¡SKYPIERCER!", "lanzallamas": "¡FIRESTORM!"}[arma], 50, c.lightened(0.35), 0.9)
 	match arma:
+		"lanzallamas": anim("2H_Ranged_Shoot", 0.05, 1.6, true); estado = "herido"; reloj = 0.4; impulso = -mira * 5.0; _tornado(po)
 		"ballesta":
 			Sfx.en("explosion", global_position, 2.0, 1.5); Sfx.en("disparo", global_position, 6.0, 0.5); anim("1H_Ranged_Shoot", 0.05, 2.0, true); estado = "herido"; reloj = 0.45; impulso = -mira * 9.0; Fx.sacudir(0.8); Fx.empujon(-mira * 0.5); Fx.anillo(global_position + mira, 4.0, c, 0.4); juego.proyectil(global_position + Vector3(0, 1.1, 0) + mira, mira, Partida.dano(arma) * 7.0 * po, "lanza", c, 34.0)
 			for i in 10: juego.proyectil(global_position + Vector3(0, 1.1, 0), mira.rotated(Vector3.UP, TAU * (i + 0.5) / 10.0), Partida.dano(arma) * 1.2 * po, "virote", c, 20.0)
