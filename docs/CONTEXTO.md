@@ -41,6 +41,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 | Rondas, escenas, cámara, forja, entrada de teclado, bots y pruebas | `main.gd` |
 | Mapas: carga, cielo, luces, puertas, caverna de lava | `mundo.gd` |
 | Llave, parkour, cofres, reliquias, columnas | `rutas.gd` |
+| Armas de fuego (se mantiene el clic): puntería, torso aparte de las piernas, minigun | `_fuego()` y `picar()` en `jugador.gd`, modelos en `art/fuego.py` |
 | Oleadas | `superviviente.gd` |
 | Cómo aparecen los enemigos en supervivencia (agujero o bola negra) | `brote.gd`, `Enemigo.brotar()`, shaders `brote_*` |
 | Interfaz de juego, forja, pausa, final | `hud.gd` |
@@ -104,7 +105,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 
 1. Copia el repo a una carpeta aparte y trabaja ahí; así el juego instalado sigue funcionando.
 2. Una rama por cambio (`feat/…`, `fix/…`), PR contra `main` con lo que cambia y cómo se probó, y merge. Nada directo a `main`.
-3. Antes del merge: `./chequea.sh`, `--teclas` (38 comprobaciones) y las pruebas de lo tocado. **Lee el resultado**: una salida vacía no es un aprobado, suele ser un bot que no llegó a terminar.
+3. Antes del merge: `./chequea.sh`, `--teclas` (40 comprobaciones) y las pruebas de lo tocado. **Lee el resultado**: una salida vacía no es un aprobado, suele ser un bot que no llegó a terminar.
 4. Las pruebas van con `--nosave`, o con `--saves=prueba` si necesitan archivos. Nunca sobre las partidas del jugador.
 5. **Versiones:** `config/version` en `project.godot` (sale en el menú) y una entrada en `CHANGELOG.md`, en su propio PR. Ya en `main`, etiqueta anotada `vX.Y.Z` sobre el commit de merge. Arreglos y retoques suben Z; contenido nuevo sube Y; la 1.0.0 será la primera que se pueda descargar y jugar.
 6. Mira capturas (`--shots`, `./hoja.sh`) de todo lo visual.
@@ -118,6 +119,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 | Rutas o decorado | `./rutas.sh`, `--choques`, `./bots.sh` |
 | Enemigos o jefes | `./mb.sh` en los cuatro mapas |
 | Campana o ballesta | `--prueba_campana` |
+| Minigun | `--super --jugar --prueba_minigun` (7) |
 | Tutorial | `--alumno`, y también con `--repaso` |
 
 Los bots en paralelo se estorban: con batería o más de seis a la vez, no terminan a tiempo.

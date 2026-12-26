@@ -8,7 +8,16 @@ const COMBO := {
 }
 const GIRO := "2H_Melee_Attack_Spinning"
 var juego
-var ctl := {"mov": Vector3.ZERO, "atacar": false, "especial": false, "esquivar": false, "saltar": false, "habilidad": false}
+var ctl := {"mov": Vector3.ZERO, "atacar": false, "especial": false, "esquivar": false, "saltar": false, "habilidad": false, "mantiene": false}
+const TORSO := ["spine", "chest", "upperarm.l", "lowerarm.l", "wrist.l", "hand.l", "upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "head"]
+var torso: AnimationPlayer    # aims with the arms while the legs keep running
+var fuego_m: Node3D           # the gun held while a firearm is in use
+var canones: Node3D
+var fogonazo: Node3D
+const SITIO_F := Vector3(-0.62, 0.98, 0.25)      # at the right hip, clear of the body seen from behind
+var disparando := false
+var giro_c := 0.0
+var t_fuego := 0.0
 var vida := 100.0
 var energia := 0.0
 var estado := "mover"        # mover, atacar, esquivar, girar, herido, muerto, cine
@@ -85,7 +94,7 @@ func vestir() -> void:
 		for q in COMBO[a]: golpes[a].append(Modelos.medir(modelo, q[0], 1.6 if a == "espada" else 1.75))
 	golpes["ballesta"] = [{"a": 0.25, "b": 0.3, "dur": ap.get_animation("1H_Ranged_Shoot").length, "pico": 0.25, "malla": null}]
 	golpes["giro"] = Modelos.medir(modelo, GIRO, 1.75)
-	modelo.add_child(tajo); mano = Modelos.mano(modelo); escudo_m = Modelos.pieza("escudo"); escudo_m.scale = Vector3.ONE * 0.95; escudo_m.position.z = 0.16; Modelos.mano(modelo, "l").add_child(escudo_m); escudo_m.visible = false; arma = ""; _anim = ""; cargado = false; equipar(String(Partida.d.arma)); anim("Idle")
+	modelo.add_child(tajo); mano = Modelos.mano(modelo); fuego_m = null; _monta_torso(); escudo_m = Modelos.pieza("escudo"); escudo_m.scale = Vector3.ONE * 0.95; escudo_m.position.z = 0.16; Modelos.mano(modelo, "l").add_child(escudo_m); escudo_m.visible = false; arma = ""; _anim = ""; cargado = false; equipar(String(Partida.d.arma)); anim("Idle")
 
 func equipar(a: String) -> void:
 	if Partida.nivel(a) == 0: return
@@ -127,12 +136,13 @@ func _physics_process(dt: float) -> void:
 	resorte -= dt
 	if resorte > 0.0: pide_salto = 0.0; margen = 0.0
 	if pide_salto > 0.0 and (margen > 0.0 or not dos and aire) and estado in ["mover", "esquivar"] and not picado: _saltar()
-	if ctl.especial and estado in ["mover", "atacar"]: _cargar()
+	_fuego(dt)
+	if ctl.especial and estado in ["mover", "atacar"] and not juego.bonos.has("minigun"): _cargar()
 	if ctl.habilidad and not estado in ["muerto", "cine"]: _habilidad()
 	if t_combo <= 0.0 and estado == "mover": paso_combo = 0
 	match estado:
 		"mover":
-			v = v.move_toward(quiere * 6.8 * _ritmo(), dt * (52.0 if quiere.length() > 0.1 else 44.0)); if quiere.length() > 0.1: girar_a(quiere)
+			v = v.move_toward(quiere * 6.8 * _ritmo() * (0.74 if disparando else 1.0), dt * (52.0 if quiere.length() > 0.1 else 44.0)); if quiere.length() > 0.1 and not disparando: girar_a(quiere)
 			_mover_anim(v)
 			if ctl.esquivar: _esquivar()
 			elif buffer > 0.0:
@@ -167,7 +177,7 @@ func _physics_process(dt: float) -> void:
 	var q: Vector3 = juego.rutas.pasillo(global_position) if juego.rutas.libre(global_position, is_on_floor()) else juego.mundo.contener(global_position, juego.isla, juego.cerrado()); if q != global_position: global_position = q
 	velocity.x -= impulso.x; velocity.z -= impulso.z
 	if global_position.y < juego.mundo.islas[0].c.y - (16.0 if juego.mundo.mapa != 3 else 60.0): global_position = juego.mundo.islas[juego.isla].c + Vector3(0, 1, 0); velocity = Vector3.ZERO
-	var a := atan2(mira.x, mira.z); modelo.rotation.y = lerp_angle(modelo.rotation.y, a, 1.0 - exp(-(26.0 if estado == "atacar" else 16.0) * dt))
+	var a := atan2(mira.x, mira.z); modelo.rotation.y = lerp_angle(modelo.rotation.y, a, 1.0 - exp(-(26.0 if estado == "atacar" or disparando else 16.0) * dt))
 	var giro := wrapf(a - modelo.rotation.y, -PI, PI); modelo.rotation.z = lerpf(modelo.rotation.z, clampf(-giro * 0.25, -0.2, 0.2) if estado == "mover" else 0.0, 1.0 - exp(-10.0 * dt))
 	escala = escala.lerp(Vector3.ONE, 1.0 - exp(-12.0 * dt)); modelo.scale = escala
 	if juego.modo != "titulo": RenderingServer.global_shader_parameter_set("heroe", global_position)
@@ -226,7 +236,8 @@ func _mover_anim(v: Vector3) -> void:
 		if velocity.y < 1.0: anim("Jump_Idle", 0.15)
 		return
 	if s > 0.6:
-		anim("Running_A", 0.12, clampf(s / 5.6, 0.7, 1.35)); _paso -= get_physics_process_delta_time() * s
+		var de := v.normalized().dot(mira); var la := v.normalized().dot(mira.cross(Vector3.UP))
+		anim("Running_A" if not disparando or de > 0.55 else "Walking_Backwards" if de < -0.55 else "Running_Strafe_Right" if la > 0.0 else "Running_Strafe_Left", 0.12, clampf(s / 5.6, 0.7, 1.35)); _paso -= get_physics_process_delta_time() * s
 		if _paso <= 0.0:
 			_paso = 2.5; Sfx.en("paso%d" % (randi() % 3), global_position, -7.0)
 			if s > 5.0: Fx.particulas("polvo", global_position + Vector3(0, 0.1, 0), Vector3(0, 1, 0), Color(0.95, 0.92, 0.86), 0.5)
@@ -299,6 +310,56 @@ func _golpear(alcance: float, arco: float, mult: float, fuerza: float, fin: bool
 	if not dio and not dados.has("campana"):
 		var c: Vector3 = juego.mundo.islas[juego.isla].campana - global_position; c.y = 0
 		if c.length() < alcance + 0.8: dados["campana"] = true; juego.campana()
+
+# --- Firearms: held down, not clicked ---------------------------------------------------------------
+func _monta_torso() -> void:
+	## A second player with only the upper half of the aiming pose. It comes later in the tree, so it wins over the legs' animation.
+	torso = AnimationPlayer.new(); modelo.add_child(torso); torso.root_node = torso.get_path_to(ap.get_node(ap.root_node)); var li := AnimationLibrary.new(); var an: Animation = ap.get_animation("2H_Ranged_Aiming").duplicate(true)
+	for i in range(an.get_track_count() - 1, -1, -1): if not String(an.track_get_path(i)).get_slice(":", 1).replace("_", ".") in TORSO: an.remove_track(i)
+	an.loop_mode = Animation.LOOP_LINEAR; li.add_animation("apunta", an); torso.add_animation_library("", li)
+
+func _hace_fogonazo() -> Node3D:
+	var n := Node3D.new(); n.visible = false
+	for i in 4: var x := MeshInstance3D.new(); var me := PrismMesh.new(); me.size = Vector3(0.16, 0.5 if i < 3 else 0.75, 0.03); x.mesh = me; x.material_override = Fx._solido(Color("ffe9a0") if i == 3 else Color("ffae3a"), 1.6); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(x); x.rotation = Vector3(PI / 2, 0, 0) if i == 3 else Vector3(0.7, 0, TAU * i / 3.0); x.position = x.basis * Vector3(0, 0.25, 0)
+	return n
+
+func _mira_fuego(alcance: float) -> Node3D:
+	## Aims where the camera looks and locks on to whoever is about there.
+	var dir := mira if juego.bot else Vector3(-sin(juego.yaw), 0, -cos(juego.yaw)); var e := objetivo(dir, alcance)
+	if e: var v: Vector3 = e.global_position - global_position; v.y = 0; if juego.bot or dir.angle_to(v) < 0.65 or v.length() < 4.0: girar_a(v); return e
+	girar_a(dir); return null
+
+func _fuego(dt: float) -> void:
+	var af := "minigun" if juego.bonos.has("minigun") and not estado in ["muerto", "cine"] else ""
+	if af != "": buffer = 0.0
+	if (fuego_m != null) != (af != ""):
+		if fuego_m: fuego_m.queue_free(); fuego_m = null
+		else:
+			fuego_m = Modelos.pieza("mini_cuerpo"); canones = Modelos.pieza("mini_canon"); fuego_m.add_child(canones); fuego_m.scale = Vector3.ONE * 1.55; modelo.add_child(fuego_m); fuego_m.position = SITIO_F; fogonazo = _hace_fogonazo(); fuego_m.add_child(fogonazo); fogonazo.position.z = 1.15
+		if malla_arma: malla_arma.visible = fuego_m == null
+	disparando = af != "" and ctl.mantiene and estado == "mover"
+	var apunta := af != "" and estado == "mover"
+	if apunta and not torso.is_playing(): torso.play("apunta", 0.1)
+	elif not apunta and torso.is_playing(): torso.stop(true)
+	if af == "": giro_c = 0.0; return
+	if disparando and giro_c < 0.05: Sfx.en("canones", global_position, -4.0)
+	giro_c = move_toward(giro_c, 1.0 if disparando else 0.0, dt * (4.0 if disparando else 1.6)); canones.rotation.z += dt * 34.0 * giro_c; t_fuego -= dt
+	if not disparando or giro_c < 0.7: return
+	var e := _mira_fuego(24.0)
+	if t_fuego > 0.0: return
+	t_fuego = 0.07 / (1.35 if juego.bonos.has("furia") else 1.0); var p: Vector3 = fuego_m.global_transform * Vector3(0, 0, 1.0); var d := mira
+	if e: d = (e.global_position + Vector3(0, e.alto * 0.5 + (e.vuela if e is Enemigo else 0.0), 0) - p).normalized()
+	d = (d + Vector3(randf_range(-0.05, 0.05), randf_range(-0.03, 0.03), randf_range(-0.05, 0.05))).normalized()
+	juego.proyectil(p, d, Partida.fuerza() * 0.5, "posta", Color("ffc04a"), 27.0); Sfx.en("metralla", p, -5.0, 1.0, 0.08, 0.05); Fx.particulas("chispa", p, mira, Color("ffd97a"), 0.6); Fx.sacudir(0.05); Fx.empujon(-mira * 0.03); fuego_m.position = SITIO_F - Vector3(0, 0, 0.07 * randf()); fogonazo.visible = true; fogonazo.rotation.z = randf() * TAU; fogonazo.scale = Vector3.ONE * randf_range(0.8, 1.35); get_tree().create_timer(0.035, false).timeout.connect(func(): if is_instance_valid(fogonazo): fogonazo.visible = false); luz.light_color = Color("ffb84a"); luz.light_energy = 2.6; create_tween().tween_property(luz, "light_energy", 0.0, 0.08)
+
+func picar(e, x: float, empuje: Vector3, col: Color, sonido := "golpe") -> void:
+	## A light hit, for things that hit many times a second: no freeze, little noise.
+	if e.muerto or e is Enemigo and e.oculto: return
+	var crit := randf() < 0.06 + Habilidades.pct("g3"); var k := 1.0 + (Habilidades.pct("g5") if "vida_max" in e and e.vida < e.vida_max * 0.33 else 0.0); x *= k * (1.4 if t_grito > 0.0 else 1.0) * (1.7 if crit else 1.0) * randf_range(0.92, 1.08) * (0.5 if e is Jefe or e is Mini else 1.0)
+	if juego.bonos.has("calavera"): x = e.vida + 1.0 if e is Enemigo else x * 2.0; crit = true
+	var p: Vector3 = e.global_position + Vector3(0, e.alto * 0.55 + (e.vuela if e is Enemigo else 0.0), 0); racha += 1; t_racha = 2.6; energia = minf(Partida.energia_max(), energia + 0.7 * (1.0 + Habilidades.pct("h1"))); juego.hud.racha(racha)
+	Fx.particulas("chispa", p, -mira + Vector3(0, 0.6, 0), col, 0.6); Fx.numero(p + Vector3(randf_range(-0.4, 0.4), e.alto * 0.5, 0), x, crit); if sonido != "": Sfx.azar(sonido, 3, p, -9.0, 1.3)
+	e.recibir(x, empuje, false, crit)
 
 func herir(e, mult: float, empuje: Vector3, fin: bool, cadena := true) -> void:
 	if e is Enemigo and e.oculto: return
