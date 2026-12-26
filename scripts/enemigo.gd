@@ -80,6 +80,9 @@ var rasgo := ""              # champions: which power this one has
 var aro: MeshInstance3D
 var t_rasgo := 2.0
 var t_ileso := 0.0
+var oculto := false          # still inside its hole or orb: cannot be seen, aimed at or hurt
+var sale := -1.0             # survival: seconds until it is out (see brote.gd)
+var talla := 1.0
 var esquel := true           # skeletons have their own animations
 
 func preparar(g, t: String, isla: int) -> void:
@@ -113,14 +116,31 @@ func _ready() -> void:
 	else: _montar_personaje()
 	barra = MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(1.15, 0.13); barra.mesh = qm; var sm := ShaderMaterial.new(); barra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sm.shader = juego.sh_barra; barra.material_override = sm; barra.position.y = alto + 0.45 + vuela; barra.visible = false; add_child(barra)
-	if rasgo != "": _corona()
+	if rasgo != "" and juego.sup == null: _corona()
 	estado = "nace"; reloj = 1.5; espera = randf_range(0.2, 1.0); girar_a(juego.jugador.global_position - global_position); modelo.rotation.y = atan2(mira.x, mira.z)
 	var tm := Partida.tema(); esquel = String(Partida.ENEMIGO[clase].get("modelo", "")).begins_with("Skeleton")
-	if esquel: anim("Skeletons_Awaken_Floor", 0.0, 1.5); Fx.particulas("polvo", global_position, Vector3.UP, Color(0.8, 0.75, 0.7), 1.4); Fx.particulas("magia", global_position, Vector3.UP, Color("7fe8ff")); Sfx.en("huesos1", global_position, -8.0, 0.7)
+	if juego.sup: brotar()
+	elif esquel: anim("Skeletons_Awaken_Floor", 0.0, 1.5); Fx.particulas("polvo", global_position, Vector3.UP, Color(0.8, 0.75, 0.7), 1.4); Fx.particulas("magia", global_position, Vector3.UP, Color("7fe8ff")); Sfx.en("huesos1", global_position, -8.0, 0.7)
 	elif vuela > 0.0: y_vuelo = 16.0; reloj = 1.1; Sfx.en("aleteo", global_position, 0.0, 1.2)
 	elif ap: anim("Lie_StandUp", 0.0, 1.7); Fx.particulas("magia", global_position, Vector3.UP, Color("c07aff") if tm == 3 else Color("9adf6a"), 1.6); Fx.anillo(global_position, 2.2, Color("c07aff") if tm == 3 else Color("9adf6a"), 0.6); Fx.particulas("polvo", global_position); Sfx.en("cadenas" if tm == 3 else "piedra1", global_position, -9.0, 1.1, 0.07, 0.4)
 	elif tm >= 5: hondo = 1.0 if vuela == 0.0 else 0.0; y_vuelo = vuela; reloj = 0.7; Fx.particulas("cascote", global_position, Vector3.UP, Color.WHITE, 0.8); Fx.particulas("polvo", global_position, Vector3.UP, Color(0.7, 0.6, 0.62), 1.4); Sfx.en("piedra1", global_position, -2.0, 0.8)
 	else: y_vuelo = 14.0; reloj = 1.0; Fx.peligro(global_position, 1.0, 0.55, Color("ffffff")) 
+
+func brotar() -> void:
+	## Survival: comes out of a burning hole or a black orb, always with a warning first.
+	estado = "nace"; sale = Brote.AVISO + Brote.SALE; reloj = sale + 0.1; oculto = true; modelo.visible = false; barra.visible = false; velocity = Vector3.ZERO; impulso = Vector3.ZERO; y_vuelo = vuela; _fin_turno()
+	var c := Color("9a4dff") if rasgo == "" else Color(RASGOS[rasgo].color); var en_bola := Brote.de_bola(clase)
+	Brote.abre(juego, global_position, (1.15 if en_bola else 1.1) * maxf(esc, 0.8), c, en_bola, 1.15 * esc + vuela)
+
+func _brota(dt: float) -> void:
+	sale -= dt; var k := clampf(1.0 - sale / Brote.SALE, 0.0, 1.0)
+	if sale <= Brote.SALE and not modelo.visible: modelo.visible = true; if ap: anim("Spellcast_Raise" if Brote.de_bola(clase) else "Jump_Idle" if clase == "zombicorre" else "Cheer", 0.0, 1.3)
+	if Brote.de_bola(clase): talla = clampf(ease(k, 0.4) * 1.08, 0.05, 1.08); modelo.position.y = (1.0 - ease(k, 3.0)) * 0.6 if ap else 0.0
+	else: modelo.position.y = -(1.0 - ease(k, 0.35)) * (alto + 0.3) + sin(k * PI) * 0.45
+	if k > 0.45: oculto = false
+	if k >= 1.0:
+		sale = -1.0; oculto = false; talla = 1.0; modelo.position.y = 0.0; bulto = 0.72; Fx.particulas("polvo", global_position, Vector3.UP, Color(0.36, 0.28, 0.44), 0.9); espera = maxf(espera, 0.6)
+		if rasgo != "" and aro == null: _corona()
 
 func _montar_personaje() -> void:
 	var q: Dictionary = Partida.ENEMIGO[clase]; modelo = Modelos.personaje(q.modelo); modelo.name = clase; modelo.scale = Vector3.ONE * esc; add_child(modelo); ap = modelo.get_meta("ap")
@@ -180,6 +200,7 @@ func _physics_process(dt: float) -> void:
 	if rasgo != "" and estado != "nace": _poder(dt)
 	match estado:
 		"nace":
+			if sale >= 0.0: _brota(dt)
 			if y_vuelo > vuela and PARTES.has(clase):
 				y_vuelo = maxf(vuela, y_vuelo - dt * (26.0 if vuela == 0.0 else 13.0))
 				if y_vuelo <= vuela and vuela == 0.0: bulto = 0.45; Sfx.en("muelle", global_position, -6.0, randf_range(1.2, 1.6)); Fx.particulas("confeti", global_position, Vector3.UP); Fx.particulas("polvo", global_position)
@@ -210,7 +231,7 @@ func _physics_process(dt: float) -> void:
 		else:
 			if gira > 0.0 and tipo == "peonza": rumbo = rumbo.bounce((c - global_position).normalized()); Sfx.en("golpe0", global_position, -4.0, 1.4)
 			global_position = c
-	modelo.rotation.y = lerp_angle(modelo.rotation.y, atan2(mira.x, mira.z), 1.0 - exp(-11.0 * dt)); bulto = lerpf(bulto, 1.0, 1.0 - exp(-13.0 * dt)); modelo.scale = Vector3(2.0 - bulto, bulto, 2.0 - bulto) * esc
+	modelo.rotation.y = lerp_angle(modelo.rotation.y, atan2(mira.x, mira.z), 1.0 - exp(-11.0 * dt)); bulto = lerpf(bulto, 1.0, 1.0 - exp(-13.0 * dt)); modelo.scale = Vector3(2.0 - bulto, bulto, 2.0 - bulto) * esc * talla
 	if PARTES.has(clase): _mueve_partes(dt, v.length(), dist)
 
 # --- Behaviour ------------------------------------------------------------------------------------
@@ -345,7 +366,7 @@ func arder(x: float) -> void: fuego = 2.6; fuego_d = x
 func helar(s: float) -> void: helado = s; Fx.flash(modelo, minf(s, 0.9), juego.hielo); Fx.particulas("magia", global_position + Vector3(0, 1, 0), Vector3.UP, Color("a8f0ff"), 1.2)
 
 func recibir(x: float, empuje: Vector3, fuerte: bool, _crit := false, dot := false) -> void:
-	if muerto or hondo > 0.6 and tipo == "topo" and not dot and x < vida_max * 9.0: return
+	if muerto or oculto and x < vida_max * 9.0 or hondo > 0.6 and tipo == "topo" and not dot and x < vida_max * 9.0: return
 	if escudo > 0 and estado in ["va", "avisa"] and not dot and empuje != Vector3.ZERO and mira.dot(Vector3(empuje.x, 0, empuje.z).normalized()) < -0.25:
 		# Shield up: only a finisher, a charged blow or the back get through.
 		if fuerte: escudo = 0; Fx.texto(global_position + Vector3(0, 2.8, 0), "¡Guardia rota!", 38, Color("ffd54a")); Sfx.en("escudo", global_position, 3.0, 0.7)

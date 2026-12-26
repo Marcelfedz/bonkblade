@@ -47,9 +47,11 @@ func _campeon(clase := "", rasgo := "") -> void:
 func _grande(k: int) -> void:
 	## A boss from the adventure steps onto the moor, without its cutscene.
 	if juego.golem and is_instance_valid(juego.golem): return
-	var h: Jugador = juego.jugador; var a := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU); var c: Vector3 = juego.mundo.contener(h.global_position + a * 15.0, 0, true, 9.0); c.y = juego.mundo.suelo(c); var g: Jefe = [Golem, Dragon, Payaso, Gusano][k].new(); juego.golem = g; g.preparar(juego, 0); g.vida_max = 1100.0 * Partida.super_v * pow(1.11, -0.45 * (ola - 10)); g.vida = g.vida_max; g.dano = 15.0 * Partida.super_d; g.almas = int(120 * Partida.mult_almas()); g.position = c; g.mira = (h.global_position - c).normalized(); g.mira.y = 0; g.rotation.y = atan2(g.mira.x, g.mira.z); juego.add_child(g); g.refuerzo = ["zombi", "zombicorre", "zombi", "hechicera"]; g.reset_physics_interpolation(); juego.enemigos.append(g); g.estado = "cine"
+	var h: Jugador = juego.jugador; var a := _a_la_vista(); var c: Vector3 = juego.mundo.contener(h.global_position + a * 15.0, 0, true, 9.0); c.y = juego.mundo.suelo(c); var g: Jefe = [Golem, Dragon, Payaso, Gusano][k].new(); juego.golem = g; g.preparar(juego, 0); g.vida_max = 1100.0 * Partida.super_v * pow(1.11, -0.45 * (ola - 10)); g.vida = g.vida_max; g.dano = 15.0 * Partida.super_d; g.almas = int(120 * Partida.mult_almas()); g.position = c; g.mira = (h.global_position - c).normalized(); g.mira.y = 0; g.rotation.y = atan2(g.mira.x, g.mira.z); juego.add_child(g); g.refuerzo = ["zombi", "zombicorre", "zombi", "hechicera"]; g.reset_physics_interpolation(); juego.enemigos.append(g); g.estado = "cine"
 	juego.hud.nombre_jefe(GRANDES[k], "Oleada %d" % ola); juego.hud.jefe(1.0, true); Sfx.musica(0.0, 0.0, 1.0)
+	if k != 3: Fx.peligro(c, 4.5, 0.8)
 	match k:
+		2: Brote.abre(juego, c, 3.6, Color("ff4a8a")); g.position.y = c.y - 7.0; g.visible = false; get_tree().create_timer(Brote.AVISO, false).timeout.connect(func(): if is_instance_valid(g): g.visible = true; g.reset_physics_interpolation(); Fx.sacudir(0.8); var tp := g.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS); tp.tween_property(g, "position:y", c.y, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 		0: g.position.y = c.y + 22.0; var t := g.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS); t.tween_property(g, "position:y", c.y, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN); t.tween_callback(func(): Fx.sacudir(1.0); Fx.anillo(c, 13.0, g.tono, 0.7); Fx.particulas("cascote", c, Vector3.UP, Color.WHITE, 2.0); Fx.particulas("polvo", c, Vector3.UP, g.tierra, 2.2); Sfx.en("golpe_pesado", c, 8.0, 0.6))
 		1: g.montar(1.7)
 		3: g.cab = c - Vector3(0, 6, 0); g._brota(5.6); g.ondea = 1.0
@@ -65,16 +67,27 @@ func jefe_muere(g: Jefe) -> void:
 	Sfx.ui("supernova", 0.0); juego.hud.destello(0.8, 0.8); Fx.sacudir(1.0); g._estalla(); juego.golem = null; juego.hud.rotulo("¡%s ha caído!" % GRANDES[clampi(ola / 10 - 1, 0, 99) % GRANDES.size()], "", 1.8); Sfx.ui("tesoro", -3.0); Sfx.musica(0.0, 1.0, 0.0); for b in 2: juego.soltar_bono(Partida.BONOS.keys().pick_random(), juego.mundo.contener(g.global_position + Vector3(4.0 - 8.0 * b, 0, 2), 0, true, 1.5))
 	t_ola = minf(t_ola, 4.0)
 
+func _a_la_vista() -> Vector3:
+	## Big arrivals open where the player is looking.
+	var a: Vector3 = -juego.cam.global_basis.z; a.y = 0.0; return (a.normalized() if a.length() > 0.05 else Vector3.FORWARD).rotated(Vector3.UP, randf_range(-0.45, 0.45))
+
 func _jefe(id: String) -> void:
 	if not juego.minis.is_empty(): return
-	var h: Jugador = juego.jugador; var a := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU); var c: Vector3 = juego.mundo.contener(h.global_position + a * 12.0, 0, true, 6.0); var v: Array = []
+	var h: Jugador = juego.jugador; var a := _a_la_vista(); var c: Vector3 = juego.mundo.contener(h.global_position + a * 12.0, 0, true, 6.0); var v: Array = []
 	if id == "arana": var l := a.cross(Vector3.UP); var x: Mini = juego._pon_mini(id, c + l * 3.5); var y: Mini = juego._pon_mini(id, c - l * 3.5); y.hermana = x; juego.add_child(y); x.hermana = y; juego.add_child(x); v = [x, y]
 	else: var x: Mini = juego._pon_mini(id, c); juego.add_child(x); v = [x]
 	juego.mini_total = 0.0
 	for m in v:
-		m.vida_max = 620.0 * Partida.super_v * (0.62 if id == "arana" else 0.72 if id == "oso" else 1.0); m.vida = m.vida_max; m.dano = 15.0 * Partida.super_d; m.almas = int(40 * Partida.mult_almas()); juego.mini_total += m.vida_max * (1.72 if id == "oso" else 1.0); m.mira = -a; m.piso_y = m.position.y; m.bulto = 0.5; m.estado = "va"; m.espera = 1.4 + 0.7 * v.find(m); juego.minis.append(m); juego.enemigos.append(m); m.reset_physics_interpolation()
-		Fx.anillo(m.global_position, 9.0, m.tono, 0.7); Fx.particulas("cascote", m.global_position, Vector3.UP); Fx.particulas("polvo", m.global_position, Vector3.UP, Color(0.7, 0.7, 0.75), 2.2)
-	Sfx.en("golpe_pesado", c, 8.0, 0.7); Fx.sacudir(0.8); v[0].presentarse(); juego.hud.nombre_jefe(Partida.MINIS[id].nombre, "Oleada %d" % ola); juego.hud.jefe(1.0, true); Sfx.musica(0.0, 1.0, 0.6)
+		m.vida_max = 620.0 * Partida.super_v * (0.62 if id == "arana" else 0.72 if id == "oso" else 1.0); m.vida = m.vida_max; m.dano = 15.0 * Partida.super_d; m.almas = int(40 * Partida.mult_almas()); juego.mini_total += m.vida_max * (1.72 if id == "oso" else 1.0); m.mira = -a; m.piso_y = m.position.y; m.bulto = 1.0; _asoma(m, m.tono); m.espera = 1.4 + 0.7 * v.find(m); juego.minis.append(m); juego.enemigos.append(m); m.reset_physics_interpolation()
+	Fx.sacudir(0.4); juego.hud.nombre_jefe(Partida.MINIS[id].nombre, "Oleada %d" % ola); juego.hud.jefe(1.0, true); Sfx.musica(0.0, 1.0, 0.6)
+
+func _asoma(m: Mini, c: Color) -> void:
+	## Mini bosses climb out of a hole big enough for them.
+	var y := m.position.y; m.estado = "cine"; m.visible = false; m.position.y = y - m.alto - 1.0; Brote.abre(juego, Vector3(m.position.x, y, m.position.z), 3.4, c)
+	await get_tree().create_timer(Brote.AVISO, false).timeout; if not is_instance_valid(m) or m.muerto: return
+	m.visible = true; m.reset_physics_interpolation(); m.presentarse(); Fx.sacudir(0.7); Sfx.en("golpe_pesado", m.global_position, 6.0, 0.7)
+	var t := m.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS); t.tween_property(m, "position:y", y, 0.75).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); await t.finished
+	if is_instance_valid(m) and not m.muerto: m.position.y = y; m.piso_y = y; m.estado = "va"; m.espera = maxf(m.espera, 1.0); Fx.particulas("polvo", m.global_position, Vector3.UP, Color(0.4, 0.32, 0.48), 2.0)
 
 func _premio() -> void:
 	## Coming through a one-kind wave pays.
@@ -88,12 +101,14 @@ func _elige() -> String:
 
 func _sitio() -> Vector3:
 	## Somewhere around the hero, out of arm's reach and never inside the square.
-	var h: Vector3 = juego.jugador.global_position
-	for i in 12:
-		var a := randf() * TAU; var p: Vector3 = juego.mundo.contener(h + Vector3(cos(a), 0, sin(a)) * randf_range(13.0, 21.0), 0, true, 1.5); if p.distance_to(h) < 9.0 or Vector2(p.x, p.z).length() < 11.0: continue
+	## Counts where the hero is running to, so nobody opens under their feet.
+	var h: Vector3 = juego.jugador.global_position; var va: Vector3 = h + juego.jugador.velocity * Vector3(1, 0, 1) * 1.2; var lejos: Vector3 = juego.mundo.contener(h + Vector3(16, 0, 0), 0, true, 1.5); var md := -1.0
+	for i in 16:
+		var a := randf() * TAU; var p: Vector3 = juego.mundo.contener(h + Vector3(cos(a), 0, sin(a)) * randf_range(13.0, 21.0), 0, true, 1.5); if Vector2(p.x, p.z).length() < 11.0: continue
 		if juego.mundo.islas[0].obst.any(func(o): return Vector2(p.x - o.x, p.z - o.z).length() < o.r + 0.6): continue
-		p.y = juego.mundo.suelo(p) + 0.05; return p
-	return juego._punto_libre()
+		var l := minf(p.distance_to(h), p.distance_to(va)); if l > md: md = l; lejos = p
+		if p.distance_to(h) > 11.0 and p.distance_to(va) > 7.0: break
+	lejos.y = juego.mundo.suelo(lejos) + 0.05; return lejos
 
 func _physics_process(dt: float) -> void:
 	if juego.modo != "ronda": return
@@ -105,7 +120,7 @@ func _physics_process(dt: float) -> void:
 	if toque <= 0.0:
 		toque = 1.0; juego.hud.estado_ronda()
 		# Stragglers do not trek across the moor: they come up again near the hero.
-		for e in juego.enemigos: if e is Enemigo and not e.muerto and e.global_position.distance_to(juego.jugador.global_position) > 34.0: e.global_position = _sitio(); e.velocity = Vector3.ZERO; e.reset_physics_interpolation(); Fx.particulas("polvo", e.global_position)
+		for e in juego.enemigos: if e is Enemigo and not e.muerto and e.estado != "nace" and e.global_position.distance_to(juego.jugador.global_position) > 34.0: e.global_position = _sitio(); e.velocity = Vector3.ZERO; e.reset_physics_interpolation(); e.brotar()
 	if t_caja <= 0.0: t_caja = randf_range(38.0, 50.0); _caja()
 	for q in cajas.duplicate():
 		q.t -= dt; if q.t <= 0.0: cajas.erase(q); q.n.queue_free(); continue

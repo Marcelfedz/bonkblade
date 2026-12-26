@@ -108,7 +108,7 @@ func girar_a(d: Vector3) -> void: if d.length() > 0.01: mira = Vector3(d.x, 0, d
 func objetivo(dir: Vector3, alcance: float) -> Node3D:
 	var mejor: Node3D = null; var pm := 1e9
 	for e in juego.enemigos:
-		if e.muerto: continue
+		if e.muerto or e is Enemigo and e.oculto: continue
 		var v: Vector3 = e.global_position - global_position; v.y = 0; var l: float = v.length() - e.radio; if l > alcance: continue
 		var p := l + (1.0 - dir.dot(v.normalized())) * (3.0 if alcance < 10 else 7.0); if p < pm: pm = p; mejor = e
 	return mejor
@@ -290,7 +290,7 @@ func _siguiente() -> void: paso_combo = (paso_combo + 1) % COMBO[arma].size(); t
 func _golpear(alcance: float, arco: float, mult: float, fuerza: float, fin: bool) -> void:
 	var dio := false
 	for e in juego.enemigos.duplicate():
-		if e.muerto or dados.has(e): continue
+		if e.muerto or dados.has(e) or e is Enemigo and e.oculto: continue
 		var v: Vector3 = e.global_position - global_position; if absf(v.y) > 6.0: continue
 		v.y = 0; var l := v.length(); if l - e.radio > alcance: continue
 		if l > 1.0 + e.radio and acos(clampf(mira.dot(v / l), -1, 1)) > arco: continue
@@ -301,6 +301,7 @@ func _golpear(alcance: float, arco: float, mult: float, fuerza: float, fin: bool
 		if c.length() < alcance + 0.8: dados["campana"] = true; juego.campana()
 
 func herir(e, mult: float, empuje: Vector3, fin: bool, cadena := true) -> void:
+	if e is Enemigo and e.oculto: return
 	var crit := sed or randf() < (0.1 if not fin else 0.22) + Habilidades.pct("g3"); sed = false; var x := Partida.dano(arma) * mult * _pericia(e, fin) * randf_range(0.92, 1.08) * (1.7 if crit else 1.0); var col := Partida.color(arma); var n := Partida.nivel(arma); var letal: bool = juego.bonos.has("calavera")
 	if letal: x = e.vida + 1.0 if e is Enemigo else x * 2.0; crit = true; col = Color("ff4d5e")
 	var p: Vector3 = e.global_position + Vector3(0, e.alto * 0.55 + (e.vuela if e is Enemigo else 0.0), 0) - empuje.normalized() * e.radio * 0.6
@@ -317,14 +318,14 @@ func herir(e, mult: float, empuje: Vector3, fin: bool, cadena := true) -> void:
 	if cadena and (n >= 5 or randf() < Habilidades.pct("h4")):
 		var k := 0
 		for o in juego.enemigos.duplicate():
-			if o == e or o.muerto or k >= 2 or o.global_position.distance_to(e.global_position) > 6.0: continue
+			if o == e or o.muerto or o is Enemigo and o.oculto or k >= 2 or o.global_position.distance_to(e.global_position) > 6.0: continue
 			k += 1; Fx.rayo(p, o.global_position + Vector3(0, 1.1, 0), col); Sfx.en("rayo", p, -4.0); o.recibir(x * 0.4, Vector3.ZERO, false, false)
 
 func _impacto(radio: float, mult: float, k: float) -> void:
 	if arma == "martillo": radio *= 1.0 + Habilidades.pct("t5")
 	var p := global_position + mira * 1.9 * k; Fx.anillo(p, radio * 1.5, Partida.color(arma), 0.5); Fx.particulas("cascote", p, Vector3.UP, Color.WHITE, 0.8 * k); Fx.particulas("polvo", p, Vector3.UP, Color(0.93, 0.88, 0.8), 1.6); Fx.sacudir(0.5 * k); Sfx.en("golpe_pesado", p, 2.0); juego.rutas.romper(p, radio)
 	for e in juego.enemigos.duplicate():
-		if e.muerto or dados.has(e): continue
+		if e.muerto or dados.has(e) or e is Enemigo and e.oculto: continue
 		var v: Vector3 = e.global_position - p; v.y = 0
 		if v.length() - e.radio < radio: dados[e] = true; herir(e, mult, v.normalized() * 10.0 + Vector3(0, 5, 0), true)
 
