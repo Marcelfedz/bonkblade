@@ -129,6 +129,22 @@ static func mano(n: Node3D, lado := "r") -> BoneAttachment3D:
 static func pieza(nombre: String) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.mesh = Fx.piezas[nombre]; return m
 
+## The slash of each swing: [side axis, lift of the front, radius, from, to (degrees, 0 = ahead)]. They follow the real path of the
+## blade, but the plane is turned towards the camera: drawn exactly on the blade, a chop seen from behind is just a line.
+const ARCOS := {
+	"1H_Melee_Attack_Slice_Diagonal": [Vector2(1.0, 0.42), 0.30, 2.0, 88.0, -112.0], "1H_Melee_Attack_Slice_Horizontal": [Vector2(1.0, -0.16), 0.34, 2.05, 92.0, -118.0], "1H_Melee_Attack_Chop": [Vector2(-0.72, 0.70), 0.22, 2.15, 112.0, -34.0],
+	"2H_Melee_Attack_Slice": [Vector2(1.0, 0.24), 0.32, 2.2, 104.0, -66.0], "2H_Melee_Attack_Chop": [Vector2(0.74, 0.67), 0.24, 2.3, 118.0, -34.0], "onda": [Vector2(1.0, 0.0), 0.22, 2.0, 78.0, -78.0]}
+
+static func luna(q: Array) -> ArrayMesh:
+	## Crescent: full width in the middle, sharp at both ends. UV.x runs along the swing, UV.y from the inside to the edge.
+	var s := Vector3(q[0].x, q[0].y, 0).normalized(); var f := Vector3(0, sin(q[1]), cos(q[1])); var c := Vector3(0, 0.95, 0.1); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 56; var filas: Array = []
+	for i in n + 1:
+		var u := float(i) / n; var a := deg_to_rad(lerpf(q[3], q[4], u)); var d := f * cos(a) + s * sin(a); var ancho := 0.74 * pow(sin(PI * clampf(u, 0.0, 1.0)), 0.75); filas.append([c + d * float(q[2]) * (1.0 - ancho), c + d * float(q[2]), u])
+	for i in n:
+		var p: Array = filas[i]; var r: Array = filas[i + 1]
+		for v in [[p[0], p[2], 0.0], [p[1], p[2], 1.0], [r[1], r[2], 1.0], [p[0], p[2], 0.0], [r[1], r[2], 1.0], [r[0], r[2], 0.0]]: st.set_uv(Vector2(v[1], v[2])); st.add_vertex(v[0])
+	return st.commit()
+
 static func medir(n: Node3D, anim: String, largo: float) -> Dictionary:
 	## Steps the animation offline. Returns {a, b, pico, dur, malla}: hit window in seconds and the slash mesh in model space.
 	var clave := "%s|%s|%.2f" % [n.name, anim, largo]
@@ -149,11 +165,14 @@ static func medir(n: Node3D, anim: String, largo: float) -> Dictionary:
 	var a := ip; var b := ip
 	while a > 1 and v[a - 1] > pico * 0.3: a -= 1
 	while b < N and v[b + 1 if b < N else b] > pico * 0.3: b += 1
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var k := maxi(1, b - a)
-	var total := 0.0; var ac: PackedFloat32Array = [0.0]
-	for i in range(a, b): total += punta[i].distance_to(punta[i + 1]); ac.append(total)
-	for i in range(a, b):
-		var u0 := ac[i - a] / maxf(total, 0.01); var u1 := ac[i - a + 1] / maxf(total, 0.01)
-		for q in [[base[i], u0, 0.0], [punta[i], u0, 1.0], [punta[i + 1], u1, 1.0], [base[i], u0, 0.0], [punta[i + 1], u1, 1.0], [base[i + 1], u1, 0.0]]: st.set_uv(Vector2(q[1], q[2])); st.add_vertex(q[0])
-	var r := {"a": dur * a / N, "b": dur * b / N, "pico": dur * ip / N, "dur": dur, "malla": st.commit()}
+	var malla: Mesh = luna(ARCOS[anim]) if ARCOS.has(anim) else null
+	if malla == null:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var k := maxi(1, b - a)
+		var total := 0.0; var ac: PackedFloat32Array = [0.0]
+		for i in range(a, b): total += punta[i].distance_to(punta[i + 1]); ac.append(total)
+		for i in range(a, b):
+			var u0 := ac[i - a] / maxf(total, 0.01); var u1 := ac[i - a + 1] / maxf(total, 0.01)
+			for q in [[base[i], u0, 0.0], [punta[i], u0, 1.0], [punta[i + 1], u1, 1.0], [base[i], u0, 0.0], [punta[i + 1], u1, 1.0], [base[i + 1], u1, 0.0]]: st.set_uv(Vector2(q[1], q[2])); st.add_vertex(q[0])
+		malla = st.commit()
+	var r := {"a": dur * a / N, "b": dur * b / N, "pico": dur * ip / N, "dur": dur, "malla": malla}
 	_ventanas[clave] = r; return r
