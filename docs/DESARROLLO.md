@@ -1,8 +1,10 @@
 # Bonkblade: guía de desarrollo
 
+Empieza por [CONTEXTO.md](CONTEXTO.md); aquí están los comandos y el detalle.
+
 Los scripts de prueba esperan Godot en `../tools/godot/` y los de arte un entorno de Python con `bpy` y `numpy` (y `ffmpeg` para la música). Todos los modelos, sonidos y texturas ya generados están en el repo: solo hace falta esto para cambiarlos.
 
-Nombre provisional; la carpeta y el guardado siguen llamándose Cielo Roto. Acción en tercera persona: cuatro mapas con rondas, forja de armas, tienda de ropa y un jefe cada uno. Doble clic en `Jugar.cmd`.
+La carpeta y el guardado siguen llamándose Cielo Roto. Acción en tercera persona: cuatro mapas con rondas, forja de armas, tienda de ropa y un jefe cada uno. Doble clic en `Jugar.cmd`.
 
 ## Controles
 
