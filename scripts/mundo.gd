@@ -152,7 +152,7 @@ func _volcan(x: MeshInstance3D, c: Vector3) -> void:
 
 func _pasos() -> void:
 	## Castle and fair: zones joined by a passage with a gate that opens.
-	var ruta: String = ["", "res://models/cas_mundo.glb", "res://models/fer_mundo.glb", "res://models/min_mundo.glb", "res://models/sup_mundo.glb"][mapa]; var e := MeshInstance3D.new(); e.mesh = _malla(ruta, "entorno"); e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(e)
+	var ruta: String = ["", "res://models/cas_mundo.glb", "res://models/fer_mundo.glb", "res://models/min_mundo.glb", "res://models/sup_mundo.glb"][mapa]; var e := MeshInstance3D.new(); e.mesh = _malla(ruta, "entorno"); e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(e); e.set_meta("solido", true)
 	for i in ult:
 		var a: Vector3 = islas[i].c; var b: Vector3 = islas[i + 1].c; var d := Vector3(b.x - a.x, 0, b.z - a.z).normalized(); var p0 := a + d * (radio(i, d) - 0.7); var p1 := b - d * (radio(i + 1, -d) - 0.7)
 		var ps := MeshInstance3D.new(); ps.mesh = _malla(ruta, "paso%d" % (i + 1)); add_child(ps); var cu := StaticBody3D.new(); add_child(cu); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var pe := b - d * (radio(i + 1, -d) + 0.05); var de := pe - d * (14.0 if mapa == 2 else 10.0) if i == pk else p0; bx.size = Vector3(5.4, 0.4, de.distance_to(pe) + 0.5); cs.shape = bx; cu.add_child(cs); cu.look_at_from_position((de + pe) / 2 - Vector3(0, 0.17, 0), pe - Vector3(0, 0.17, 0))
@@ -165,7 +165,7 @@ func _pasos() -> void:
 	if mapa == 3: env.background_mode = Environment.BG_COLOR; env.background_color = Color("0b060b"); _caverna(ruta)
 
 func _caverna(ruta: String) -> void:
-	cav = JSON.parse_string(FileAccess.get_file_as_string("res://models/min_mundo.json")); var w := MeshInstance3D.new(); w.mesh = _malla(ruta, "muro"); var rm: ShaderMaterial = Modelos.mat("roca").duplicate(); rm.set_shader_parameter("lava_y", cav.lago[1]); w.material_override = rm; w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(w)
+	cav = JSON.parse_string(FileAccess.get_file_as_string("res://models/min_mundo.json")); var w := MeshInstance3D.new(); w.mesh = _malla(ruta, "muro"); w.set_meta("solido", true); var rm: ShaderMaterial = Modelos.mat("roca").duplicate(); rm.set_shader_parameter("lava_y", cav.lago[1]); w.material_override = rm; w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(w)
 	for i in [3, 4]: for x in islas[i].nodo.find_children("techo_fuera*", "MeshInstance3D", true, false): x.material_override = rm
 	var lago := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(cav.lago[3], cav.lago[4]) * 2.0; lago.mesh = pm; var lm: ShaderMaterial = Modelos.mat("lavalago"); lago.material_override = lm; lago.position = Vector3(cav.lago[0], cav.lago[1], cav.lago[2]); lago.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(lago)
 	var im: Array = []; for q in cav.caidas: im.append(_cascada(Vector3(q[0], q[1], q[2]), q[3], q[4], q[5] > 0))

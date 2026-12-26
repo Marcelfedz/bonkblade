@@ -23,7 +23,7 @@ void fragment() {
 		float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0); float hay = 6.0;
 		if (orilla > 0.5) { vec4 q = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(prof, SCREEN_UV).r, 1.0); hay = max(0.0, VERTEX.z - q.z / q.w) * abs(dot(v, vec3(0.0, 1.0, 0.0)) * 0.8 + 0.2); }
 		float somero = exp(-hay * 0.28) * orilla; vec3 c = mix(hondo, claro, clamp(somero + smoothstep(0.47, 0.72, h) * 0.55, 0.0, 1.0));
-		float m = texture(ruido, wp.xz * 0.19 + TIME * 0.012).r; float borde = orilla * smoothstep(0.02, 0.14, (1.0 - hay / 0.85) + (m - 0.5) * 1.5 - 0.28); float anillo = orilla * smoothstep(0.80, 0.97, sin(hay * 3.4 - TIME * 1.1 + m * 5.0)) * smoothstep(2.2, 0.4, hay) * 0.4;
+		float m = texture(ruido, wp.xz * 0.19 + TIME * 0.012).r; float borde = orilla * smoothstep(0.02, 0.14, (1.0 - hay / mix(0.85, 0.22, smoothstep(35.0, 140.0, dist))) + (m - 0.5) * 1.5 - 0.28); float anillo = orilla * smoothstep(0.80, 0.97, sin(hay * 3.4 - TIME * 1.1 + m * 5.0)) * smoothstep(2.2, 0.4, hay) * 0.4 * smoothstep(80.0, 30.0, dist);
 		float cresta = smoothstep(0.615, 0.66, h + (m - 0.5) * 0.10) * 0.22 * smoothstep(150.0, 20.0, dist); float esp = clamp(max(max(borde, anillo), cresta), 0.0, 1.0);
 		ALBEDO = mix(c, vec3(0.9, 0.96, 1.0), esp); EMISSION = cielo * fr * 0.75 * (1.0 - esp) + c * 0.10; ROUGHNESS = mix(0.13, 0.7, esp); SPECULAR = 0.55; NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); ALPHA = mix(1.0, smoothstep(0.0, 0.22, hay), orilla) * 0.96;
 	}

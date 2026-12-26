@@ -178,7 +178,7 @@ def cas1():
     for sg in (-1, 1): m.box((.16, .16, 2.4), WD, at(wx + sg * 1.15, wy, 1.7), slot="prop", bev=.02)
     m.cyl(1.7, .1, 1.0, RED, at(wx, wy, 3.3, rz=.785), n=4, slot="prop"); solid(wx, wy, 1.4, 1.4)
     # Training dummies and a dead tree.
-    for x, y in ((-9.5, -14.4), (-6.5, -14.6), (6.5, -14.6)): m.cyl(.1, .1, 1.9, WD, at(x, y, .95), n=6, slot="prop"); m.box((1.5, .13, .13), WD, at(x, y, 1.4), slot="prop", bev=.02); m.cyl(.36, .3, .9, rgb("d9b878"), at(x, y, 1.3), n=9, slot="prop"); m.rock(.27, rgb("d9b878"), at(x, y, 2.0), slot="prop", rough=.05); solid(x, y, .4, 2)
+    for x, y in ((-9.5, -14.4), (-6.5, -14.6)): m.cyl(.1, .1, 1.9, WD, at(x, y, .95), n=6, slot="prop"); m.box((1.5, .13, .13), WD, at(x, y, 1.4), slot="prop", bev=.02); m.cyl(.36, .3, .9, rgb("d9b878"), at(x, y, 1.3), n=9, slot="prop"); m.rock(.27, rgb("d9b878"), at(x, y, 2.0), slot="prop", rough=.05); solid(x, y, .4, 2)
     finish(m, "cas1", out, math.pi / 2 + 1.75, 10.0, math.pi / 2 - 1.2, 9.4)
 
 
@@ -204,7 +204,7 @@ def cas2():
             m.box((1.8, 1.8, .55), W, at(x, y, 7.9), slot="prop", bev=.1)
             banner(m, x - sx * .72, y, 6.6, -sx * math.pi / 2, "5a2a78" if i % 2 else "7a2540", .95, 2.6)
             # Arch rib to the next column line.
-            for k in range(5): t = math.pi / 2 * (k + .5) / 5; m.box((1.55, .7, .55), W, at(sx * 7.4 * math.cos(t), y, 8.2 + 3.4 * math.sin(t), ry=-sx * (math.pi / 2 - t) * .62 if False else sx * (.45 - .3 * k / 4) * (1 if True else 0)), slot="prop", bev=.06)
+            for k in range(9): t = math.pi / 2 * (k + .5) / 9; dx, dz = -7.4 * math.sin(t), 3.4 * math.cos(t); m.box((math.hypot(dx, dz) * math.pi / 2 / 9 * 1.04, .7, .62), mix(W, ST2, .25 * (k % 2)), at(sx * 7.4 * math.cos(t), y, 8.2 + 3.4 * math.sin(t), ry=-sx * math.atan2(dz, dx)), slot="prop", bev=.05)
         for y in (-12.5, 12.5):  # tables
             x = sx * 11.4; m.box((1.5, 5.4, .16), WD2, at(x, y, 1.0), slot="prop", bev=.04); [m.box((1.2, .2, .95), WD, at(x, y + q, .48), slot="prop", bev=.03) for q in (-2, 2)]; [solid(x, y + q, .8, 1.2) for q in (-2, -.7, .7, 2)]
             for q in range(5): m.cyl(.2, .2, .05, GOLD, at(x + .3 * (-1) ** q, y - 2 + q, 1.1), n=9, slot="prop"); m.rock(.13, rgb(("e8504a", "d8b070", "7fc25a")[q % 3]), at(x + .3 * (-1) ** q, y - 2 + q, 1.2), slot="prop", rough=.1)
