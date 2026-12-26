@@ -28,13 +28,17 @@ const TONOS := [[
 	{"alto": Color("0e1a1a"), "medio": Color("24382e"), "bajo": Color("3c5a40"), "sol": Color("e0ffc8"), "e_sol": 0.62, "ang": Vector3(-74, -40, 0), "amb": Color("88a890"), "e_amb": 0.76, "niebla": Color("2a4034"), "est": 0.0, "nl": Color("8a7aa8"), "ns": Color("3a3058")},
 	{"alto": Color("180e28"), "medio": Color("342050"), "bajo": Color("5a3878"), "sol": Color("e4c8ff"), "e_sol": 0.62, "ang": Vector3(-74, -40, 0), "amb": Color("9c84c8"), "e_amb": 0.8, "niebla": Color("3a2858"), "est": 0.0, "nl": Color("8a7aa8"), "ns": Color("3a3058")},
 	{"alto": Color("200a14"), "medio": Color("481a28"), "bajo": Color("7c3038"), "sol": Color("ffb8a0"), "e_sol": 0.68, "ang": Vector3(-74, -40, 0), "amb": Color("b8848c"), "e_amb": 0.8, "niebla": Color("521e2a"), "est": 0.0, "nl": Color("8a7aa8"), "ns": Color("3a3058")},
+], [
+	{"alto": Color("0a1230"), "medio": Color("23386a"), "bajo": Color("7a8cb0"), "sol": Color("c4d4ff"), "e_sol": 0.95, "ang": Vector3(-38, -28, 0), "amb": Color("7488c4"), "e_amb": 0.72, "niebla": Color("42587c"), "est": 1.0, "nl": Color("8c98cc"), "ns": Color("37406e"), "luna": 1.0},
+	{"alto": Color("1a0c30"), "medio": Color("4a2458"), "bajo": Color("b0607a"), "sol": Color("ffc4c0"), "e_sol": 0.9, "ang": Vector3(-34, -28, 0), "amb": Color("9478b8"), "e_amb": 0.74, "niebla": Color("5a3a60"), "est": 1.0, "nl": Color("b07a9a"), "ns": Color("402a58"), "luna": 1.0},
 ]]
 ## Light over the lava lake: blends in while the hero crosses it.
 const LAVA := {"alto": Color("1c0c12"), "medio": Color("2a1216"), "bajo": Color("3a181a"), "sol": Color("ffb890"), "e_sol": 0.75, "amb": Color("c08078"), "e_amb": 0.85, "niebla": Color("5a2420"), "nl": Color("8a7aa8"), "ns": Color("3a3058")}
 const HIERBA := [[[Color("4f9a3a"), Color("c4ea72")], [Color("b0762c"), Color("ffd877")], [Color("b0762c"), Color("ffd877")]], [[Color("8fb0d0"), Color("f4fbff")], [Color("7a9ccc"), Color("dcecff")], [Color("7a9ccc"), Color("dcecff")]], [[Color("1f6a60"), Color("7dffc8")], [Color("4a2f80"), Color("f09aff")], [Color("174a5c"), Color("5fe8e0")]]]
+const FLORES_NOCHE := [Color("9ab8ff"), Color("e8e4ff"), Color("c08aff"), Color("8affc0")]
 const FLORES := [[Color("ffffff"), Color("ff8fb8"), Color("ffe066"), Color("a98bff")], [Color("ffffff"), Color("a8dcff"), Color("c8b8ff"), Color("ffffff")], [Color("7dffe0"), Color("ff9ae0"), Color("b9a0ff"), Color("ffe08a")], [Color("ff6f4e"), Color("fff0d0"), Color("ffb03a"), Color("e04a5a")]]
 var islas: Array[Dictionary] = []
-var m := 0                   # theme: 0-2 islands, 3 castle, 4 fair, 5 mine
+var m := 0                   # theme: 0-2 islands, 3 castle, 4 fair, 5 mine, 6 survival moor
 var mapa := 0
 var giran: Array = []
 var noria: Node3D
@@ -92,7 +96,7 @@ func _process(dt: float) -> void:
 	if mapa == 2: _anima_feria(dt)
 
 func _cargar() -> void:
-	var pre: String = ["", "m2_", "m3_", "cas", "fer", "min"][m]
+	var pre: String = ["", "m2_", "m3_", "cas", "fer", "min", "sup"][m]
 	for i in ult + 1:
 		var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://models/%s%d.json" % [pre + ("isla" if m < 3 else ""), i + 1]))
 		var c := Vector3(j.centro[0], j.centro[1], j.centro[2]); var n := Node3D.new(); n.position = c; add_child(n)
@@ -111,7 +115,7 @@ func _cargar() -> void:
 			if mapa == 0 and i == 2: _volcan(m, c)
 			if String(m.name).begins_with("campana"): m.queue_free()
 			else: m.extra_cull_margin = 2.0
-			if String(m.name).begins_with("techo"): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if String(m.name).begins_with("techo") or String(m.name).begins_with("suelo_"): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var cuerpo := StaticBody3D.new(); n.add_child(cuerpo); var cs := CollisionShape3D.new(); var sh := ConcavePolygonShape3D.new(); sh.backface_collision = true; sh.set_faces(suelo); cs.shape = sh; cuerpo.add_child(cs)
 		for q in j.col:
 			var k := CollisionShape3D.new(); var y := CylinderShape3D.new(); y.radius = q[3]; y.height = q[4] + 1.0; k.shape = y; k.position = Vector3(q[0], q[4] * 0.5, q[2]); cuerpo.add_child(k)
@@ -148,7 +152,7 @@ func _volcan(x: MeshInstance3D, c: Vector3) -> void:
 
 func _pasos() -> void:
 	## Castle and fair: zones joined by a passage with a gate that opens.
-	var ruta: String = ["", "res://models/cas_mundo.glb", "res://models/fer_mundo.glb", "res://models/min_mundo.glb"][mapa]; var e := MeshInstance3D.new(); e.mesh = _malla(ruta, "entorno"); e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(e)
+	var ruta: String = ["", "res://models/cas_mundo.glb", "res://models/fer_mundo.glb", "res://models/min_mundo.glb", "res://models/sup_mundo.glb"][mapa]; var e := MeshInstance3D.new(); e.mesh = _malla(ruta, "entorno"); e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(e)
 	for i in ult:
 		var a: Vector3 = islas[i].c; var b: Vector3 = islas[i + 1].c; var d := Vector3(b.x - a.x, 0, b.z - a.z).normalized(); var p0 := a + d * (radio(i, d) - 0.7); var p1 := b - d * (radio(i + 1, -d) - 0.7)
 		var ps := MeshInstance3D.new(); ps.mesh = _malla(ruta, "paso%d" % (i + 1)); add_child(ps); var cu := StaticBody3D.new(); add_child(cu); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var pe := b - d * (radio(i + 1, -d) + 0.05); var de := pe - d * (14.0 if mapa == 2 else 10.0) if i == pk else p0; bx.size = Vector3(5.4, 0.4, de.distance_to(pe) + 0.5); cs.shape = bx; cu.add_child(cs); cu.look_at_from_position((de + pe) / 2 - Vector3(0, 0.17, 0), pe - Vector3(0, 0.17, 0))
@@ -236,7 +240,7 @@ func _anima_feria(dt: float) -> void:
 
 func dentro(p: Vector3) -> bool:
 	## Is a camera position clear of the walls?
-	var holgura: Array = [[0, 0, 0], [-0.3, -0.4, 5.0], [4.0, 4.0, 1.0], [0.4, 0.4, 0.4, 0.4, 0.4, 0.4]][mapa]
+	var holgura: Array = [[0, 0, 0], [-0.3, -0.4, 5.0], [4.0, 4.0, 1.0], [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], [40.0]][mapa]
 	for i in ult + 1:
 		var v := Vector3(p.x - islas[i].c.x, 0, p.z - islas[i].c.z); if v.length() < 0.1 or v.length() < radio(i, v) + float(holgura[i]): return true
 	for pu in puentes: var v: Vector3 = p - pu.a; var s: float = v.dot(pu.d); if s > -2.0 and s < pu.a.distance_to(pu.b) + 2.0 and absf(v.dot(Vector3(-pu.d.z, 0, pu.d.x))) < 2.3: return true
@@ -252,19 +256,23 @@ func _hierba(n: Node3D, j: Dictionary, i: int) -> void:
 	for k in 5:
 		var a := k * 2.4; var o := Vector3(cos(a), 0, sin(a)) * 0.13; var l := Vector3(-sin(a), 0, cos(a)) * 0.055; var h := 0.42 + 0.13 * sin(k * 3.0); var in_ := o * 1.1
 		for v in [[o - l, 0.0], [o + l, 0.0], [o + in_ + Vector3(0, h, 0), 1.0]]: st.set_uv(Vector2(0, v[1])); st.set_normal(Vector3.UP); st.add_vertex(v[0])
-	var pts: Array = j.hierba; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = st.commit(); mm.instance_count = pts.size()
-	for k in pts.size(): mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, k * 1.7).scaled(Vector3.ONE * randf_range(0.7, 1.3)), Vector3(pts[k][0], pts[k][1] - 0.03, pts[k][2])))
-	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var hm := ShaderMaterial.new(); hm.shader = load("res://shaders/hierba.gdshader")
-	hm.set_shader_parameter("base", HIERBA[m][i][0]); hm.set_shader_parameter("punta", HIERBA[m][i][1]); mi.material_override = hm; n.add_child(mi)
+	var hm := ShaderMaterial.new(); hm.shader = load("res://shaders/hierba.gdshader"); hm.set_shader_parameter("base", (HIERBA[m][i][0] if m < 3 else Color("2f5148"))); hm.set_shader_parameter("punta", (HIERBA[m][i][1] if m < 3 else Color("8fb87a"))); var mata: Mesh = st.commit(); var lado := 1000.0 if mapa < 4 else 15.0
+	# The moor's grass goes in squares: only the ones near the camera are drawn.
+	var trozos := {}; for q in j.hierba: var z := Vector2i(int(floorf(q[0] / lado)), int(floorf(q[2] / lado))) if mapa >= 4 else Vector2i.ZERO; if not trozos.has(z): trozos[z] = []; 
+	for q in j.hierba: trozos[Vector2i(int(floorf(q[0] / lado)), int(floorf(q[2] / lado))) if mapa >= 4 else Vector2i.ZERO].append(q)
+	for z in trozos:
+		var pts: Array = trozos[z]; var o := Vector3((z.x + 0.5) * lado, 0, (z.y + 0.5) * lado) if mapa >= 4 else Vector3.ZERO; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mata; mm.instance_count = pts.size()
+		for k in pts.size(): mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, k * 1.7).scaled(Vector3.ONE * randf_range(0.7, 1.3)), Vector3(pts[k][0], pts[k][1] - 0.03, pts[k][2]) - o))
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.position = o; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.material_override = hm; n.add_child(mi); if mapa >= 4: mi.visibility_range_end = 42.0; mi.visibility_range_end_margin = 6.0
 	var fl: Array = j.flores; var f := MultiMesh.new(); f.transform_format = MultiMesh.TRANSFORM_3D; f.use_colors = true; f.mesh = _malla("res://models/decor.glb", "flor"); f.instance_count = fl.size()
-	var cs: Array = FLORES[m if m > 0 else (3 if i == 1 else 0)]
+	var cs: Array = FLORES[m if m > 0 else (3 if i == 1 else 0)] if m < 4 else FLORES_NOCHE
 	for k in fl.size(): f.set_instance_transform(k, Transform3D(Basis(Vector3.UP, k * 2.1).scaled(Vector3.ONE * randf_range(0.9, 1.4)), Vector3(fl[k][0], fl[k][1], fl[k][2]))); f.set_instance_color(k, cs[k % 4])
 	var fi := MultiMeshInstance3D.new(); fi.multimesh = f; fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(fi)
 
 func _decorado() -> void:
 	nube_mat = ShaderMaterial.new(); nube_mat.shader = load("res://shaders/nube.gdshader")
 	nube_mat.set_shader_parameter("ruido", Fx.ruido); var formas := [_malla("res://models/nubes.glb", "nube1"), _malla("res://models/nubes.glb", "nube2"), _malla("res://models/nubes.glb", "nube3")]; var r := RandomNumberGenerator.new(); r.seed = 4
-	var cuantas: int = [120, 0, 34, 0][mapa]
+	var cuantas: int = [120, 0, 34, 0, 40][mapa]
 	for i in cuantas:
 		# One node each: hidden ones cost nothing and distant ones use fewer triangles.
 		var a: float = r.randf() * TAU; var d := 28.0 + 225.0 * sqrt(r.randf()); var alto := i % 9 == 0 or mapa > 0; var n := MeshInstance3D.new(); n.mesh = formas[i % 3]; n.material_override = nube_mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
@@ -278,13 +286,13 @@ func _decorado() -> void:
 
 func _clima() -> void:
 	## Petals, snow or spores around the hero.
-	clima = GPUParticles3D.new(); clima.amount = [70, 420, 170, 90, 130, 80][m]; clima.lifetime = 7.0; clima.preprocess = 6.0; clima.local_coords = false; clima.visibility_aabb = AABB(Vector3(-30, -20, -30), Vector3(60, 40, 60)); clima.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	clima = GPUParticles3D.new(); clima.amount = [70, 420, 170, 90, 130, 80, 110][m]; clima.lifetime = 7.0; clima.preprocess = 6.0; clima.local_coords = false; clima.visibility_aabb = AABB(Vector3(-30, -20, -30), Vector3(60, 40, 60)); clima.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var p := ParticleProcessMaterial.new(); p.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(22, 7, 22); p.direction = Vector3(1, 0.1, 0.4); p.spread = 60.0
-	p.initial_velocity_min = 0.3; p.initial_velocity_max = 1.0; p.gravity = [Vector3(0.05, -0.12, 0), Vector3(0.12, -0.4, 0.05), Vector3(0, 0.08, 0), Vector3(0.1, 0.14, 0), Vector3(0.04, -0.2, 0.02), Vector3(0.02, 0.05, 0.02)][m]; p.scale_min = 0.5; p.scale_max = 1.3; p.turbulence_enabled = true; p.turbulence_noise_strength = 0.6; p.turbulence_influence_min = 0.03; p.turbulence_influence_max = 0.09; p.angular_velocity_min = -90; p.angular_velocity_max = 90
+	p.initial_velocity_min = 0.3; p.initial_velocity_max = 1.0; p.gravity = [Vector3(0.05, -0.12, 0), Vector3(0.12, -0.4, 0.05), Vector3(0, 0.08, 0), Vector3(0.1, 0.14, 0), Vector3(0.04, -0.2, 0.02), Vector3(0.02, 0.05, 0.02), Vector3(0.05, 0.06, 0)][m]; p.scale_min = 0.5; p.scale_max = 1.3; p.turbulence_enabled = true; p.turbulence_noise_strength = 0.6; p.turbulence_influence_min = 0.03; p.turbulence_influence_max = 0.09; p.angular_velocity_min = -90; p.angular_velocity_max = 90
 	var me: Mesh
 	if m in [0, 4]: var q := QuadMesh.new(); q.size = Vector2(0.13, 0.09); me = q
 	else: var q := SphereMesh.new(); q.radius = 0.045; q.height = 0.09; q.radial_segments = 6; q.rings = 3; me = q
-	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.albedo_color = [Color("ffb0cc"), Color("ffffff"), Color(0.6, 1.5, 1.25), Color(1.4, 0.7, 0.3), Color.WHITE, Color(1.3, 1.05, 0.7)][m]; if m == 4: mt.vertex_color_use_as_albedo = true; p.color_initial_ramp = Fx.tipos.confeti.g[0].process_material.color_initial_ramp
+	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.albedo_color = [Color("ffb0cc"), Color("ffffff"), Color(0.6, 1.5, 1.25), Color(1.4, 0.7, 0.3), Color.WHITE, Color(1.3, 1.05, 0.7), Color(0.8, 1.5, 0.7)][m]; if m == 4: mt.vertex_color_use_as_albedo = true; p.color_initial_ramp = Fx.tipos.confeti.g[0].process_material.color_initial_ramp
 	clima.process_material = p; clima.draw_pass_1 = me; clima.material_override = mt; add_child(clima)
 
 func abrir_portal(i: int) -> void:

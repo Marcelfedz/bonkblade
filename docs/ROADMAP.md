@@ -14,7 +14,7 @@
 
 - **Quinta versión (2026-12-25):** mundos más grandes; la llave está lejos (copa del árbol gigante, torre del reloj, noria en marcha) y el camino al jefe es una ruta larga con curva; plataformas que parpadean, giran o viajan, brazos giratorios y botones contrarreloj; reliquias y patos en desvíos difíciles; trampolín que te devuelve volando; carpa más alta y piscinas de bolas visibles.
 
-- **Séptima versión (2026-12-26):** vestuario en la forja; hasta seis partidas con nombre, arma inicial y héroe; mapa de habilidades (`scripts/habilidades.gd` con los datos, `scripts/arbol.gd` con la pantalla): nivel por experiencia, cuatro caminos, 32 habilidades y una tecla R.
+- **Séptima versión (2026-12-26):** vestuario en la forja; hasta seis partidas con nombre, arma inicial y héroe; mapa de habilidades (`scripts/habilidades.gd` con los datos, `scripts/arbol.gd` con la pantalla): nivel por experiencia, cuatro caminos, 32 habilidades y una tecla R. Modo supervivencia en un mapa propio, **Moonrot** (`scripts/superviviente.gd`, `art/noche.py`): oleadas sin pausa que crecen con tu equipo, zombis, brujas y calabazas, mini jefe cada cinco, cajas con paracaídas, tienda que para el tiempo y récords.
 
 - **6.1 (2026-12-25):** la ballesta toca la campana y rompe jarrones de lejos; lava, agua y roca nuevas (`shaders/lava_lago`, `lava_cae`, `agua`, `roca`); caverna de paredes suaves que ya no se atraviesan; la reliquia 3 de Underbonk está en una gruta tras una cascada que se abre con un botón.
 

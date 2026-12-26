@@ -27,7 +27,8 @@ func _ready() -> void:
 	AudioServer.add_bus_effect(0, AudioEffectLimiter.new())
 
 func mapa(k: int) -> void:
-	## Each map has its own three stems.
+	## Each map has its own three stems; survival borrows the castle's.
+	if k == 4: k = 1
 	for n in mus:
 		var a: AudioStreamOggVorbis = load("res://audio/musica_%s%s.ogg" % [n, "" if k == 0 else str(k)]); a.loop = true
 		if mus[n].stream != a: mus[n].stream = a; mus[n].volume_db = -60.0

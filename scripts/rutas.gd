@@ -86,6 +86,7 @@ const SALE := [{"llave": 160.0, "secreto": 320.0}, {}, {"llave": 180.0, "secreto
 func traza(cual: String, z: int) -> Array:
 	## Works out where every step goes. The boss route is stretched to end exactly at the lair.
 	if plano.has(cual): return plano[cual]
+	if mapa >= Partida.HISTORIA: return []
 	var c: Vector3 = juego.mundo.islas[z].c; var o: Vector3; var a: Vector3; var lista: Array = {"llave": LLAVE, "parkour": PARKOUR, "secreto": SECRETO}[cual][mapa]; var pu: Dictionary = juego.mundo.puentes[juego.mundo.pk]; if lista.is_empty(): plano[cual] = []; return []
 	if cual == "parkour": o = pu.a; a = pu.d
 	elif mapa == 1: o = c + Vector3(0, 0, 17) if cual == "llave" else c; a = Vector3(0, 0, 1) if cual == "llave" else Vector3(1, 0, 0)
@@ -125,6 +126,7 @@ func _camina(lista: Array, o: Vector3, a: Vector3, b: Vector3, fin: int, arco: f
 
 func paisaje() -> void:
 	## The far landmarks stand there from the start: something to look at, and to wonder how to reach.
+	if mapa >= Partida.HISTORIA: return
 	for q in [["llave", 0], ["parkour", juego.mundo.pk]]:
 		for s in traza(q[0], q[1]):
 			if not s.op.has("hito"): continue
@@ -152,6 +154,7 @@ func _borde(q: Dictionary) -> float:
 	return (2.6 if q.tipo == "viga" else float(PIEZA[q.tipo])) + (absf(q.op.mov.x) if q.op.has("mov") else 0.0)
 
 func abrir(cual: String, z: int, ya := false) -> void:
+	if mapa >= Partida.HISTORIA: return
 	var r := traza(cual, z); var idx: Array[int] = []; pozo = juego.mundo.islas[z].c.y - ([9.0, 5.3, 0.12, 15.0][mapa] as float); var o: Vector3 = juego.mundo.puentes[juego.mundo.pk].a if cual == "parkour" else juego.mundo.islas[z].c; var pilas: Array[Vector3] = []; if cual != "secreto": cps = 0
 	for i in r.size():
 		var q: Dictionary = r[i]; var op: Dictionary = q.op; var de: int = idx[q.de] if q.de >= 0 else -1; var previo: Vector3 = plats[de].casa if de >= 0 else o; var esp := minf(i * 0.07, 2.4) if not ya else -1.0; idx.append(plats.size())
@@ -287,14 +290,14 @@ func adornar(z: int) -> void:
 	for q in botin.duplicate(): if q.q == "jarra": botin.erase(q); q.n.queue_free()
 	var isl: Dictionary = juego.mundo.islas[z]; var c: Vector3 = isl.c; var r := RandomNumberGenerator.new(); r.randomize(); var pr: Array = []
 	for i in 240:
-		if pr.size() >= 10: break
-		var ang := r.randf() * TAU; var a := Vector3(cos(ang), 0, sin(ang)); var p: Vector3 = c + a * (float(juego.mundo.radio(z, a)) * 0.975 - r.randf_range(1.1, 3.2)); var ok := true
+		if pr.size() >= (10 if mapa < 4 else 34): break
+		var ang := r.randf() * TAU; var a := Vector3(cos(ang), 0, sin(ang)); var p: Vector3 = c + a * (float(juego.mundo.radio(z, a)) * 0.975 - (r.randf_range(1.1, 3.2) if mapa < 4 else r.randf_range(2.0, 46.0))); var ok := true
 		for o in isl.obst: if Vector2(p.x - o.x, p.z - o.z).length() < o.r + 0.7: ok = false
 		for k in juego.mundo.puentes.size(): var pu: Dictionary = juego.mundo.puentes[k]; if Vector2(p.x - pu.a.x, p.z - pu.a.z).length() < 4.5 or Vector2(p.x - pu.b.x, p.z - pu.b.z).length() < 4.5: ok = false
 		for o in pr: if o.distance_to(p) < 1.1: ok = false
 		if p.distance_to(isl.forja) < 4.2 or p.distance_to(isl.campana) < 3.0: ok = false
 		if ok: p.y = juego.mundo.suelo(p); pr.append(p)
-	for p in pr: var m := Modelos.pieza("rompe%d" % (mapa + 1)); add_child(m); m.position = p; m.rotation.y = r.randf() * TAU; m.scale = Vector3.ONE * r.randf_range(0.95, 1.2); botin.append({"q": "jarra", "n": m})
+	for p in pr: var m := Modelos.pieza("rompe%d" % (mapa + 1 if mapa < 4 else 2)); add_child(m); m.position = p; m.rotation.y = r.randf() * TAU; m.scale = Vector3.ONE * r.randf_range(0.95, 1.2); botin.append({"q": "jarra", "n": m})
 	if mapa == 3 and z == 1: _pared_hueca(isl)
 
 func _pared_hueca(isl: Dictionary) -> void:

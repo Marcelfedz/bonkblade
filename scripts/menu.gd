@@ -13,6 +13,7 @@ var tabs := {}
 var aviso: Label
 var b_jugar: Button
 var b_mapa: Label
+var b_super: Button
 var nombre: Label
 var l_mon: Label
 var b_compra: Button
@@ -41,7 +42,7 @@ func ir(n: String) -> void:
 		if k == n: pags[k].modulate.a = 0.0; create_tween().tween_property(pags[k], "modulate:a", 1.0, 0.2); pags[k].position.x = -36.0; create_tween().tween_property(pags[k], "position:x", 0.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	match n:
 		"inicio":
-			b_jugar.grab_focus(); var d: Dictionary = Partida.d; b_jugar.text = "Continuar" if int(d.bajas) > 0 else "Jugar"; b_mapa.text = "%s  ·  %s  ·  %s, ronda %d" % [d.nombre if String(d.nombre) != "" else "Partida %d" % Partida.hueco, Partida.mundo().nombre, Partida.islas()[int(d.isla)].nombre, int(d.ronda) + 1]
+			b_jugar.grab_focus(); var d: Dictionary = Partida.d; b_jugar.text = "Continuar" if int(d.bajas) > 0 else "Jugar"; var rs := int(d.super.get("ola", 0)); b_super.text = "Supervivencia" + ("   ·   récord %d" % rs if rs > 0 else ""); b_mapa.text = "%s  ·  %s  ·  %s, ronda %d" % [d.nombre if String(d.nombre) != "" else "Partida %d" % Partida.hueco, Partida.mundo().nombre, Partida.islas()[int(d.isla)].nombre, int(d.ronda) + 1]
 		"personaje": _llena(pest)
 		"mapas": _llena_mapas()
 		"reliquias": _llena_reliquias()
@@ -55,8 +56,9 @@ func _boton(t: String, tam: int, principal := false) -> Button:
 func _inicio() -> void:
 	var p := _pag("inicio"); var t := _l("Bonkblade", 148, hud.f_t, CLARO, 24); p.add_child(t); hud._pon(t, 0, 0, 90, 92, 1200, 170)
 	b_mapa = _l("", 26, hud.f_b, ORO, 8); p.add_child(b_mapa); hud._pon(b_mapa, 0, 0, 98, 268, 1000, 36)
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 9); p.add_child(v); hud._pon(v, 0, 0, 96, 334, 460, 470)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 9); p.add_child(v); hud._pon(v, 0, 0, 96, 318, 460, 470)
 	b_jugar = _boton("Continuar" if int(Partida.d.bajas) > 0 else "Jugar", 40, true); b_jugar.custom_minimum_size.y = 88; b_jugar.pressed.connect(func(): Sfx.ui("ui_ok"); hud.juego.empezar()); v.add_child(b_jugar)
+	b_super = _boton("Supervivencia", 27); b_super.custom_minimum_size.y = 66; b_super.pressed.connect(func(): Sfx.ui("ui_ok"); hud.juego.entra_super()); v.add_child(b_super)
 	var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 10); gr.add_theme_constant_override("v_separation", 10); v.add_child(gr)
 	for q in [["Partidas", func(): ir("partidas")], ["Personaje", func(): ir("personaje")], ["Habilidades", func(): hud.juego.abrir_arbol()], ["Mapas", func(): ir("mapas")], ["Reliquias", func(): ir("reliquias")], ["Tutorial", func(): Partida.repaso = true; hud.juego.empezar()], ["Ajustes", func(): hud.ajustes(true)], ["Salir", func(): get_tree().quit()]]: var b := _boton(q[0], 23); b.custom_minimum_size = Vector2(225, 56); b.pressed.connect(q[1]); gr.add_child(b)
 	var c := _l("WASD mover   ·   Clic atacar   ·   Espacio saltar   ·   Shift esquivar   ·   F golpe especial   ·   R habilidad   ·   1 2 3 armas   ·   E forja y campana   ·   H habilidades", 19, hud.f_b, CLARO, 7); p.add_child(c); hud._pon(c, 0, 1, 98, -58, 1400, 30)
@@ -153,12 +155,12 @@ func _gemas(b: Control, i: int) -> void:
 func _reliquias() -> void:
 	var p := _pag("reliquias"); var s := ColorRect.new(); s.color = Color(TINTA, 0.8); s.set_anchors_preset(Control.PRESET_FULL_RECT); s.offset_left = -60; p.add_child(s); var t := _l("Reliquias", 42, hud.f_t, CLARO, 12); p.add_child(t); hud._pon(t, 0, 0, 90, 44, 400, 60)
 	var g := GridContainer.new(); g.columns = 4; g.name = "g"; g.add_theme_constant_override("h_separation", 18); g.add_theme_constant_override("v_separation", 14); p.add_child(g); hud._pon(g, 0.5, 0, -440, 56, 1200, 600); var b := _boton("Volver", 26); b.pressed.connect(func(): ir("inicio")); p.add_child(b); hud._pon(b, 0, 1, 90, -92, 220, 60); p.set_meta("volver", b)
-	for i in Partida.MUNDOS.size(): var l := _l(Partida.MUNDOS[i].nombre, 30, hud.f_t, ORO, 6); p.add_child(l); hud._pon(l, 0.5, 0, -700, 130 + i * 200, 240, 40); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for i in Partida.HISTORIA: var l := _l(Partida.MUNDOS[i].nombre, 30, hud.f_t, ORO, 6); p.add_child(l); hud._pon(l, 0.5, 0, -700, 130 + i * 200, 240, 40); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 func _llena_reliquias() -> void:
 	var g: GridContainer = pags.reliquias.get_node("g"); pags.reliquias.get_meta("volver").grab_focus()
 	for c in g.get_children(): g.remove_child(c); c.queue_free()
-	for i in Partida.MUNDOS.size():
+	for i in Partida.HISTORIA:
 		for k in 4:
 			var id := "%d_%d" % [i + 1, k + 1]; var si: bool = id in Partida.d.tesoros; var c := Panel.new(); c.custom_minimum_size = Vector2(270, 186); c.add_theme_stylebox_override("panel", hud._caja(Color(TINTA, 0.85), 20, 3 if si else 0, ORO)); g.add_child(c)
 			var ic := hud._icono(260); ic.v.reparent(c); ic.m.mesh = Fx.piezas["rel_" + id]; ic.m.scale = Vector3.ONE * 1.45; ic.m.rotation = Vector3(0.22, -0.5, 0); ic.m.position.y = -0.05; if not si: var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color("3a3258"); ic.m.material_override = mt
@@ -189,7 +191,7 @@ func _en(c: Control, x: Control, r: Rect2) -> Control:
 func _ficha_llena(c: Control, i: int, f: Dictionary, act: bool) -> void:
 	var n := LineEdit.new(); n.text = f.nombre; n.max_length = 18; n.add_theme_font_override("font", hud.f_t); n.add_theme_font_size_override("font_size", 28); n.add_theme_color_override("font_color", ORO if act else CLARO); for q in ["normal", "focus", "read_only"]: n.add_theme_stylebox_override(q, hud._caja(Color(CLARO, 0.0 if q == "normal" else 0.14), 10)); n.tooltip_text = "Clic para cambiar el nombre"
 	n.text_submitted.connect(func(t: String): Partida.renombrar(i, t); n.release_focus(); Sfx.ui("ui_ok")); n.focus_exited.connect(func(): Partida.renombrar(i, n.text)); _en(c, n, Rect2(10, 8, 438, 58))
-	var w: int = clampi(int(f.get("mundo", 0)), 0, Partida.MUNDOS.size() - 1); var mins := int(float(f.get("tiempo", 0.0)) / 60.0)
+	var w: int = clampi(int(f.get("mundo", 0)) if int(f.get("mundo", 0)) < Partida.HISTORIA else int(f.get("previo", 0)), 0, Partida.HISTORIA - 1); var mins := int(float(f.get("tiempo", 0.0)) / 60.0)
 	_en(c, _l("%s  ·  %d jefes vencidos" % [Partida.MUNDOS[w].nombre, int(f.get("jefes", 0))], 20, hud.f_b, Color(CLARO, 0.85)), Rect2(26, 72, 420, 26)); _en(c, _l("%d bajas%s" % [int(f.get("bajas", 0)), "  ·  %d h %02d min" % [mins / 60, mins % 60] if mins > 0 else ""], 20, hud.f_b, Color(CLARO, 0.62)), Rect2(26, 100, 420, 26))
 	# The three weapons and their level: the build at a glance.
 	for k in 3:
@@ -225,7 +227,7 @@ func _mapas() -> void:
 func _llena_mapas() -> void:
 	var h: HBoxContainer = pags.mapas.get_node("h")
 	for c in h.get_children(): h.remove_child(c); c.queue_free()
-	for i in Partida.MUNDOS.size():
+	for i in Partida.HISTORIA:
 		var w: Dictionary = Partida.MUNDOS[i]; var libre: bool = int(Partida.d.mundo_max) >= i; var act: bool = int(Partida.d.mundo) == i; var b := Button.new(); b.custom_minimum_size = Vector2(342, 520); h.add_child(b); b.clip_contents = true
 		for q in [["normal", 0.85], ["hover", 0.95], ["pressed", 1.0]]: b.add_theme_stylebox_override(q[0], hud._caja(Color(TINTA, q[1]), 24, 4 if act else 0, ORO))
 		b.add_theme_stylebox_override("focus", hud._caja(Color(CLARO, 0), 24, 3, CLARO))
