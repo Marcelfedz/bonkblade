@@ -97,6 +97,7 @@ func _estados_iniciales() -> void:
 	if args.has("tropa"): var nt := 0; modo = "ronda"; for t in args.tropa.split(","): crear(t, jugador.global_position + Vector3(-5.0 + 2.6 * nt, 0.2, -5.0 + 0.8 * (nt % 2))); nt += 1; jugador.invul = 99.0
 	if args.has("portal"): mundo.abrir_portal(isla)
 	if args.has("forja"): get_tree().create_timer(1.0).timeout.connect(func(): abrir_forja(); if args.forja != "1": _demo_forja(args.forja))
+	if args.has("vestidor"): get_tree().create_timer(1.0).timeout.connect(func(): abrir_forja(); abrir_vestidor())
 	if args.has("puente"): get_tree().create_timer(1.0).timeout.connect(_puente)
 	if args.has("abre"): rutas.abrir("llave", 0, true); rutas.abrir("parkour", mundo.pk, true); rutas.abrir("secreto", 1, true)
 	if args.has("shots"): _capturas()
@@ -119,7 +120,7 @@ func _teclas() -> void:
 	await tecla.call(KEY_ESCAPE); ok.call("pausa", get_tree().paused and hud.p_pausa.visible); await tecla.call(KEY_ESCAPE); ok.call("sigue", not get_tree().paused)
 	rutas.abrir("llave", 0, true); await get_tree().physics_frame; jugador.global_position = rutas.plats[3].casa + Vector3(0, 0.3, 0); await get_tree().create_timer(0.5).timeout; hud.pausa(true); var vb: Button = hud.p_pausa.get_meta("isla"); var se_ve := vb.visible; vb.pressed.emit(); await get_tree().create_timer(0.8).timeout; var lj: Vector3 = jugador.global_position - mundo.islas[0].c; ok.call("pausa: volver a la isla", se_ve and not get_tree().paused and not rutas.en_ruta and Vector2(lj.x, lj.z).length() < float(mundo.islas[0].R))
 	jugador.global_position = mundo.islas[isla].forja + mundo.islas[isla].forja_dir * 3.0 + Vector3(0, 0.5, 0); await get_tree().create_timer(0.4).timeout; Partida.d.almas = 100; await tecla.call(KEY_E); ok.call("E abre forja", modo == "forja")
-	await get_tree().create_timer(1.0).timeout; hud.filas.espada.grab_focus(); await tecla.call(KEY_ENTER); await get_tree().create_timer(1.8).timeout; ok.call("Enter forja la espada", Partida.nivel("espada") == 2 and int(Partida.d.almas) == 70); await tecla.call(KEY_ESCAPE); ok.call("Esc cierra forja", modo == "libre")
+	await get_tree().create_timer(1.0).timeout; hud.filas.espada.grab_focus(); await tecla.call(KEY_ENTER); await get_tree().create_timer(1.8).timeout; ok.call("Enter forja la espada", Partida.nivel("espada") == 2 and int(Partida.d.almas) == 70); await tecla.call(KEY_ESCAPE); ok.call("Esc cierra forja", modo == "libre"); await tecla.call(KEY_E); await get_tree().create_timer(0.5).timeout; hud.p_forja.get_meta("Aspecto").pressed.emit(); await get_tree().create_timer(0.4).timeout; ok.call("el mercader abre el vestuario", modo == "vestidor" and hud.menu.visible and jugador.visible); hud.menu._probar("cabeza", "nada"); await tecla.call(KEY_ESCAPE); ok.call("Listo vuelve a la forja con la ropa puesta", modo == "forja" and Partida.d.look.cabeza == "nada" and not hud.menu.visible); await tecla.call(KEY_ESCAPE); ok.call("y de ahi al juego", modo == "libre" and not get_tree().paused)
 	Partida.d.ballesta = 1; await tecla.call(KEY_3); var bq: Vector3 = mundo.islas[isla].campana; var bd: Vector3 = (mundo.islas[isla].c - bq); bd.y = 0; jugador.global_position = bq + bd.normalized() * 15.0 + Vector3(0, 0.6, 0); yaw = atan2(bd.x, bd.z) + 0.2; await get_tree().create_timer(0.6).timeout; await raton.call(MOUSE_BUTTON_LEFT); await get_tree().create_timer(1.6).timeout; ok.call("la ballesta toca la campana a 15 m", modo == "ronda"); await get_tree().create_timer(3.0).timeout; ok.call("salen enemigos", enemigos.size() > 0)
 	activar_bono("calavera"); var e0 = enemigos[0]; jugador.herir(e0, 0.01, Vector3(1, 0, 0), false); ok.call("calavera mata de un golpe", e0.muerto); activar_bono("escudo"); jugador.invul = 0.0; var v0 := jugador.vida; jugador.recibir(20.0, Vector3.ZERO); ok.call("escudo protege", jugador.vida == v0)
 	activar_bono("doble"); var a0 := int(Partida.d.almas); soltar_almas(jugador.global_position + Vector3(0, 1, 0), 3); await get_tree().create_timer(1.6).timeout; ok.call("almas dobles", int(Partida.d.almas) >= a0 + 6); soltar_bono("furia", jugador.global_position); await get_tree().create_timer(0.4).timeout; ok.call("recoge del suelo", bonos.has("furia")); var m0 := int(Partida.d.monedas); soltar_monedas(jugador.global_position + Vector3(0, 1, 0), 5); await get_tree().create_timer(1.6).timeout; ok.call("monedas", int(Partida.d.monedas) > m0); Partida.d.monedas = 600; ok.call("tienda cobra", Partida.comprar_ropa("cabeza", "pirata") and int(Partida.d.monedas) == 100 and not Partida.comprar_ropa("cabeza", "bufon")); bonos.clear()
@@ -576,10 +577,19 @@ func cerrar_forja() -> void:
 	modo = "libre"; jugador.visible = true; jugador.estado = "mover"; cine = {}; hud.forja(false); if expuesta: expuesta.queue_free(); expuesta = null
 	if not bot: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+func abrir_vestidor() -> void:
+	## The smith also keeps the wardrobe: the hero steps out in front of the forge and tries things on.
+	hud.p_forja.visible = false; if expuesta: expuesta.queue_free(); expuesta = null
+	var q: Dictionary = mundo.islas[isla]; var d: Vector3 = q.forja_dir; var p: Vector3 = q.forja + d * 3.4; p.y = mundo.suelo(p) + 0.05; jugador.global_position = p; jugador.velocity = Vector3.ZERO; jugador.reset_physics_interpolation(); jugador.visible = true; jugador.estado = "cine"; jugador.cargado = false; jugador._aura(false)
+	modo = "vestidor"; cine = {}; giro_menu = 0.0; zoom_menu = 1.0; yaw = atan2(d.x, d.z); hud.menu.visible = true; hud.menu.ir("personaje"); hud.menu.pags.personaje.get_meta("listo").grab_focus(); Sfx.ui("ui_ok", -4.0)
+
+func cerrar_vestidor() -> void:
+	hud.menu.ir("inicio"); hud.menu.visible = false; giro_menu = 0.0; hud.armas(); yaw += PI; abrir_forja()
+
 # --- Input ----------------------------------------------------------------------------------------
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: var s := 0.0026 * float(Partida.d.sens); yaw -= e.relative.x * s; pitch = clampf(pitch - e.relative.y * s, -1.15, 0.25)
-	if modo == "titulo" and e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT: giro_menu += e.relative.x * 0.01
+	if modo in ["titulo", "vestidor"] and e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT: giro_menu += e.relative.x * 0.01
 	var pulsa: bool = (e is InputEventKey and e.pressed and not e.echo) or (e is InputEventMouseButton and e.pressed) or (e is InputEventJoypadButton and e.pressed); if not pulsa: return
 	var k: int = e.physical_keycode if e is InputEventKey else 0; var b: int = e.button_index if e is InputEventMouseButton else 0; var g: int = e.button_index if e is InputEventJoypadButton else -1
 	if k == KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_WINDOWED)
@@ -587,6 +597,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if k in [KEY_SPACE, KEY_ESCAPE, KEY_ENTER] or g == JOY_BUTTON_A: saltar = true
 	elif modo == "titulo":
 		if k == KEY_ESCAPE or g == JOY_BUTTON_B: hud.menu.ir("inicio")
+	elif modo == "vestidor":
+		if k == KEY_ESCAPE or g == JOY_BUTTON_B: hud.menu.listo()
 	elif modo == "forja":
 		if k in [KEY_ESCAPE, KEY_E] or g == JOY_BUTTON_B: cerrar_forja()
 	elif modo in ["libre", "ronda", "tutorial"]:
@@ -641,7 +653,7 @@ func _physics_process(dt: float) -> void:
 # --- Camera ---------------------------------------------------------------------------------------
 func _process(dt: float) -> void:
 	var real := dt / maxf(0.05, Engine.time_scale); ruido_t += real * 28.0; var p: Vector3; var m: Vector3; var f := 62.0
-	if modo == "titulo":
+	if modo in ["titulo", "vestidor"]:
 		# Hero in the foreground on the right, the way ahead behind.
 		var h := jugador.global_position; var fr := Vector3(sin(yaw), 0, cos(yaw)); var la := Vector3(fr.z, 0, -fr.x); zoom_menu = lerpf(zoom_menu, 1.0 if hud.menu.pagina == "personaje" else 0.0, 1.0 - exp(-6.0 * real)); var d := lerpf(6.4, 4.7, zoom_menu); var vaiven := sin(Time.get_ticks_msec() * 0.0004) * 0.35
 		p = h + fr * d + la * vaiven + Vector3(0, lerpf(1.5, 1.7, zoom_menu), 0); m = h + la * lerpf(-1.75, -1.15, zoom_menu) + Vector3(0, lerpf(1.95, 1.35, zoom_menu), 0); f = 48.0; jugador.girar_a(fr.rotated(Vector3.UP, giro_menu)); cam_pos = Vector3.ZERO
