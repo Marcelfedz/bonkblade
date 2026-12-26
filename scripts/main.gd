@@ -93,6 +93,7 @@ func _estados_iniciales() -> void:
 	if args.has("huecos"): _huecos()
 	if args.has("prueba_hab"): _prueba_hab()
 	if args.has("prueba_super"): _prueba_super()
+	if args.has("prueba_campana"): _prueba_campana()
 	if args.has("nueva"): hud.menu.nueva = {"n": int(args.nueva), "arma": "ballesta", "heroe": "Rogue"}
 	if args.has("pagina"): hud.menu.ir(args.pagina); if args.has("pest"): hud.menu._llena(args.pest)
 	if args.has("look"): var q: PackedStringArray = args.look.split(","); var l: Dictionary = Partida.d.look; l.heroe = q[0]; l.ropa = int(q[1]); l.capa = int(q[2]); l.piel = int(q[3]); l.pelo = int(q[4]); l.cabeza = q[5]; l.espalda = q[6]; if q.size() > 7: l.traje = q[7]
@@ -136,6 +137,18 @@ func _teclas() -> void:
 	activar_bono("calavera"); var e0 = enemigos[0]; jugador.herir(e0, 0.01, Vector3(1, 0, 0), false); ok.call("calavera mata de un golpe", e0.muerto); activar_bono("escudo"); jugador.invul = 0.0; var v0 := jugador.vida; jugador.recibir(20.0, Vector3.ZERO); ok.call("escudo protege", jugador.vida == v0)
 	activar_bono("doble"); var a0 := int(Partida.d.almas); soltar_almas(jugador.global_position + Vector3(0, 1, 0), 3); await get_tree().create_timer(1.6).timeout; ok.call("almas dobles", int(Partida.d.almas) >= a0 + 6); soltar_bono("furia", jugador.global_position); await get_tree().create_timer(0.4).timeout; ok.call("recoge del suelo", bonos.has("furia")); var m0 := int(Partida.d.monedas); soltar_monedas(jugador.global_position + Vector3(0, 1, 0), 5); await get_tree().create_timer(1.6).timeout; ok.call("monedas", int(Partida.d.monedas) > m0); Partida.d.monedas = 600; ok.call("tienda cobra", Partida.comprar_ropa("cabeza", "pirata") and int(Partida.d.monedas) == 100 and not Partida.comprar_ropa("cabeza", "bufon")); bonos.clear()
 	jugador.vida = 1.0; jugador.invul = 0.0; jugador.recibir(50.0, Vector3.ZERO); await get_tree().create_timer(2.6, true, false, true).timeout; ok.call("pantalla de derrota", hud.p_fin != null and hud.p_fin.visible); get_tree().quit()
+
+func _prueba_campana() -> void:
+	## Forty shots at the bell from everywhere, with jars and props in the way: --prueba_campana --jugar --ballesta=3 --arma=ballesta
+	await get_tree().create_timer(1.0).timeout; var b: Vector3 = mundo.islas[isla].campana; var dio := 0; var fallos: Array = []
+	for i in 40:
+		rutas.adornar(isla); var a := i * TAU / 40.0; var p: Vector3 = mundo.contener(b + Vector3(cos(a), 0, sin(a)) * randf_range(7.0, 24.0), isla, true, 1.0); p.y = mundo.suelo(p) + 0.1; if p.distance_to(b) < 5.0: dio += 1; continue
+		jugador.global_position = p; jugador.velocity = Vector3.ZERO; jugador.estado = "mover"; await get_tree().create_timer(0.25).timeout; var v := b - jugador.global_position; yaw = atan2(-v.x, -v.z) + randf_range(-0.3, 0.3); modo = "libre"; jugador.ctl.atacar = true; await get_tree().create_timer(1.5).timeout
+		if modo == "ronda": dio += 1
+		else: fallos.append("%s a %.0f m" % [p.snapped(Vector3.ONE), p.distance_to(b)])
+		modo = "libre"; cola.clear(); for e in enemigos.duplicate(): enemigos.erase(e); e.queue_free()
+		mundo.barrera(false, isla); tiros = tiros.filter(func(t): t.m.queue_free(); return false)
+	print("[bot] %s campana a tiros: %d de 40 en %s %s" % ["BIEN" if dio == 40 else "MAL ", dio, Partida.islas()[isla].nombre, fallos]); get_tree().quit()
 
 func _prueba_super() -> void:
 	## A whole survival run through the interface, on test saves: --saves=prueba --prueba_super
@@ -645,7 +658,7 @@ func _tiros(dt: float) -> void:
 			# Bolts ring the bell and break jars from afar.
 			if not fin and not t.dados.has("campana"):
 				var bc: Vector3 = mundo.islas[isla].campana - m.global_position; if Vector2(bc.x, bc.z).length() < 1.25: t.dados["campana"] = true; Fx.particulas("chispa", m.global_position, -t.d + Vector3.UP, Color("ffd97a"), 1.4); campana(); fin = t.tipo == "virote"
-			if not fin and t.tipo == "virote" and modo == "libre" and rutas.romper(m.global_position - Vector3(0, 0.6, 0), 0.95): fin = true
+			if not fin and t.tipo == "virote" and modo == "libre": rutas.romper(m.global_position - Vector3(0, 0.6, 0), 0.95)      # jars break but never stop a bolt
 			if t.tipo == "onda": m.material_override.set_shader_parameter("vida", clampf(t.q / 3.0, 0, 1))
 		if fin: tiros.erase(t); m.queue_free()
 
