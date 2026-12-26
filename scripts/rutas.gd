@@ -344,7 +344,7 @@ func hundir() -> void:
 		var d := plats[i]; d.lista = false; d.cs.disabled = true; var tw := create_tween(); tw.tween_interval(0.025 * (plats.size() - i)); tw.tween_callback(func(): if i % 4 == 0: Sfx.en("piedra%d" % (i % 3), d.n.global_position, 0.0, 0.7, 0.1)); tw.tween_callback(func(): Fx.particulas("polvo", d.n.global_position)); tw.tween_property(d.n, "position:y", d.n.position.y - 45.0, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN); tw.tween_callback(d.n.hide)
 		for k in ["trampa", "brazo", "eje"]: if d.has(k): d[k].hide()
 	for x in get_children(): if String(x.name).begins_with("pilares"): x.hide()
-	for x in get_children(): if x is StaticBody3D: x.queue_free()
+	for x in get_children(): if x is StaticBody3D and x.collision_layer == CAPA: x.queue_free()      # the steps are bodies too: leave them to sink
 
 # --- Every frame -------------------------------------------------------------------------------------
 func _pos(d: Dictionary) -> Vector3:
