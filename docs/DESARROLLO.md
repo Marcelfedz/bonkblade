@@ -37,6 +37,7 @@ Opciones de arranque: `--mundo --isla --ronda --espada --martillo --ballesta --v
     ./correr.sh 60 --jugar --prueba_hab                       # una comprobación por habilidad (N=60)
     ./sv.sh nombre espada vida [--oleada=10 --dios]           # un bot en supervivencia; resultado en shots/svnombre.txt
     godot --path . -- --mute --saves=prueba --prueba_super    # una partida de supervivencia entera por la interfaz
+    ./correr.sh 60 --choques --jugar --abre --mundo=2         # qué plataformas, saltos o columnas atraviesan el decorado (en el mapa 4, el suelo de la gruta y la cascada salen siempre)
     ./rutas.sh                                      # mide todos los saltos: "!!" demasiado lejos, "ATAJO", "choca"
     ./bots.sh                                       # bots por las 3 llaves, 3 caminos, 9 cofres y 3 patos
     godot --path . -- --nosave --mundo=3 --jugar --planta --abre --shots=3   # mapa entero desde arriba

@@ -6,6 +6,7 @@ extends Node3D
 ## chorro [phase] lava jet through the step · boton [group, seconds] switches on the steps with g · rama index it branches from · abs forward/side/height in the starting frame · w point of the world · hito [model, ahead, aside, up, turn]
 const PIEZA := {"s": 1.15, "m": 1.6, "l": 2.3, "xl": 3.5, "va": 2.2, "viga": 0.45, "bote": 1.2, "vuelta": 1.5, "cab": 1.5}      # walkable radius
 const TEMA := ["isla", "cas", "fer", "min"]
+const CAPA := 1 << 8      # solid only for a hero on a route
 const RIT := 4.4          # blinking steps: seconds per cycle and share of it they are there
 const HAY := 0.66
 const LLAVE := [
@@ -15,7 +16,7 @@ const LLAVE := [
 	["s", 5.5, 0, 1.6, {"hito": ["arbol", -2.75, 8.46, -1.6, 0]}], ["s", 5.5, 36, 1.6, {"cae": 1}], ["s", 5.5, 36, 1.6], ["s", 5.5, 36, 1.6, {"mov": Vector3(0, 0.8, 0), "per": 3.6}], ["m", 5.5, 36, 1.6, {"cp": 1}], ["s", 5.5, 36, 1.6, {"rit": 0.0}], ["s", 5.5, 36, 1.6, {"rit": 0.5}], ["s", 5.5, 36, 1.6, {"rit": 0.0}],
 	["m", 5.5, 36, 1.6, {"cp": 1}], ["s", 5.5, 36, 1.6, {"cae": 1}], ["s", 5.5, 36, 1.6, {"cae": 1}], ["s", 5.5, 36, 1.6, {"cae": 1}], ["l", 5.8, 36, 1.5, {"llave": 1, "cp": 1}],
 	["s", 7.4, -95, 0.8, {"rama": 21}], ["s", 7.6, 20, 0.8, {"mov": Vector3(0, 0, 2.4), "per": 4.2}], ["m", 7.4, -20, 0.6, {"cp": 1, "boton": [1, 8.5]}], ["s", 7.4, 40, 0.9, {"g": 1}], ["s", 7.4, -50, 0.9, {"g": 1}], ["s", 7.4, -40, 0.9, {"g": 1}], ["s", 7.4, 45, 0.9, {"g": 1}], ["s", 7.4, 30, 0.8, {"cae": 1}], ["l", 7.6, 0, 0.6, {"cofre": 1, "cp": 1}]],
-	[["s", -2.2, 2.6, 1.1, {"abs": 1}], ["s", -2.0, 6.2, 2.4, {"abs": 1}], ["m", -2.0, 10.2, 3.7, {"abs": 1, "cp": 1}], ["s", -1.4, 13.6, 5.1, {"abs": 1, "mov": Vector3(0, 0.5, 0), "per": 4.0}], ["m", 1.6, 10.6, 7.1, {"abs": 1, "cp": 1}],
+	[["s", -2.2, 2.6, 1.1, {"abs": 1}], ["s", -2.0, 6.2, 2.4, {"abs": 1}], ["m", -2.0, 10.2, 3.7, {"abs": 1, "cp": 1}], ["s", -1.4, 13.6, 5.3, {"abs": 1, "mov": Vector3(0, 0.5, 0), "per": 4.0}], ["m", 1.6, 10.6, 7.8, {"abs": 1, "cp": 1}],
 	["s", 6.5, -20, 0.8, {"cae": 1}], ["viga", 7.4, 10, 0.4, {"trampa": 1}], ["viga", 7.6, 0, 0.4, {"trampa": 1}], ["m", 6.6, 25, 0.5, {"cp": 1}], ["s", 6.5, -45, 1.0, {"rit": 0.0}], ["s", 6.5, 0, 1.0, {"rit": 0.5}], ["s", 6.5, 45, 1.0, {"rit": 0.0}], ["l", 7.0, -20, 0.5, {"cp": 1}],
 	["va", 14.6, 0, 0.5, {"mov": Vector3(8.0, 0, 0), "per": 9.5}], ["xl", 15.8, 0, 0.5, {"barre": 1.35}], ["l", 8.6, 0, 0.4, {"cp": 1}],
 	["s", 5.5, 0, 1.6, {"hito": ["reloj", -2.75, 8.46, -1.6, 0]}], ["s", 5.5, 36, 1.6, {"cae": 1}], ["s", 5.5, 36, 1.6, {"cae": 1}], ["m", 5.5, 36, 1.6, {"cp": 1}], ["s", 5.5, 36, 1.6, {"mov": Vector3(1.0, 0, 0), "per": 3.6}], ["s", 5.5, 36, 1.6, {"rit": 0.0}], ["s", 5.5, 36, 1.6, {"rit": 0.5}], ["m", 5.5, 36, 1.6, {"cp": 1}],
@@ -50,7 +51,7 @@ const PARKOUR := [
 const SECRETO := [
 	[["m", 3.6, 0, 0.8], ["s", 7.0, 24, 1.2], ["s", 7.2, -40, 1.2, {"cae": 1}], ["bote", 6.6, 0, 0.2], ["m", 6.4, 40, 4.8, {"cp": 1}], ["s", 7.2, -50, 1.0, {"mov": Vector3(0, 0, 2.6), "per": 4.0}], ["viga", 8.0, 20, 0.4, {"trampa": 1}], ["m", 7.4, 30, 0.5, {"cp": 1, "boton": [3, 9.0]}], ["s", 7.2, -40, 1.1, {"g": 3}], ["s", 7.2, 40, 1.1, {"g": 3}], ["s", 7.2, 40, 1.1, {"g": 3}], ["s", 7.2, -40, 1.1, {"g": 3}], ["l", 7.6, 0, 0.6, {"cp": 1}],
 	["s", 10.8, -10, 0.8, {"orb": [4.4, 2, 7.0]}], ["xl", 12.4, 0, 0.8, {"barre": 1.7}], ["s", 8.2, 20, 1.0, {"cae": 1}], ["s", 7.2, 40, 1.0, {"cae": 1}], ["l", 7.6, -40, 0.8, {"cofre": 2, "cp": 1}]],
-	[["s", -11.0, 6.0, 1.3, {"abs": 1}], ["s", -11.0, 2.4, 2.6, {"abs": 1}], ["s", -10.8, -1.2, 3.9, {"abs": 1}], ["s", -10.4, -4.8, 5.3, {"abs": 1}], ["s", -9.4, -8.2, 6.7, {"abs": 1}], ["s", -6.0, -10.0, 7.9, {"abs": 1}], ["m", -1.6, -12.4, 8.1, {"abs": 1, "cp": 1}], ["s", 2.8, -13.6, 8.6, {"abs": 1, "mov": Vector3(1.0, 0, 0), "per": 4.2}], ["m", 7.6, -12.0, 9.2, {"abs": 1, "cp": 1}], ["s", 11.4, -7.6, 10.2, {"abs": 1}], ["m", 15.4, -3.6, 11.0, {"abs": 1, "cp": 1}],
+	[["s", -11.2, -0.4, 1.3, {"abs": 1}], ["s", -11.0, -4.0, 2.6, {"abs": 1}], ["s", -11.0, -7.6, 3.9, {"abs": 1}], ["s", -10.8, -11.2, 5.3, {"abs": 1}], ["s", -9.6, -14.6, 6.7, {"abs": 1}], ["s", -6.0, -13.2, 7.7, {"abs": 1}], ["m", -2.6, -11.0, 8.1, {"abs": 1, "cp": 1}], ["s", 2.9, -11.6, 8.6, {"abs": 1, "mov": Vector3(1.0, 0, 0), "per": 4.2}], ["m", 7.6, -12.0, 9.2, {"abs": 1, "cp": 1}], ["s", 11.4, -7.6, 10.2, {"abs": 1}], ["m", 15.4, -3.6, 11.0, {"abs": 1, "cp": 1}],
 	["s", 7.2, 20, 1.1, {"cae": 1}], ["s", 7.2, -40, 1.1, {"cae": 1}], ["s", 7.2, 10, 1.0, {"mov": Vector3(0, 0, 2.4), "per": 3.8}], ["m", 7.4, 10, 0.6, {"cp": 1, "boton": [3, 9.0]}], ["s", 7.2, 40, 1.1, {"g": 3}], ["s", 7.2, -40, 1.1, {"g": 3}], ["s", 7.2, -40, 1.1, {"g": 3}], ["s", 7.2, 40, 1.1, {"g": 3}], ["l", 7.6, 0, 0.6, {"cp": 1}],
 	["viga", 8.0, 30, 0.4, {"trampa": 1}], ["viga", 7.8, 0, 0.4, {"trampa": 1}], ["s", 10.8, -20, 0.8, {"orb": [4.2, 2, 6.5]}], ["l", 11.4, 0, 1.0, {"cofre": 2, "cp": 1}]],
 	[["m", 3.6, 0, 1.4], ["s", 7.0, -26, 1.2], ["s", 7.2, 44, 1.2, {"rit": 0.0}], ["s", 7.2, 10, 1.0, {"rit": 0.5}], ["m", 7.4, -40, 0.8, {"cp": 1}], ["bote", 6.6, 20, 0.2], ["bote", 8.4, -20, 1.0], ["l", 7.0, 20, 4.4, {"cp": 1, "boton": [3, 9.0]}], ["s", 7.2, 40, 0.8, {"g": 3}], ["s", 7.2, -40, 0.8, {"g": 3}], ["s", 7.2, -40, 0.8, {"g": 3}], ["s", 7.2, 40, 0.8, {"g": 3}], ["m", 7.4, 0, 0.5, {"cp": 1}],
@@ -133,6 +134,7 @@ func paisaje() -> void:
 			var x: Array = s.op.hito; var m := Modelos.pieza(x[0]); add_child(m); m.position = s.p + s.f * float(x[1]) + s.l * float(x[2]) + Vector3(0, x[3], 0); m.rotation.y = atan2(-s.f.z, s.f.x) + (PI / 2 if String(x[0]).begins_with("aro") else 0.0); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if mapa == 2:
 		for x in [["pato_g", Vector3(-50, -0.4, -4), 0.6], ["anillas", Vector3(34, -0.6, -128), 0.0], ["pato_g", Vector3(24, -0.4, -166), 2.6]]: var m := Modelos.pieza(x[0]); add_child(m); m.position = x[1]; m.rotation.y = x[2]; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_solidos()
 	if juego.args.has("rutas"): _revisa()
 
 func _revisa() -> void:
@@ -165,7 +167,7 @@ func abrir(cual: String, z: int, ya := false) -> void:
 			for k in 12: _plataforma("cab", q.p, {"cab": k}, q, cual, de, -1.0, previo)
 		else: _plataforma(q.tipo, q.p, op, q, cual, de, esp, previo)
 		if op.has("cp") and not op.has("rama") and cual != "secreto": cps += 1
-		if mapa > 0 and q.tipo in ["m", "l", "xl"] and not op.has("abs") and not op.has("w") and not op.has("g"): pilas.append(q.p)
+		if mapa > 0 and q.tipo in ["m", "l", "xl"] and not op.has("abs") and not op.has("w") and not op.has("g") and not _estorba(q.p): pilas.append(q.p); plats[idx[i]].columna = [0.0, -7.0, -0.8, -36.0][mapa]
 		if not ya and q.de >= 0 and not op.has("pato") and not op.has("w") and i % 2 == 1:
 			for k in 2: var f := (k + 1.0) / 3.0; _moneda(previo.lerp(q.p, f) + Vector3(0, 1.4 + sin(f * PI) * 1.3, 0), maxf(0.0, esp))
 	# No dead ends: past a timed stretch the only way back is gone, so a spring offers one.
@@ -181,11 +183,35 @@ func abrir(cual: String, z: int, ya := false) -> void:
 	if cual == "parkour": for x in get_tree().get_nodes_in_group("bolas_"): x.queue_free()
 	if mapa == 2: _bolas(r, o)
 
+func _solidos() -> void:
+	## Towers, trees, tents and rocks along the way are solid, but only for a hero on a route (layer 9): arenas keep their own walls.
+	for x in juego.mundo.find_children("*", "MeshInstance3D", true, false) + get_children():
+		if not x is MeshInstance3D or x.mesh == null: continue
+		var nombre := ""; for k in ["arbol", "reloj", "aro_isla", "aro_cas", "aro_fer", "aro_min", "pato_g", "anillas"]: if x.mesh == Fx.piezas.get(k): nombre = k
+		if nombre == "" and not x.has_meta("solido"): continue
+		_cuerpo(x, x.mesh.create_trimesh_shape())
+
+func _cuerpo(n: Node3D, forma: Shape3D, p := Vector3.ZERO) -> void:
+	var cu := StaticBody3D.new(); cu.collision_layer = CAPA; cu.collision_mask = 0; cu.position = p; n.add_child(cu); var cs := CollisionShape3D.new(); cs.shape = forma; cu.add_child(cs)
+
+func _estorba(p: Vector3) -> bool:
+	## Would a column under this step cut through the way of another one, or a village roof or a hill? Then the step just floats.
+	for q in [Vector2(76, -51), Vector2(-129, -77)]: if Vector2(p.x, p.z).distance_to(q) < 2.0: return true
+	for cual in ["llave", "parkour", "secreto"]:
+		var r := traza(cual, {"llave": 0, "parkour": juego.mundo.pk, "secreto": 1}[cual])
+		for q in r:
+			if q.p.distance_to(p) < 0.5: continue
+			var ancho := 1.4 + (absf(q.op.mov.x) + absf(q.op.mov.z) if q.op.has("mov") else 0.0) + (float(q.op.orb[0]) if q.op.has("orb") else 0.0); if q.p.y < p.y - 0.4 and Vector2(q.p.x - p.x, q.p.z - p.z).length() < ancho + float(PIEZA[q.tipo]): return true
+			if q.de < 0 or r[q.de].p.distance_to(p) < 0.5: continue
+			var a: Vector3 = r[q.de].p; var cerca := Geometry3D.get_closest_point_to_segment(Vector3(p.x, 0, p.z), Vector3(a.x, 0, a.z), Vector3(q.p.x, 0, q.p.z)); if cerca.distance_to(Vector3(p.x, 0, p.z)) < 1.9 and minf(a.y, q.p.y) < p.y - 0.4: return true
+	return false
+
 func _pilares(ps: Array[Vector3]) -> void:
 	## Castle and fair: the solid steps stand on something.
 	var f := [0.0, -7.0, -0.8, -36.0][mapa] as float; var ts: Array[Transform3D] = []; var cs := [Color("ff5a7a"), Color("ffd23a"), Color("4fb0e0"), Color("7fd08a"), Color("a070e0")]
 	for p in ps:
 		var y := p.y - (0.75 if mapa in [1, 3] else 1.5); var k := 0
+		if y - f > 1.0: var cy := CylinderShape3D.new(); cy.radius = 0.92; cy.height = y - f; _cuerpo(self, cy, Vector3(p.x, (y + f) / 2.0 - 0.15, p.z))
 		while y > f: ts.append(Transform3D(Basis(Vector3.UP, (0.25 if mapa == 2 else 0.5) * sin(k * 2.3 + p.x)), Vector3(p.x, y, p.z))); y -= 2.0; k += 1
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = mapa == 2; mm.mesh = Fx.piezas[TEMA[mapa] + "_pila"]; mm.instance_count = ts.size()
 	for i in ts.size(): mm.set_instance_transform(i, ts[i]); if mapa == 2: mm.set_instance_color(i, cs[(i * 3 + int(ts[i].origin.y)) % 5].srgb_to_linear())
@@ -318,6 +344,7 @@ func hundir() -> void:
 		var d := plats[i]; d.lista = false; d.cs.disabled = true; var tw := create_tween(); tw.tween_interval(0.025 * (plats.size() - i)); tw.tween_callback(func(): if i % 4 == 0: Sfx.en("piedra%d" % (i % 3), d.n.global_position, 0.0, 0.7, 0.1)); tw.tween_callback(func(): Fx.particulas("polvo", d.n.global_position)); tw.tween_property(d.n, "position:y", d.n.position.y - 45.0, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN); tw.tween_callback(d.n.hide)
 		for k in ["trampa", "brazo", "eje"]: if d.has(k): d[k].hide()
 	for x in get_children(): if String(x.name).begins_with("pilares"): x.hide()
+	for x in get_children(): if x is StaticBody3D: x.queue_free()
 
 # --- Every frame -------------------------------------------------------------------------------------
 func _pos(d: Dictionary) -> Vector3:
@@ -341,7 +368,7 @@ func _aparece(d: Dictionary, queda: float) -> void:
 	d.m.transparency = 0.0 if si and (queda > 0.7 or fmod(queda, 0.2) > 0.1) else (0.35 if si else 0.86)
 
 func _physics_process(dt: float) -> void:
-	t += dt; var j: Jugador = juego.jugador; var h := j.global_position; var sobre := -1; bajo = INF
+	t += dt; var j: Jugador = juego.jugador; j.collision_mask = 1 | (CAPA if en_ruta and juego.modo == "libre" else 0); var h := j.global_position; var sobre := -1; bajo = INF
 	for g in grupos.keys():
 		var antes: float = grupos[g]; grupos[g] = maxf(0.0, antes - dt)
 		if antes > 0.0 and int(antes * (4.0 if antes < 2.5 else 2.0)) != int(grupos[g] * (4.0 if antes < 2.5 else 2.0)): Sfx.ui("ui_no", -14.0, 2.2 if antes > 2.5 else 2.8)
@@ -365,6 +392,9 @@ func _physics_process(dt: float) -> void:
 		if d.has("brazo"): _barre(d, j, dt)
 		if d.has("fuego"): _quema(d, j)
 	if sobre >= 0: _pisa(sobre, j)
+	# Standing on a roof or a rock that is not a step: nowhere to go from there.
+	var gr: Array = juego.mundo.cav.get("gruta", []); fuera = fuera + dt if en_ruta and juego.modo == "libre" and sobre < 0 and j.is_on_floor() and (gr.is_empty() or h.x < float(gr[0]) - 2.0) else 0.0
+	if fuera > 1.1: fuera = 0.0; caer(); return
 	_mira_botin(dt, j)
 	if mapa == 3 and juego.mundo.cortina.size() > 0: _cortina(dt, j)
 	if con_llave: var q := h + Vector3(0, 2.6, 0) - j.mira * 1.1 + Vector3(0, 0.15 * sin(t * 3.0), 0); con_llave.global_position = con_llave.global_position.lerp(q, 1.0 - exp(-7.0 * dt)); con_llave.rotation.y += dt * 2.0

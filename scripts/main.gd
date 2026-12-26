@@ -94,6 +94,7 @@ func _estados_iniciales() -> void:
 	if args.has("prueba_hab"): _prueba_hab()
 	if args.has("prueba_super"): _prueba_super()
 	if args.has("prueba_campana"): _prueba_campana()
+	if args.has("choques"): _choques()
 	if args.has("nueva"): hud.menu.nueva = {"n": int(args.nueva), "arma": "ballesta", "heroe": "Rogue"}
 	if args.has("pagina"): hud.menu.ir(args.pagina); if args.has("pest"): hud.menu._llena(args.pest)
 	if args.has("look"): var q: PackedStringArray = args.look.split(","); var l: Dictionary = Partida.d.look; l.heroe = q[0]; l.ropa = int(q[1]); l.capa = int(q[2]); l.piel = int(q[3]); l.pelo = int(q[4]); l.cabeza = q[5]; l.espalda = q[6]; if q.size() > 7: l.traje = q[7]
@@ -138,6 +139,47 @@ func _teclas() -> void:
 	activar_bono("doble"); var a0 := int(Partida.d.almas); soltar_almas(jugador.global_position + Vector3(0, 1, 0), 3); await get_tree().create_timer(1.6).timeout; ok.call("almas dobles", int(Partida.d.almas) >= a0 + 6); soltar_bono("furia", jugador.global_position); await get_tree().create_timer(0.4).timeout; ok.call("recoge del suelo", bonos.has("furia")); var m0 := int(Partida.d.monedas); soltar_monedas(jugador.global_position + Vector3(0, 1, 0), 5); await get_tree().create_timer(1.6).timeout; ok.call("monedas", int(Partida.d.monedas) > m0); var a1 := int(Partida.d.almas); bonos.clear(); for zi in 5: soltar_almas(jugador.global_position + Vector3(12.0 + 3.0 * zi, 1, 8), 4)
 	activar_bono("iman"); await get_tree().create_timer(3.4).timeout; ok.call("el iman trae las almas de lejos", int(Partida.d.almas) >= a1 + 20); Partida.d.monedas = 600; ok.call("tienda cobra", Partida.comprar_ropa("cabeza", "pirata") and int(Partida.d.monedas) == 100 and not Partida.comprar_ropa("cabeza", "bufon")); bonos.clear()
 	jugador.vida = 1.0; jugador.invul = 0.0; jugador.recibir(50.0, Vector3.ZERO); await get_tree().create_timer(2.6, true, false, true).timeout; ok.call("pantalla de derrota", hud.p_fin != null and hud.p_fin.visible); get_tree().quit()
+
+func _choques() -> void:
+	## Does any step, pillar or jump go through the scenery? --choques --jugar --mundo=N --abre
+	await get_tree().create_timer(1.0).timeout; var caras: Array = []      # [name, body]
+	for x in mundo.find_children("*", "MeshInstance3D", true, false) + rutas.get_children():
+		if not x is MeshInstance3D or x.mesh == null or x in mundo.barreras or x in mundo.cabinas or x in mundo.vagones or x.material_override == mundo.nube_mat or x == mundo.noria: continue
+		var dep: bool = x.get_parent() == rutas; var hito := false
+		if dep: for k in ["arbol", "reloj", "aro_isla", "aro_cas", "aro_fer", "aro_min", "pato_g", "anillas"]: hito = hito or x.mesh == Fx.piezas.get(k)
+		if dep and not hito or x.mesh.get_aabb().size.length() < 1.5: continue
+		var cu := StaticBody3D.new(); cu.collision_layer = 1 << 8; cu.collision_mask = 0; x.add_child(cu); var cs := CollisionShape3D.new(); var sh := ConcavePolygonShape3D.new(); sh.backface_collision = true; sh.set_faces(x.mesh.get_faces()); cs.shape = sh; cu.add_child(cs); var nom := String(x.name); for k in Fx.piezas: if Fx.piezas[k] == x.mesh: nom = k
+		cu.set_meta("n", nom)
+	# Columns under the steps, one body each, tagged with the step they hold.
+	for d in rutas.plats:
+		if not d.has("columna"): continue
+		var cu := StaticBody3D.new(); cu.collision_layer = 1 << 9; cu.collision_mask = 0; rutas.add_child(cu); var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); var y0: float = d.columna; cy.radius = 0.95; cy.height = d.casa.y - 0.9 - y0; cs.shape = cy; cu.add_child(cs); cu.position = Vector3(d.casa.x, (d.casa.y - 0.9 + y0) / 2.0, d.casa.z); cu.set_meta("n", "columna%d" % rutas.plats.find(d))
+	await get_tree().physics_frame; await get_tree().physics_frame; var es := get_world_3d().direct_space_state; var total := 0; var propia := [""]; var mira := func(forma: Shape3D, t: Transform3D) -> String:
+		var q := PhysicsShapeQueryParameters3D.new(); q.shape = forma; q.transform = t; q.collision_mask = 3 << 8; var r := es.intersect_shape(q, 4); r = r.filter(func(z): return z.collider.has_meta("n") and z.collider.get_meta("n") != propia[0]); return "" if r.is_empty() else ",".join(r.map(func(z): return z.collider.get_meta("n")))
+	var cap := CapsuleShape3D.new(); cap.radius = 0.4; cap.height = 1.9
+	for i in rutas.plats.size():
+		var d := rutas.plats[i]; if d.op.has("cab") or int(d.orden) > 0: continue
+		propia[0] = "columna%d" % i; var malo: Array = []; var r: float = d.r; var cy := CylinderShape3D.new(); cy.radius = r * 0.92; cy.height = 0.5
+		for k in (9 if d.mov.length() > 0.1 else 1):
+			var c: Vector3 = d.casa + d.mov * (sin(k * TAU / 9.0) if d.mov.length() > 0.1 else 0.0); var pi: String
+			if d.tipo == "viga": var bx := BoxShape3D.new(); bx.size = Vector3(5.0, 0.4, 0.8); pi = mira.call(bx, Transform3D(d.n.basis, c - Vector3(0, 0.3, 0)))
+			else: pi = mira.call(cy, Transform3D(Basis(), c - Vector3(0, 0.35, 0)))
+			if pi != "" and not "pieza:" + pi in malo: malo.append("pieza:" + pi)
+			var so: String = mira.call(cap, Transform3D(Basis(), c + Vector3(0, 1.15, 0))); if so != "" and not "encima:" + so in malo: malo.append("encima:" + so)
+		if d.op.has("orb"): for k in 16: var c: Vector3 = d.casa + Vector3(cos(k * TAU / 16), 0, sin(k * TAU / 16)) * float(d.op.orb[0]); var o: String = mira.call(cap, Transform3D(Basis(), c + Vector3(0, 1.1, 0))); if o != "" and not "orbita:" + o in malo: malo.append("orbita:" + o)
+		if int(d.de) >= 0 and not rutas.plats[d.de].op.has("cab"):
+			var a: Vector3 = rutas.plats[d.de].casa; for k in range(1, 12): var u := k / 12.0; var s: String = mira.call(cap, Transform3D(Basis(), a.lerp(d.casa, u) + Vector3(0, 1.1 + 1.7 * sin(u * PI), 0))); if s != "" and not "salto:" + s in malo: malo.append("salto:" + s)
+		if not malo.is_empty(): total += 1; print("[bot] CHOCA %s %d %s en %s -> %s" % [d.cual, i, d.tipo, d.casa.snapped(Vector3.ONE), " ".join(malo)])
+	for i in rutas.plats.size():
+		var d := rutas.plats[i]; if not d.has("columna"): continue
+		var cy := CylinderShape3D.new(); cy.radius = 0.9; cy.height = maxf(0.5, d.casa.y - 5.0 - float(d.columna)); propia[0] = "columna%d" % i; var s: String = mira.call(cy, Transform3D(Basis(), Vector3(d.casa.x, (d.casa.y - 1.6 + float(d.columna) + 3.4) / 2.0, d.casa.z))); if s != "": print("[bot] COLUMNA %d %s en %s -> %s" % [i, d.cual, d.casa.snapped(Vector3.ONE), s])
+	# And the hero: run against the first column, and stand on the scenery.
+	var col := -1; for i in rutas.plats.size(): if rutas.plats[i].has("columna") and rutas.plats[i].casa.y - float(rutas.plats[i].columna) > 5.0 and col < 0: col = i
+	if col >= 0:
+		var pc: Vector3 = rutas.plats[col].casa; modo = "libre"; interludio = rutas.plats[col].cual; isla = 0 if interludio == "llave" else mundo.pk; rutas.en_ruta = true; rutas.cp_i = col; rutas.cp = pc + Vector3(0, 0.3, 0); jugador.estado = "mover"; jugador.global_position = pc + Vector3(3.2, -2.6, 0); jugador.velocity = Vector3.ZERO; var minimo := 9.0
+		for k in 20: jugador.velocity = Vector3(-9, 0, 0); jugador.ctl.mov = Vector3(-1, 0, 0); await get_tree().physics_frame; jugador.global_position.y = pc.y - 2.6; minimo = minf(minimo, Vector2(jugador.global_position.x - pc.x, jugador.global_position.z - pc.z).length())
+		print("[bot] %s la columna para al heroe (llega a %.2f m del centro)" % ["BIEN" if minimo > 1.1 else "MAL ", minimo])
+	print("[bot] choques mapa %d: %d pasos de %d" % [mundo.mapa + 1, total, rutas.plats.size()]); get_tree().quit()
 
 func _prueba_campana() -> void:
 	## Forty shots at the bell from everywhere, with jars and props in the way: --prueba_campana --jugar --ballesta=3 --arma=ballesta
