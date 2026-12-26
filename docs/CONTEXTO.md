@@ -2,7 +2,7 @@
 
 Léelo antes de tocar nada. Resume cómo es el juego hoy, dónde se cambia cada cosa y qué errores ya se han cometido. Los comandos completos están en [DESARROLLO.md](DESARROLLO.md) y las ideas pendientes en [ROADMAP.md](ROADMAP.md).
 
-Última puesta al día: 2026-12-26 (versión 7.4, hasta el PR 25).
+Última puesta al día: 2026-12-26 (versión 0.7.5, hasta el PR 27).
 
 ## Qué es
 
@@ -66,6 +66,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 - **Ejes:** en Blender el frente es −Y y arriba +Z; en Godot, `z = -y`.
 - **Rutas:** listas de `[pieza, distancia, giro, sube, opciones]`. El camino al jefe se curva solo hasta encajar. Las columnas y el decorado son sólidos solo en ruta (capa 9, `CAPA`).
 - **Partidas:** hasta seis, `user://cielo_roto.json`, `_2`… El nombre viejo se conserva a propósito. Todo campo nuevo necesita valor por defecto en `nueva()`, y conversión en `_cargar()` si depende de lo ya jugado.
+- **Tajos:** `Modelos.ARCOS` define la media luna de cada golpe, girada hacia la cámara; `--muestra_tajo` los enseña.
 - **Regenerar arte:** ejecuta el script de `art/` y después `godot --headless --import --path .`.
 
 ## Reglas de diseño ya decididas
@@ -105,7 +106,8 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 2. Una rama por cambio (`feat/…`, `fix/…`), PR contra `main` con lo que cambia y cómo se probó, y merge. Nada directo a `main`.
 3. Antes del merge: `./chequea.sh`, `--teclas` (38 comprobaciones) y las pruebas de lo tocado. **Lee el resultado**: una salida vacía no es un aprobado, suele ser un bot que no llegó a terminar.
 4. Las pruebas van con `--nosave`, o con `--saves=prueba` si necesitan archivos. Nunca sobre las partidas del jugador.
-5. Mira capturas (`--shots`, `./hoja.sh`) de todo lo visual.
+5. **Versiones:** `config/version` en `project.godot` (sale en el menú) y una entrada en `CHANGELOG.md`, en su propio PR. Ya en `main`, etiqueta anotada `vX.Y.Z` sobre el commit de merge. Arreglos y retoques suben Z; contenido nuevo sube Y; la 1.0.0 será la primera que se pueda descargar y jugar.
+6. Mira capturas (`--shots`, `./hoja.sh`) de todo lo visual.
 
 | He tocado… | Prueba |
 |---|---|

@@ -2,6 +2,8 @@
 
 ## Hecho
 
+Desde la 0.7.5, lo hecho se apunta en [CHANGELOG.md](../CHANGELOG.md). La numeración de abajo equivale a 0.x: la 7.4 es la 0.7.4.
+
 - **Demo:** tres islas, rondas, jefe, tres armas, forja, guardado.
 - **Segunda versión:** menú con personalización, bonificaciones, mejoras sin tope.
 - **Tercera versión (2026-12-24):**

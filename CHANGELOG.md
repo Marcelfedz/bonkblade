@@ -1,0 +1,33 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
+
+- **PATCH** (0.7.5 → 0.7.6): fixes and polish.
+- **MINOR** (0.7.6 → 0.8.0): something new to play with, such as an enemy, a mode or a map.
+- **MAJOR**: 1.0.0 will be the first version anyone can download and play without Godot.
+
+## [0.7.5] - 2026-12-26
+
+First tagged version.
+
+### Changed
+- Sword and hammer slashes are clean crescents instead of strips that looked like a straight line from some angles.
+- The start menu shows the version.
+
+## Before tags
+
+These versions were not tagged; the numbers come from the roadmap.
+
+- **0.7.4**: hounds that outrun the hero in survival.
+- **0.7.3**: survival enemies arrive through burning holes and black orbs.
+- **0.7.2**: solid scenery on parkour routes; the tutorial visits the whole shop.
+- **0.7.1**: magnet, one-kind waves, champions and big bosses in survival.
+- **0.7.0**: survival mode, skill map, named saves, wardrobe at the smith.
+- **0.6.x**: Underbonk, the six-room mine; new water, lava and rock.
+- **0.5.x**: bigger worlds, mini bosses, longer parkour.
+- **0.4.0**: tutorial, keys, parkour and relics.
+- **0.3.0**: Gloomhold and Funfear, jump, charged blow, clothes shop.
+- **0.2.0**: character customisation and pickups.
+- **0.1.0**: first demo.
+
+[0.7.5]: https://github.com/Marcelfedz/bonkblade/releases/tag/v0.7.5
