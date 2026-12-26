@@ -12,6 +12,8 @@ var cola: Array = []
 var t_sale := 0.0
 var turnos: Array = []
 var yaw := 0.0
+var toque_k := 0              # last direction key, for the double tap
+var toque_t := -1.0
 var huye := Vector3.ZERO      # tests: runs this way instead of reading the keys
 var pitch := -0.42
 var cam_pos := Vector3.ZERO
@@ -129,7 +131,7 @@ func _teclas() -> void:
 	await get_tree().create_timer(0.6).timeout; ok.call("menu", modo == "titulo"); hud.menu.ir("personaje"); await get_tree().process_frame; hud.menu.pags.personaje.get_meta("listo").grab_focus(); await tecla.call(KEY_ENTER); ok.call("Listo vuelve al inicio", hud.menu.pagina == "inicio"); hud.menu.ir("mapas"); await tecla.call(KEY_ESCAPE); ok.call("Esc sale de mapas", hud.menu.pagina == "inicio"); hud.ajustes(true); await tecla.call(KEY_ESCAPE); ok.call("Esc sale de ajustes", not hud.p_pausa.visible and not get_tree().paused); await tecla.call(KEY_ENTER); await get_tree().create_timer(0.3).timeout; ok.call("empieza con Enter", modo == "libre")
 	var p := jugador.global_position; await tecla.call(KEY_S, 0.5); ok.call("mover con S", jugador.global_position.distance_to(p) > 1.5)
 	await raton.call(MOUSE_BUTTON_LEFT); await get_tree().physics_frame; await get_tree().physics_frame; ok.call("clic ataca", jugador.estado == "atacar"); await get_tree().create_timer(0.9).timeout
-	await tecla.call(KEY_SHIFT, 0.03); ok.call("shift esquiva", jugador.estado == "esquivar"); await get_tree().create_timer(0.6).timeout; var y0 := jugador.global_position.y; await tecla.call(KEY_SPACE, 0.12); ok.call("espacio salta", jugador.global_position.y > y0 + 1.0); await get_tree().create_timer(1.0).timeout; ok.call("aterriza", jugador.is_on_floor() and jugador.estado == "mover")
+	await tecla.call(KEY_SHIFT, 0.03); ok.call("shift esquiva", jugador.estado == "esquivar"); await get_tree().create_timer(0.6).timeout; toque_k = 0; await tecla.call(KEY_W, 0.05); await get_tree().create_timer(0.45).timeout; await tecla.call(KEY_W, 0.05); ok.call("dos W lentas no esquivan", jugador.estado != "esquivar"); await get_tree().create_timer(0.4).timeout; await tecla.call(KEY_W, 0.05); await tecla.call(KEY_W, 0.05); ok.call("doble W esquiva", jugador.estado == "esquivar"); await get_tree().create_timer(0.6).timeout; var y0 := jugador.global_position.y; await tecla.call(KEY_SPACE, 0.12); ok.call("espacio salta", jugador.global_position.y > y0 + 1.0); await get_tree().create_timer(1.0).timeout; ok.call("aterriza", jugador.is_on_floor() and jugador.estado == "mover")
 	Partida.d.martillo = 1; await tecla.call(KEY_2); ok.call("tecla 2 martillo", jugador.arma == "martillo"); jugador.energia = 100.0; await tecla.call(KEY_F); ok.call("F carga el golpe", jugador.cargado and jugador.energia <= 50.0); await get_tree().create_timer(0.5).timeout; await raton.call(MOUSE_BUTTON_LEFT); await get_tree().physics_frame; await get_tree().physics_frame; ok.call("el siguiente golpe es especial", not jugador.cargado and jugador.estado == "cine_aire"); await get_tree().create_timer(2.0).timeout; ok.call("vuelve al control", jugador.estado == "mover")
 	# Legs: change hero twice (this used to lose the running loop) and run for a while.
 	for q in ["Mage", "Knight"]: Partida.d.look.heroe = q; jugador.vestir(); await get_tree().create_timer(0.3).timeout
@@ -815,6 +817,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		if k == KEY_R or g == JOY_BUTTON_LEFT_STICK or g == JOY_BUTTON_RIGHT_STICK: jugador.ctl.habilidad = true
 		if k == KEY_H and modo == "libre" and not rutas.en_ruta: abrir_arbol(); return
 		if k in [KEY_SHIFT, KEY_CTRL] or g == JOY_BUTTON_B: jugador.ctl.esquivar = true
+		if k in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]:
+			# Two quick taps of the same direction: dash that way.
+			if k == toque_k and t_total - toque_t < 0.24: jugador.ctl.esquivar = true; toque_k = 0
+			else: toque_k = k; toque_t = t_total
 		if (k == KEY_E or g == JOY_BUTTON_DPAD_UP) and (modo == "libre" or sup):
 			if cerca_forja(): abrir_forja()
 			elif sup == null and jugador.global_position.distance_to(mundo.islas[isla].campana) < 3.6: campana()

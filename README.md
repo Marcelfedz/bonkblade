@@ -66,7 +66,7 @@ The interface is in Spanish for now. A tutorial teaches the controls on your fir
 | Move / look | WASD / mouse | Sticks |
 | Attack | Left click | X |
 | Jump, double jump | Space | A |
-| Dodge | Shift | B |
+| Dodge | Shift, or double-tap a direction | B |
 | Charge the special | F or right click | Y |
 | Skill | R | Stick click |
 | Skill map | H | |

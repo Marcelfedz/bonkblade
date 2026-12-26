@@ -44,7 +44,7 @@ func empezar() -> void:
 	antes = [false, 0]
 	if not await _leccion("En el aire, salta otra vez para llegar más alto.", ["Espacio", "Espacio"], 2, _cuenta.bind(antes, "dos")): return
 	antes = [false, 0]
-	if not await _leccion("Esquiva rodando. Mientras ruedas, nada te toca.", ["Shift"], 3, _cuenta.bind(antes, "esq")): return
+	if not await _leccion("Esquiva con Shift o tocando dos veces W. Nada te toca.", ["Shift", "W", "W"], 3, _cuenta.bind(antes, "esq")): return
 	# 3. The red circle.
 	var n := 0; var fallos := 0
 	while n < 3:

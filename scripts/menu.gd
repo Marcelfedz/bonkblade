@@ -62,7 +62,7 @@ func _inicio() -> void:
 	var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 10); gr.add_theme_constant_override("v_separation", 10); v.add_child(gr)
 	for q in [["Partidas", func(): ir("partidas")], ["Personaje", func(): ir("personaje")], ["Habilidades", func(): hud.juego.abrir_arbol()], ["Mapas", func(): ir("mapas")], ["Reliquias", func(): ir("reliquias")], ["Tutorial", func(): Partida.repaso = true; hud.juego.empezar()], ["Ajustes", func(): hud.ajustes(true)], ["Salir", func(): get_tree().quit()]]: var b := _boton(q[0], 23); b.custom_minimum_size = Vector2(225, 56); b.pressed.connect(q[1]); gr.add_child(b)
 	var ve := _l("v" + String(ProjectSettings.get_setting("application/config/version")), 17, hud.f_b, Color(CLARO, 0.75), 6); p.add_child(ve); hud._pon(ve, 1, 0, -150, 26, 120, 24); ve.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var c := _l("WASD mover   ·   Clic atacar   ·   Espacio saltar   ·   Shift esquivar   ·   F golpe especial   ·   R habilidad   ·   1 2 3 armas   ·   E forja y campana   ·   H habilidades", 19, hud.f_b, CLARO, 7); p.add_child(c); hud._pon(c, 0, 1, 98, -58, 1400, 30)
+	var c := _l("WASD mover   ·   Clic atacar   ·   Espacio saltar   ·   Shift o doble W esquivar   ·   F golpe especial   ·   R habilidad   ·   1 2 3 armas   ·   E forja   ·   H habilidades", 19, hud.f_b, CLARO, 7); p.add_child(c); hud._pon(c, 0, 1, 98, -58, 1400, 30)
 	if hud.juego.args.has("cartel"): v.modulate.a = 0.0; c.visible = false; b_mapa.modulate.a = 0.0; hud._pon(t, 0, 0, 34, 300, 1200, 170)     # clean key art for the README
 
 # --- Character ------------------------------------------------------------------------------------

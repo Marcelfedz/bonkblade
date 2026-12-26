@@ -8,7 +8,7 @@ La carpeta y el guardado siguen llamándose Cielo Roto. Acción en tercera perso
 
 ## Controles
 
-WASD mover, ratón cámara, clic atacar, Espacio saltar (dos veces: doble salto; atacar en el aire: picado), Shift esquivar, F o clic derecho cargar el golpe especial (gasta un segmento de poder; el siguiente clic lo suelta), 1/2/3 o Q cambiar de arma, E forja y campana, Esc pausa, F11 pantalla completa. Mando: A saltar, B esquivar, X atacar, Y cargar, cruceta arriba para interactuar.
+WASD mover, ratón cámara, clic atacar, Espacio saltar (dos veces: doble salto; atacar en el aire: picado), Shift o dos toques rápidos de W, A, S o D esquivar (`toque_t` en `main.gd`), F o clic derecho cargar el golpe especial (gasta un segmento de poder; el siguiente clic lo suelta), 1/2/3 o Q cambiar de arma, E forja y campana, Esc pausa, F11 pantalla completa. Mando: A saltar, B esquivar, X atacar, Y cargar, cruceta arriba para interactuar.
 
 ## Dónde está cada cosa
 
