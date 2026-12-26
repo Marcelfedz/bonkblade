@@ -84,6 +84,7 @@ const BONOS := {
 	"doble": {"nombre": "Almas dobles", "texto": "Cada alma vale por dos", "dura": 15.0, "color": Color("4cc8ff")},
 	"escudo": {"nombre": "Escudo", "texto": "Nada te hace daño", "dura": 8.0, "color": Color("8fd0ff")},
 	"furia": {"nombre": "Furia", "texto": "Corres y pegas más rápido", "dura": 12.0, "color": Color("ffd23a")},
+	"iman": {"nombre": "Imán", "texto": "Todas las almas del mapa vienen a ti", "dura": 12.0, "color": Color("ff6a7a")},
 }
 const COLORES := [Color("c83a3f"), Color("e8803a"), Color("f0c040"), Color("4fae5a"), Color("2f9fa8"), Color("3f74d0"), Color("7a4fc8"), Color("e06aa8"), Color("f0ece4"), Color("8a8f9c"), Color("2c2a38")]
 const PIELES := [Color("ffd9bf"), Color("f2b48c"), Color("cf8f64"), Color("9a5f40"), Color("613a28"), Color("8fd08a"), Color("9ab8f0")]
