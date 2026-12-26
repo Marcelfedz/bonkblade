@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Cielo Roto"
-config/version="0.7.5"
+config/version="0.8.0"
 config/icon="res://ui/icono.png"
 run/flush_stdout_on_print=true
 run/main_scene="res://main.tscn"

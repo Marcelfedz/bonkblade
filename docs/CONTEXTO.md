@@ -2,7 +2,7 @@
 
 Léelo antes de tocar nada. Resume cómo es el juego hoy, dónde se cambia cada cosa y qué errores ya se han cometido. Los comandos completos están en [DESARROLLO.md](DESARROLLO.md) y las ideas pendientes en [ROADMAP.md](ROADMAP.md).
 
-Última puesta al día: 2026-12-26 (versión 0.7.5, hasta el PR 27).
+Última puesta al día: 2026-12-26 (versión 0.8.0, hasta el PR 31).
 
 ## Qué es
 
