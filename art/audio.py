@@ -273,7 +273,17 @@ def sfx4():
     print("[audio] sfx4")
 
 
-if sys.argv[1] == "sfx4": sfx4()
+def sfx5():
+    """Firearms: one minigun round, the barrels winding up, and a tongue of flame (overlaps with itself while the trigger is held)."""
+    s = .16; t = T(s); save("metralla", 1.3 * eq(noise(s), 500, 6500) * np.exp(-t * 55) + 1.1 * glide(260, 70, s, .02) * np.exp(-t * 32) + .3 * ring([1900, 3100], s, 40), .6)
+    s = .7; t = T(s); f = 90 + 420 * np.minimum(1, t / .5) ** 1.5; save("canones", (eq(2 * (np.cumsum(f) / SR % 1) - 1, 200, 2400) * (1 + .4 * sin(28, t)) + .3 * eq(noise(s), 1500, 5000)) * np.minimum(1, t / .08) * np.clip((s - t) / .2, 0, 1), .4)
+    s = .55; t = T(s); save("llamas", (eq(noise(s), 70, 900) * 1.5 + eq(noise(s), 900, 4200) * .45 * (1 + .6 * eq(noise(s), 1, 30) * 6)) * np.sin(np.pi * t / s) ** .7, .6)
+    s = .6; t = T(s); save("vapor", eq(noise(s), 2500, 9000) * np.minimum(1, t / .03) * np.exp(-t * 6), .5)
+    print("[audio] sfx5")
+
+
+if sys.argv[1] == "sfx5": sfx5()
+elif sys.argv[1] == "sfx4": sfx4()
 elif sys.argv[1] == "sfx3": sfx3()
 elif sys.argv[1] == "mapa": mapa(int(sys.argv[2]))
 elif sys.argv[1] == "sfx2": sfx2()

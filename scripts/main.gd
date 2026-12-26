@@ -14,6 +14,7 @@ var turnos: Array = []
 var yaw := 0.0
 var toque_k := 0              # last direction key, for the double tap
 var toque_t := -1.0
+var gatillo := false          # tests: holds the attack button
 var huye := Vector3.ZERO      # tests: runs this way instead of reading the keys
 var pitch := -0.42
 var cam_pos := Vector3.ZERO
@@ -21,6 +22,7 @@ var cam_mira := Vector3.ZERO
 var cine := {}
 var almas_vivas: Array = []
 var tiros: Array = []
+var tocadas := 0
 var sh_barra: Shader
 var rojo: StandardMaterial3D
 var aviso: StandardMaterial3D
@@ -110,6 +112,7 @@ func _estados_iniciales() -> void:
 	if args.has("forja"): get_tree().create_timer(1.0).timeout.connect(func(): abrir_forja(); if args.forja != "1": _demo_forja(args.forja))
 	if args.has("prueba_brote"): _prueba_brote()
 	if args.has("prueba_caza"): _prueba_caza()
+	if args.has("prueba_minigun"): _prueba_minigun()
 	if args.has("muestra_tajo"): _muestra_tajo()
 	if args.has("dios"): get_tree().create_timer(0.5).timeout.connect(func(): jugador.invul = 99999.0)
 	if args.has("xp"): Partida.d.xp = int(args.xp)
@@ -680,9 +683,10 @@ func proyectil(p: Vector3, d: Vector3, x: float, tipo: String, col: Color, alcan
 	var m: MeshInstance3D
 	if tipo == "onda":
 		m = MeshInstance3D.new(); m.mesh = Modelos.luna(Modelos.ARCOS.onda); var s: ShaderMaterial = jugador.tajo.material_override.duplicate(); s.set_shader_parameter("cabeza", 1.4); s.set_shader_parameter("cola", 3.0); s.set_shader_parameter("vida", 1.0); m.material_override = s; p.y -= 1.1; Sfx.en("onda", p)
+	elif tipo == "posta": m = MeshInstance3D.new(); m.mesh = Fx._caja(Vector3(0.1, 0.1, 1.7)); m.material_override = Fx._solido(col, 1.7)
 	else: m = Modelos.pieza("virote"); m.scale = Vector3.ONE * (1.3 if tipo == "virote" else 5.0)
 	if tipo == "lanza": m.material_overlay = jugador.aura; var ll := OmniLight3D.new(); ll.light_color = col; ll.omni_range = 9.0; ll.light_energy = 4.0; m.add_child(ll)
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); m.global_position = p; m.rotation.y = atan2(d.x, d.z); m.reset_physics_interpolation(); tiros.append({"m": m, "d": d, "x": x, "v": {"virote": 34.0, "onda": 19.0, "lanza": 30.0}[tipo], "q": alcance, "tipo": tipo, "dados": {}, "malo": false, "col": col})
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); m.global_position = p; m.rotation.y = atan2(d.x, d.z); m.reset_physics_interpolation(); tiros.append({"m": m, "d": d, "x": x, "v": {"virote": 34.0, "posta": 48.0, "onda": 19.0, "lanza": 30.0}[tipo], "q": alcance, "tipo": tipo, "dados": {}, "malo": false, "col": col})
 
 func bola(p: Vector3, d: Vector3, x: float, col := Color("6dff9a")) -> void:
 	var m := Modelos.pieza("alma"); m.scale = Vector3.ONE * 1.9; m.material_overlay = Fx._solido(col, 1.5); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); m.global_position = p; m.reset_physics_interpolation(); tiros.append({"m": m, "d": d, "x": x, "v": 9.5, "q": 24.0, "tipo": "bola", "dados": {}, "malo": true, "col": col})
@@ -716,13 +720,16 @@ func _tiros(dt: float) -> void:
 			for e in enemigos.duplicate():
 				if e.muerto or t.dados.has(e): continue
 				var v: Vector3 = e.global_position - m.global_position; v.y = 0
+				if t.tipo == "posta":
+					if v.length() < e.radio + 0.55: tocadas += 1; jugador.picar(e, t.x, t.d * 3.0 if tocadas % 5 == 0 else Vector3.ZERO, t.col); fin = true; break
+					continue
 				if v.length() < e.radio + (0.45 if t.tipo == "virote" else 1.7):
 					t.dados[e] = true; jugador.herir(e, t.x / Partida.dano(jugador.arma), t.d * (5.0 if t.tipo == "virote" else 8.0), t.tipo != "virote"); if t.tipo == "virote": _estalla_virote(t, e)
 					if t.tipo == "virote" and Partida.nivel("ballesta") < 3 and t.dados.size() > int(Habilidades.valor("a3")): fin = true; break
 			# Bolts ring the bell and break jars from afar.
 			if not fin and not t.dados.has("campana"):
-				var bc: Vector3 = mundo.islas[isla].campana - m.global_position; if Vector2(bc.x, bc.z).length() < 1.25: t.dados["campana"] = true; Fx.particulas("chispa", m.global_position, -t.d + Vector3.UP, Color("ffd97a"), 1.4); campana(); fin = t.tipo == "virote"
-			if not fin and t.tipo == "virote" and modo == "libre": rutas.romper(m.global_position - Vector3(0, 0.6, 0), 0.95)      # jars break but never stop a bolt
+				var bc: Vector3 = mundo.islas[isla].campana - m.global_position; if Vector2(bc.x, bc.z).length() < 1.25: t.dados["campana"] = true; Fx.particulas("chispa", m.global_position, -t.d + Vector3.UP, Color("ffd97a"), 1.4); campana(); fin = t.tipo in ["virote", "posta"]
+			if not fin and t.tipo in ["virote", "posta"] and modo == "libre": rutas.romper(m.global_position - Vector3(0, 0.6, 0), 0.95)      # jars break but never stop a bolt
 			if t.tipo == "onda": m.material_override.set_shader_parameter("vida", clampf(t.q / 3.0, 0, 1))
 		if fin: tiros.erase(t); m.queue_free()
 
@@ -849,6 +856,7 @@ func _physics_process(dt: float) -> void:
 			if huye != Vector3.ZERO: jugador.ctl.mov = huye
 			var r := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); if r.length() > 0.15: yaw -= r.x * dt * 3.0; pitch = clampf(pitch - r.y * dt * 2.0, -1.15, 0.25)
 	else: jugador.ctl.mov = Vector3.ZERO
+	jugador.ctl.mantiene = modo in ["libre", "ronda", "tutorial"] and (jugador.ctl.atacar if bot or args.has("alumno") else gatillo or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_physical_key_pressed(KEY_J) or Input.is_joy_button_pressed(0, JOY_BUTTON_X))
 	(func(): jugador.ctl.atacar = false; jugador.ctl.especial = false; jugador.ctl.esquivar = false; jugador.ctl.saltar = false; jugador.ctl.habilidad = false).call_deferred()
 	if modo == "ronda" and not cola.is_empty():
 		t_sale -= dt; if t_sale <= 0.0 and enemigos.size() < 7 + 2 * mini(isla, 2): crear(cola.pop_back()); t_sale = randf_range(0.35, 1.0); hud.estado_ronda()
@@ -940,11 +948,11 @@ func _bot(dt: float) -> void:
 		if o is Enemigo and (o.estado == "avisa" and o.reloj < 0.18 or o.gira > 0.0) and o.global_position.distance_to(p) < 4.0: peligro = true; huye += (p - o.global_position).normalized()
 	for t in tiros: if t.malo and t.m.global_position.distance_to(p) < 2.4: peligro = true; huye += t.d.cross(Vector3.UP)
 	for gr in grandes(): if gr.estado == "ataque" and gr.debil == 1.0 and gr.global_position.distance_to(p) < 7.5: huye = (p - gr.global_position).normalized(); if fmod(t_total, 0.9) < dt * 3: peligro = true
-	var lejos := 6.5 if jugador.arma == "ballesta" else 1.4
+	var lejos := 6.5 if jugador.arma == "ballesta" or bonos.has("minigun") else 1.4
 	if peligro and not torpe and bot_t <= 0.0: huye.y = 0; c.mov = huye.normalized().rotated(Vector3.UP, 0.5); c.esquivar = true; bot_t = 0.55
 	elif l > lejos: c.mov = v.normalized()
 	elif jugador.arma == "ballesta" and l < 4.5: c.mov = -v.normalized().rotated(Vector3.UP, 0.7)
-	if l < lejos + (8.0 if jugador.arma == "ballesta" else 1.2): c.atacar = true
+	if l < lejos + (8.0 if lejos > 6.0 else 1.2): c.atacar = true
 	if jugador.energia >= 50.0 and l < 5.0 and not torpe: c.especial = true
 	if Partida.d.activa != "" and jugador.t_hab <= 0.0 and l < 7.0: c.habilidad = true
 	if golem and is_instance_valid(golem) and not torpe and (golem.ultimo in ["coletazo", "carrusel", "ondas"] and golem.estado == "ataque") and jugador.is_on_floor(): c.saltar = true; c.esquivar = false
@@ -988,6 +996,17 @@ func _prueba_caza() -> void:
 		while e2.estado != "avisa" and is_instance_valid(e2): await get_tree().physics_frame
 		await get_tree().create_timer(0.24).timeout; var v0 := jugador.vida; huye = d.cross(Vector3.UP) * (1.0 if i % 2 == 0 else -1.0); await get_tree().physics_frame; jugador._esquivar(); await get_tree().create_timer(0.9).timeout; huye = Vector3.ZERO; fallos += int(jugador.vida < v0)
 	print("[bot] %s esquivar el salto: %d mordiscos de 8" % ["BIEN" if fallos <= 2 else "MAL ", fallos]); get_tree().quit()
+
+func _prueba_minigun() -> void:
+	## --super --jugar --prueba_minigun
+	await get_tree().create_timer(1.0).timeout; var ok := func(n: String, x: bool, v = "") -> void: print("[bot] %s %s %s" % ["BIEN" if x else "MAL ", n, v])
+	jugador.invul = 99999.0; sup.t_sale = 9999.0; sup.t_ola = 9999.0; for e in enemigos.duplicate(): e.queue_free()
+	enemigos.clear(); var ad := Vector3(-sin(yaw), 0, -cos(yaw)); var h: Vector3 = jugador.global_position; var p := h + ad * 11.0; p.y = mundo.suelo(p) + 0.1; var e := crear("zombigordo", p); e.vida = 1e6; e.vida_max = 1e6; e.vel = 0.0; await get_tree().create_timer(1.6).timeout
+	ok.call("sin minigun no hay balas", tiros.is_empty()); activar_bono("minigun"); yaw += float(args.get("lado", "0")); await get_tree().create_timer(0.8).timeout; gatillo = true; await get_tree().create_timer(3.0).timeout
+	ok.call("hace dano sin gastar nada", e.vida < 1e6, "%.0f por segundo con fuerza %.0f" % [(1e6 - e.vida) / 2.75, Partida.fuerza()]); ok.call("se ve en la mano y esconde el arma", jugador.fuego_m != null and not jugador.malla_arma.visible)
+	huye = ad.cross(Vector3.UP); var x0 := jugador.global_position; await get_tree().create_timer(1.0).timeout; ok.call("corre mientras dispara", jugador.global_position.distance_to(x0) > 3.0 and jugador.disparando and jugador.ap.current_animation.begins_with("Running_Strafe") and jugador.torso.is_playing(), jugador.ap.current_animation)
+	huye = Vector3.ZERO; jugador._esquivar(); await get_tree().create_timer(0.1).timeout; ok.call("puede esquivar", jugador.estado == "esquivar"); await get_tree().create_timer(8.0).timeout
+	ok.call("se acaba y vuelve el arma", not bonos.has("minigun") and jugador.fuego_m == null and jugador.malla_arma.visible and not jugador.torso.is_playing()); gatillo = false; await get_tree().create_timer(1.0).timeout; ok.call("no quedan balas", tiros.is_empty()); get_tree().quit()
 
 func _muestra_tajo() -> void:
 	## Swings the whole combo of the weapon at nothing, to look at the slash frame by frame: --jugar --muestra_tajo --arma=espada

@@ -91,7 +91,7 @@ func _asoma(m: Mini, c: Color) -> void:
 
 func _premio() -> void:
 	## Coming through a one-kind wave pays.
-	var h: Vector3 = juego.jugador.global_position; juego.soltar_monedas(h + Vector3(0, 3, 0), 20 + 4 * ola); juego.soltar_almas(h + Vector3(0, 3, 0), int((10 + 2 * ola) * Partida.mult_almas())); juego.soltar_bono(["calavera", "doble", "furia", "iman"].pick_random(), juego.mundo.contener(h + Vector3(3.0, 0, 0), 0, true, 1.5)); Fx.texto(h + Vector3(0, 3.4, 0), "¡%s superada!" % tema[1], 46, Color("ffe08a"), 1.8); Sfx.ui("superada", -4.0)
+	var h: Vector3 = juego.jugador.global_position; juego.soltar_monedas(h + Vector3(0, 3, 0), 20 + 4 * ola); juego.soltar_almas(h + Vector3(0, 3, 0), int((10 + 2 * ola) * Partida.mult_almas())); juego.soltar_bono(["calavera", "doble", "furia", "iman", "minigun"].pick_random(), juego.mundo.contener(h + Vector3(3.0, 0, 0), 0, true, 1.5)); Fx.texto(h + Vector3(0, 3.4, 0), "¡%s superada!" % tema[1], 46, Color("ffe08a"), 1.8); Sfx.ui("superada", -4.0)
 
 func _elige() -> String:
 	if not tema.is_empty(): return tema[0]
@@ -136,7 +136,7 @@ func _caja() -> void:
 	var tw := n.create_tween(); tw.tween_property(n, "global_position:y", p.y, 5.0); tw.tween_callback(func(): q.lista = true; Fx.particulas("polvo", p, Vector3.UP, Color.WHITE, 1.6); Sfx.en("golpe_pesado", p, 2.0, 1.2)); tw.tween_property(pc, "scale", Vector3(1.2, 0.05, 1.2), 0.5); tw.tween_callback(pc.queue_free)
 
 func _abre(n: Node3D) -> void:
-	var p := n.global_position; n.queue_free(); Sfx.en("cofre", p, 4.0); Sfx.ui("tesoro", -6.0, 1.2); Fx.anillo(p, 6.0, Color("8ff0ff"), 0.6); Fx.particulas("confeti", p + Vector3(0, 1, 0), Vector3.UP, Color.WHITE, 1.6); juego.jugador.curar(Partida.vida_max() * 0.35); juego.soltar_almas(p + Vector3(0, 1, 0), int((14 + 3 * ola) * Partida.mult_almas())); juego.soltar_monedas(p + Vector3(0, 1, 0), 12 + 2 * ola); juego.soltar_bono(["calavera", "doble", "escudo", "furia", "iman"].pick_random(), juego.mundo.contener(p + Vector3(2.2, 0, 0), 0, true, 1.5)); juego.hud.pista("")
+	var p := n.global_position; n.queue_free(); Sfx.en("cofre", p, 4.0); Sfx.ui("tesoro", -6.0, 1.2); Fx.anillo(p, 6.0, Color("8ff0ff"), 0.6); Fx.particulas("confeti", p + Vector3(0, 1, 0), Vector3.UP, Color.WHITE, 1.6); juego.jugador.curar(Partida.vida_max() * 0.35); juego.soltar_almas(p + Vector3(0, 1, 0), int((14 + 3 * ola) * Partida.mult_almas())); juego.soltar_monedas(p + Vector3(0, 1, 0), 12 + 2 * ola); juego.soltar_bono(["calavera", "doble", "escudo", "furia", "iman", "minigun"].pick_random(), juego.mundo.contener(p + Vector3(2.2, 0, 0), 0, true, 1.5)); juego.hud.pista("")
 
 func termina() -> Dictionary:
 	## Closes the run. Returns what to show, and whether it is a record.

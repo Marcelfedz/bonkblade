@@ -85,6 +85,7 @@ const BONOS := {
 	"doble": {"nombre": "Almas dobles", "texto": "Cada alma vale por dos", "dura": 15.0, "color": Color("4cc8ff")},
 	"escudo": {"nombre": "Escudo", "texto": "Nada te hace daño", "dura": 8.0, "color": Color("8fd0ff")},
 	"furia": {"nombre": "Furia", "texto": "Corres y pegas más rápido", "dura": 12.0, "color": Color("ffd23a")},
+	"minigun": {"nombre": "Minigun", "texto": "Mantén el clic: balas sin fin", "dura": 10.0, "color": Color("ff9a2e")},
 	"iman": {"nombre": "Imán", "texto": "Todas las almas del mapa vienen a ti", "dura": 12.0, "color": Color("ff6a7a")},
 }
 const COLORES := [Color("c83a3f"), Color("e8803a"), Color("f0c040"), Color("4fae5a"), Color("2f9fa8"), Color("3f74d0"), Color("7a4fc8"), Color("e06aa8"), Color("f0ece4"), Color("8a8f9c"), Color("2c2a38")]
@@ -189,6 +190,10 @@ func nivel(a: String) -> int: return int(d[a])
 func tier(a: String) -> int: return clampi(nivel(a), 1, 5)
 func dano_en(a: String, n: int) -> float: return float(ARMAS[a].dano[clampi(n, 1, 5) - 1]) * pow(1.12, maxi(0, n - 5))
 func dano(a: String) -> float: return dano_en(a, nivel(a))
+func fuerza() -> float:
+	## Strength of the best weapon owned, measured in sword damage: what the minigun scales with.
+	var f := 0.0; for a in ORDEN: if nivel(a) > 0: f = maxf(f, dano(a) / float(ARMAS[a].dano[0]) * 12.0)
+	return f
 func vida_max() -> float: return (100.0 + 25.0 * int(d.vida) + Habilidades.valor("t1")) * (1.15 if Habilidades.rango("t8") > 0 else 1.0)
 func energia_max() -> float: return 100.0 + 35.0 * int(d.energia)
 func color(a: String) -> Color: return COLOR[tier(a) - 1]
