@@ -1,9 +1,10 @@
 extends Node
 ## Saved progress and every balance number in one place.
-const RUTA := "user://cielo_roto.json"
+const RUTA := "user://cielo_roto.json"       # first save; the others add _2, _3...
+const HUECOS := 6
 const ORDEN := ["espada", "martillo", "ballesta"]
 const ARMAS := {
-	"espada": {"nombre": "Espada", "tiers": ["Rusty Poker", "Kingsteel", "Frostfang", "Magmablade", "Starsplitter"], "dano": [12, 19, 29, 44, 66], "coste": [0, 30, 90, 200, 420], "largo": [1.26, 1.44, 1.55, 1.68, 1.95], "alcance": 3.0, "texto": "Rápida. Tres golpes encadenados."},
+	"espada": {"nombre": "Espada", "tiers": ["Rusty Poker", "Kingsteel", "Frostfang", "Magmablade", "Starsplitter"], "dano": [12, 19, 29, 44, 66], "coste": [40, 30, 90, 200, 420], "largo": [1.26, 1.44, 1.55, 1.68, 1.95], "alcance": 3.0, "texto": "Rápida. Tres golpes encadenados."},
 	"martillo": {"nombre": "Martillo", "tiers": ["Quarry Bonker", "Guard Mauler", "Icebreaker", "Volcano Fist", "Sundowner"], "dano": [27, 42, 64, 97, 145], "coste": [45, 50, 110, 230, 460], "largo": [1.6, 1.6, 1.65, 1.65, 1.7], "alcance": 3.3, "texto": "Lento y brutal. El segundo golpe revienta el suelo."},
 	"ballesta": {"nombre": "Ballesta", "tiers": ["Twigshot", "Siegebow", "Borealis", "Scorcher", "Constellation"], "dano": [11, 17, 26, 39, 58], "coste": [60, 45, 100, 210, 430], "largo": [1, 1, 1, 1, 1], "alcance": 20.0, "texto": "A distancia. Dispara sin dejar de moverte."},
 }
@@ -85,6 +86,8 @@ const CABEZAS := {"propio": ["El suyo", 0], "nada": ["Sin nada", 0], "navidad": 
 const ESPALDAS := {"capa": ["Capa", 0], "nada": ["Sin nada", 0], "mochila": ["Mochila", 250], "globos": ["Globos", 250], "alas": ["Alas", 500], "cohete": ["Cohete", 750], "hielo": ["De hielo", 750], "fuego": ["De fuego", 1000], "dragon": ["De dragón", 1500], "oro": ["De oro", 2500], "diamante": ["De diamante", 5000]}
 const TRAJES := {"normal": ["Tela", 0], "sombra": ["Sombra", 500], "neon": ["Neón", 1000], "oro": ["Oro macizo", 3000], "diamante": ["Diamante", 6000]}
 var guardar_activo := true
+var hueco := 1                # which save is being played
+var base := "user://"
 var d := {}
 var _cache := {}
 var args_hechos := false
@@ -95,10 +98,52 @@ var repaso := false           # tutorial opened from the menu          # Skip th
 func _ready() -> void:
 	nueva()
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--carga="): _cargar(JSON.parse_string(FileAccess.get_file_as_string(a.trim_prefix("--carga=")))); print("[bot] carga ", JSON.stringify(d))
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--saves="): base = "user://%s/" % a.trim_prefix("--saves="); DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(base))
 	if "--nosave" in OS.get_cmdline_user_args() or "--bot" in OS.get_cmdline_user_args(): guardar_activo = false
-	elif FileAccess.file_exists(RUTA):
-		var j = JSON.parse_string(FileAccess.get_file_as_string(RUTA))
-		if j is Dictionary: _cargar(j)
+	else:
+		var c = _lee(base + "actual.json"); hueco = clampi(int(c.get("hueco", 1)), 1, HUECOS); if not hay(hueco): for i in HUECOS: if hay(i + 1): hueco = i + 1; break
+		var j := _lee(archivo(hueco)); if not j.is_empty(): _cargar(j)
+
+# --- Several saves ----------------------------------------------------------------------------------
+func archivo(n: int) -> String: return base + "cielo_roto%s.json" % ("" if n == 1 else "_%d" % n)
+func hay(n: int) -> bool: return FileAccess.file_exists(archivo(n))
+func _lee(p: String) -> Dictionary:
+	if not FileAccess.file_exists(p): return {}
+	var j = JSON.parse_string(FileAccess.get_file_as_string(p)); return j if j is Dictionary else {}
+func _escribe(p: String, j: Dictionary) -> void:
+	## Write aside, then swap: a crash halfway never leaves a broken save.
+	var f := FileAccess.open(p + ".tmp", FileAccess.WRITE); if f == null: return
+	f.store_string(JSON.stringify(j)); f.close(); DirAccess.rename_absolute(ProjectSettings.globalize_path(p + ".tmp"), ProjectSettings.globalize_path(p))
+
+func ficha(n: int) -> Dictionary:
+	## What the save list shows, without loading it. {} = empty.
+	var j: Dictionary = d.duplicate(true) if n == hueco and hay(n) else _lee(archivo(n)); if j.is_empty(): return {}
+	if String(j.get("nombre", "")) == "": j.nombre = "Partida %d" % n
+	return j
+
+func elegir(n: int) -> void:
+	guardar(); hueco = n; var s := float(d.sens); var v := float(d.volumen); nueva(); d.sens = s; d.volumen = v; var j := _lee(archivo(n)); if not j.is_empty(): _cargar(j)
+	if guardar_activo: _escribe(base + "actual.json", {"hueco": hueco})
+
+func crear_partida(n: int, nombre: String, arma: String, heroe: String) -> void:
+	## A fresh start built around one weapon. Whoever has played before skips the tutorial.
+	var visto: bool = false; for i in HUECOS: visto = visto or bool(ficha(i + 1).get("tutorial", false))
+	elegir(n); d.nombre = nombre.strip_edges().left(18) if nombre.strip_edges() != "" else "Partida %d" % n; d.look.heroe = heroe; d.tutorial = visto
+	for a in ORDEN: d[a] = int(a == arma)
+	d.arma = arma; guardar()
+
+func renombrar(n: int, nombre: String) -> void:
+	var t := nombre.strip_edges().left(18); if t == "": return
+	if n == hueco: d.nombre = t; guardar(); return
+	var j := _lee(archivo(n)); if j.is_empty(): return
+	j.nombre = t; if guardar_activo: _escribe(archivo(n), j)
+
+func borrar(n: int) -> void:
+	if guardar_activo: DirAccess.remove_absolute(ProjectSettings.globalize_path(archivo(n)))
+	if n != hueco: return
+	var s := float(d.sens); var v := float(d.volumen); nueva(); d.sens = s; d.volumen = v; for i in HUECOS: if hay(i + 1): elegir_sin_guardar(i + 1); return
+	hueco = 1; if guardar_activo: _escribe(base + "actual.json", {"hueco": 1})
+func elegir_sin_guardar(n: int) -> void: hueco = n; _cargar(_lee(archivo(n))); if guardar_activo: _escribe(base + "actual.json", {"hueco": n})
 
 func _cargar(j: Dictionary) -> void:
 	## Saves from the first demo had one map and a single lap counter.
@@ -117,12 +162,12 @@ func _cargar(j: Dictionary) -> void:
 		d.comprado = ["cabeza:" + String(d.look.cabeza), "espalda:" + String(d.look.espalda)]; d.monedas = mini(1500, int(d.bajas) + 100 * int(d.jefes))
 
 func nueva() -> void:
-	d = {"almas": 0, "espada": 1, "martillo": 0, "ballesta": 0, "vida": 0, "energia": 0, "arma": "espada", "isla": 0, "ronda": 0, "mundo": 0, "mundo_max": 0, "vueltas": [0, 0, 0, 0], "avance": [[0, 0], [0, 0], [0, 0], [0, 0]], "jefes": 0, "bajas": 0, "monedas": 0, "comprado": [], "tesoros": [], "tutorial": false,
+	d = {"almas": 0, "espada": 1, "martillo": 0, "ballesta": 0, "vida": 0, "energia": 0, "arma": "espada", "isla": 0, "ronda": 0, "mundo": 0, "mundo_max": 0, "vueltas": [0, 0, 0, 0], "avance": [[0, 0], [0, 0], [0, 0], [0, 0]], "jefes": 0, "bajas": 0, "monedas": 0, "comprado": [], "tesoros": [], "tutorial": false, "nombre": "", "tiempo": 0.0,
 		"look": {"heroe": "Knight", "ropa": -1, "capa": -1, "piel": -1, "pelo": -1, "cabeza": "propio", "espalda": "capa", "traje": "normal"}, "sens": 1.0, "volumen": 0.8}
 
 func guardar() -> void:
 	if guardar_activo and not repaso and repaso_atras < 0:
-		var f := FileAccess.open(RUTA, FileAccess.WRITE); f.store_string(JSON.stringify(d))
+		_escribe(archivo(hueco), d)
 
 func nivel(a: String) -> int: return int(d[a])
 func tier(a: String) -> int: return clampi(nivel(a), 1, 5)
