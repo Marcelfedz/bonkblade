@@ -138,7 +138,7 @@ func estado_ronda() -> void:
 
 func _dibuja() -> void:
 	var a := barras.size; var g := barras
-	if juego.modo != "titulo" and b_arr.offset_bottom < 5.0:
+	if not juego.modo in ["titulo", "vestidor"] and b_arr.offset_bottom < 5.0:
 		var y := a.y - 92; var mx := Partida.vida_max(); var w := 250.0 + mx * 0.75; g.draw_style_box(_caja(Color(TINTA, 0.78), 13), Rect2(40, y, w, 30)); var rw := (w - 8)
 		if v_lag > 0.01: g.draw_style_box(_caja(Color(1, 1, 1, 0.85), 9), Rect2(44, y + 4, maxf(18, rw * v_lag), 22))
 		if v_vis > 0.0: var cv := Color("ff4f5e") if v_vis > 0.3 else Color("ff4f5e").lerp(Color("ffb3a0"), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)); g.draw_style_box(_caja(cv, 9), Rect2(44, y + 4, maxf(18, rw * v_vis), 22)); g.draw_style_box(_caja(Color(1, 1, 1, 0.22), 5), Rect2(50, y + 7, maxf(6, rw * v_vis - 12), 6))
@@ -211,7 +211,9 @@ func _hacer_forja() -> void:
 			var c := Partida.coste(k); var tx := "Al máximo" if c < 0 else str(c); var puede := c >= 0 and int(Partida.d.almas) >= c; var w := f_t.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x; var x := b.size.x - 22 - w; b.draw_string(f_t, Vector2(x, 46), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, ORO if puede else Color(CLARO, 0.45))
 			if c >= 0: var o := Vector2(x - 18, 37); b.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -13), o + Vector2(8, -1), o + Vector2(0, 13), o + Vector2(-8, -1)]), Color("9fe8ff") if puede else Color(CLARO, 0.35)))
 		filas[k] = b
-	var s := _boton("Volver", 22); s.pressed.connect(func(): if not forjando: juego.cerrar_forja()); s.custom_minimum_size.y = 52; v.add_child(s)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); v.add_child(h); p_forja.set_meta("h", h)
+	for q in [["Aspecto", func(): juego.abrir_vestidor()], ["Volver", func(): juego.cerrar_forja()]]:
+		var s := _boton(q[0], 22); s.pressed.connect(func(): if not forjando: q[1].call()); s.custom_minimum_size.y = 52; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(s); p_forja.set_meta(q[0], s)
 
 func _elige(k: String) -> void:
 	if forjando: return

@@ -69,8 +69,13 @@ func _personaje() -> void:
 	cuerpo = VBoxContainer.new(); cuerpo.add_theme_constant_override("separation", 14); p.add_child(cuerpo); hud._pon(cuerpo, 0, 0, 96, 244, 660, 460)
 	aviso = _l("", 22, hud.f_b, ORO, 6); p.add_child(aviso); hud._pon(aviso, 0, 1, 98, -190, 700, 32)
 	var f := HBoxContainer.new(); f.add_theme_constant_override("separation", 12); p.add_child(f); hud._pon(f, 0, 1, 96, -138, 640, 66); b_compra = _boton("", 26, true); b_compra.pressed.connect(_comprar); p.add_child(b_compra); hud._pon(b_compra, 1, 1, -560, -150, 400, 74); b_compra.visible = false
-	var s := _boton("Listo", 28, true); s.custom_minimum_size.x = 220; s.pressed.connect(func(): Partida.guardar(); ir("inicio")); f.add_child(s); var a := _boton("Al azar", 24); a.pressed.connect(_azar); f.add_child(a); p.set_meta("listo", s)
+	var s := _boton("Listo", 28, true); s.custom_minimum_size.x = 220; s.pressed.connect(listo); f.add_child(s); var a := _boton("Al azar", 24); a.pressed.connect(_azar); f.add_child(a); p.set_meta("listo", s)
 	var g := _l("Arrastra con el ratón para girarlo", 19, hud.f_b, CLARO, 7); p.add_child(g); hud._pon(g, 1, 1, -520, -58, 440, 30); g.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+func listo() -> void:
+	## Same wardrobe from the title and from the smith: go back to wherever it was opened.
+	Partida.guardar(); if hud.juego.modo == "vestidor": hud.juego.cerrar_vestidor()
+	else: ir("inicio")
 
 func _suelta() -> void:
 	## Takes off anything tried on but not bought.
@@ -90,7 +95,7 @@ func _comprar() -> void:
 	else: Partida.d.look[c] = k; Sfx.ui("ui_no"); aviso.text = "Te faltan %d monedas. Las sueltan los enemigos y cada ronda superada." % (Partida.precio(c, k) - int(Partida.d.monedas))
 
 func _aplica(gesto := true) -> void:
-	hud.juego.jugador.vestir(); if gesto: hud.juego.jugador.anim("Cheer", 0.1); get_tree().create_timer(1.2).timeout.connect(func(): if hud.juego.modo == "titulo": hud.juego.jugador.anim("Idle", 0.3))
+	hud.juego.jugador.vestir(); if gesto: hud.juego.jugador.anim("Cheer", 0.1); get_tree().create_timer(1.2).timeout.connect(func(): if hud.juego.modo in ["titulo", "vestidor"]: hud.juego.jugador.anim("Idle", 0.3))
 
 func _azar() -> void:
 	var l: Dictionary = Partida.d.look
