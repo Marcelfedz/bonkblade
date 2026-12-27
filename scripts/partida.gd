@@ -2,7 +2,7 @@ extends Node
 ## Saved progress and every balance number in one place.
 const RUTA := "user://cielo_roto.json"       # first save; the others add _2, _3...
 const HUECOS := 6
-const HISTORIA := 4            # maps of the adventure; the one after them is survival
+const HISTORIA := 6            # maps of the adventure; the one after them is survival
 const ORDEN := ["espada", "martillo", "ballesta", "lanzallamas"]
 const ARMAS := {
 	"espada": {"nombre": "Espada", "tiers": ["Rusty Poker", "Kingsteel", "Frostfang", "Magmablade", "Starsplitter"], "dano": [12, 19, 29, 44, 66], "coste": [40, 30, 90, 200, 420], "largo": [1.26, 1.44, 1.55, 1.68, 1.95], "alcance": 3.0, "texto": "Rápida. Tres golpes encadenados."},
@@ -47,6 +47,19 @@ const ENEMIGO := {
 	"hechicera": {"vida": 38, "dano": 10, "vel": 2.7, "almas": 8, "modelo": "Mage", "escala": 1.02, "look": [Color("4a1f6a"), Color("a8d87a"), Color("8aff9a")], "como": "hechicero"},
 	"sabueso": {"vida": 24, "dano": 11, "vel": 9.0, "almas": 6, "escala": 1.0},
 	"calabaza": {"vida": 18, "dano": 22, "vel": 4.3, "almas": 5, "escala": 0.95, "como": "pato"},
+	# Sandsnooze: a palace where everyone was asleep.
+	"momia": {"vida": 46, "dano": 10, "vel": 2.9, "almas": 5, "escala": 1.08, "como": "osito"},
+	"escarabajo": {"vida": 50, "dano": 14, "vel": 3.8, "almas": 7, "escala": 1.0, "como": "peonza"},
+	"anubis": {"vida": 74, "dano": 13, "vel": 3.2, "almas": 9, "modelo": "Knight", "escala": 1.12, "look": [Color("2b2440"), Color("c89a4a"), Color("7dffe0")], "mascara": "ms_chacal", "como": "guardia"},
+	"cobra": {"vida": 70, "dano": 13, "vel": 0.0, "almas": 11, "escala": 1.1, "como": "caja"},
+	"halcon": {"vida": 28, "dano": 10, "vel": 5.8, "almas": 6, "escala": 1.0, "vuela": 2.2, "como": "murci"},
+	# Glubhaven: the city that never drained.
+	"pirana": {"vida": 30, "dano": 11, "vel": 5.8, "almas": 6, "escala": 1.0, "vuela": 1.9, "como": "murci"},
+	"globo": {"vida": 30, "dano": 18, "vel": 4.0, "almas": 6, "escala": 1.05, "como": "pato"},
+	"buzo": {"vida": 62, "dano": 13, "vel": 2.6, "almas": 8, "escala": 1.12, "como": "soldado"},
+	"medusa": {"vida": 56, "dano": 15, "vel": 3.4, "almas": 9, "escala": 1.15, "vuela": 1.5},
+	"ostra": {"vida": 90, "dano": 14, "vel": 0.0, "almas": 12, "escala": 1.15, "como": "caja"},
+	"triton": {"vida": 140, "dano": 21, "vel": 2.8, "almas": 14, "modelo": "Barbarian", "escala": 1.3, "look": [Color("1f5a68"), Color("5ab8a8"), Color("ff5a3a")], "mascara": "ms_pez", "como": "verdugo"},
 	"bomba": {"vida": 20, "dano": 26, "vel": 4.2, "almas": 5, "modelo": "Skeleton_Minion", "escala": 0.92, "tinte": Color(1.0, 0.42, 0.3)},
 	"bruja": {"vida": 75, "dano": 12, "vel": 2.6, "almas": 14, "modelo": "Skeleton_Mage", "escala": 1.3, "tinte": Color(0.72, 0.5, 1.0)},
 }
@@ -70,6 +83,16 @@ const MUNDOS := [
 		{"nombre": "Runaway Junction", "rondas": [{"aguanta": 45, "de": ["topo", "topo", "murci", "dinamitero", "cangrejo"]}], "vida": 1.25, "dano": 1.12},
 		{"nombre": "Twin Hollow", "rondas": [{"dinamitero": 5, "cangrejo": 4, "murci": 6}, {"mini": "arana"}], "vida": 1.35, "dano": 1.18},
 		{"nombre": "The Big Burrow", "rondas": [{"jefe": 1}], "vida": 1.45, "dano": 1.22}]},
+	{"nombre": "Sandsnooze", "sub": "Una pirámide que nadie debía despertar", "jefe": "Napkhamun", "vida": 8.4, "dano": 3.1, "almas": 4.8, "jefe_vida": 30000.0, "pasos": ["enigma", "puerta", "parkour"], "islas": [
+		{"nombre": "Siesta Oasis", "rondas": [{"momia": 8}, {"momia": 7, "escarabajo": 4}], "vida": 1.0, "dano": 1.0},
+		{"nombre": "Hall of Snores", "rondas": [{"anubis": 5, "momia": 5, "halcon": 3}, {"aguanta": 45, "bola": 1, "de": ["momia", "momia", "escarabajo", "halcon", "anubis"]}], "vida": 1.12, "dano": 1.06},
+		{"nombre": "Chamber of Nine Lives", "rondas": [{"cobra": 3, "anubis": 4, "halcon": 6}, {"mini": "gata"}], "vida": 1.25, "dano": 1.12},
+		{"nombre": "The Royal Bedroom", "rondas": [{"jefe": 1}], "vida": 1.4, "dano": 1.2}]},
+	{"nombre": "Glubhaven", "sub": "Una ciudad hundida que alguien ha dejado sin tapón", "jefe": "Krakabloop", "vida": 11.8, "dano": 3.4, "almas": 6.3, "jefe_vida": 46000.0, "pasos": ["puerta", "enigma", "parkour"], "islas": [
+		{"nombre": "Pearl Plaza", "rondas": [{"pirana": 9}, {"buzo": 6, "pirana": 5}, {"globo": 6, "buzo": 5, "ostra": 2}], "vida": 1.0, "dano": 1.0},
+		{"nombre": "Whalebone Cathedral", "rondas": [{"medusa": 5, "pirana": 6, "triton": 2}, {"aguanta": 45, "marea": 1, "de": ["pirana", "buzo", "globo", "medusa", "pirana"]}], "vida": 1.12, "dano": 1.06},
+		{"nombre": "Shipwreck Cove", "rondas": [{"triton": 4, "ostra": 3, "medusa": 5}, {"mini": "pinza"}], "vida": 1.25, "dano": 1.12},
+		{"nombre": "The Plughole", "rondas": [{"jefe": 1}], "vida": 1.4, "dano": 1.2}]},
 	{"nombre": "Moonrot", "sub": "Aguanta todo lo que puedas", "jefe": "", "vida": 1.0, "dano": 1.0, "almas": 1.0, "jefe_vida": 1.0, "pasos": [], "islas": [{"nombre": "Moonrot", "rondas": [{}], "vida": 1.0, "dano": 1.0}]},
 ]
 ## Skyshards changes season with every lap: names, boss and who joins the rounds.
@@ -81,6 +104,8 @@ const MINIS := {
 	"oso": {"nombre": "Big Cuddles", "vida": 5600, "dano": 36.0, "almas": 80, "escala": 2.7, "radio": 1.7, "alto": 5.4, "color": Color("ff9ac0")},
 	"topo": {"nombre": "Foreman Drillbert", "vida": 8500, "dano": 48.0, "almas": 90, "escala": 1.7, "radio": 1.7, "alto": 4.6, "color": Color("ffb84a")},
 	"arana": {"nombre": "Itsy & Bitsy", "vida": 5200, "dano": 46.0, "almas": 60, "escala": 1.7, "radio": 1.5, "alto": 2.9, "color": Color("7de8ff")},
+	"gata": {"nombre": "Cleocatra", "vida": 23000, "dano": 56.0, "almas": 100, "escala": 2.05, "radio": 1.5, "alto": 3.6, "color": Color("7dffc0")},
+	"pinza": {"nombre": "Old Pinchbeard", "vida": 28000, "dano": 66.0, "almas": 110, "escala": 1.7, "radio": 2.1, "alto": 4.8, "color": Color("ff9a5a")},
 }
 ## Timed pickups dropped by enemies.
 const BONOS := {
@@ -95,8 +120,9 @@ const COLORES := [Color("c83a3f"), Color("e8803a"), Color("f0c040"), Color("4fae
 const PIELES := [Color("ffd9bf"), Color("f2b48c"), Color("cf8f64"), Color("9a5f40"), Color("613a28"), Color("8fd08a"), Color("9ab8f0")]
 const PELOS := [Color("2c2230"), Color("6b3f28"), Color("b8743a"), Color("f0cf7a"), Color("d8543a"), Color("e8e4ea"), Color("5a8fe0"), Color("e070b8")]
 const HEROES := {"Knight": "Caballero", "Barbarian": "Bárbaro", "Mage": "Mago", "Rogue": "Pícaro"}
-## Shop: name and price in coins. 0 = free from the start.
-const CABEZAS := {"propio": ["El suyo", 0], "nada": ["Sin nada", 0], "navidad": ["Navidad", 150], "cuernos": ["Cuernos", 250], "seta": ["Seta", 250], "chistera": ["Chistera", 250], "pirata": ["Pirata", 500], "bufon": ["Bufón", 500], "corona": ["Corona", 500], "halo": ["Aureola", 750], "dragon": ["Dragón", 1000], "rey": ["Rey", 2500], "diamante": ["Diamante", 5000]}
+## Shop: name and price in coins. 0 = free from the start, -1 = only found in a secret room.
+const CABEZAS := {"propio": ["El suyo", 0], "nada": ["Sin nada", 0], "navidad": ["Navidad", 150], "cuernos": ["Cuernos", 250], "seta": ["Seta", 250], "chistera": ["Chistera", 250], "pirata": ["Pirata", 500], "bufon": ["Bufón", 500], "corona": ["Corona", 500], "halo": ["Aureola", 750], "dragon": ["Dragón", 1000], "rey": ["Rey", 2500], "diamante": ["Diamante", 5000],
+	"nube": ["Nubarrón", -1], "cubo": ["Cubo", -1], "pato": ["Pato", -1], "minero": ["Minero", -1], "faraon": ["Faraón", -1], "buzo": ["Escafandra", -1]}
 const ESPALDAS := {"capa": ["Capa", 0], "nada": ["Sin nada", 0], "mochila": ["Mochila", 250], "globos": ["Globos", 250], "alas": ["Alas", 500], "cohete": ["Cohete", 750], "hielo": ["De hielo", 750], "fuego": ["De fuego", 1000], "dragon": ["De dragón", 1500], "oro": ["De oro", 2500], "diamante": ["De diamante", 5000]}
 const TRAJES := {"normal": ["Tela", 0], "sombra": ["Sombra", 500], "neon": ["Neón", 1000], "oro": ["Oro macizo", 3000], "diamante": ["Diamante", 6000]}
 var guardar_activo := true
@@ -171,7 +197,10 @@ func _cargar(j: Dictionary) -> void:
 	else: look.merge(d.look, true); d.look = look
 	# Levels came later: past fights count.
 	if not j.has("xp"): d.xp = int(d.bajas) * 6 + int(d.jefes) * 250
-	# Maps added since the save was written.
+	# Maps added since the save was written. Survival is always the last one: it moves along with every new map.
+	var eran: int = d.vueltas.size()
+	if eran >= 5 and eran < MUNDOS.size():
+		var estaba: bool = int(d.mundo) == eran - 1; d.vueltas[eran - 1] = 0; d.avance[eran - 1] = [0, 0]; if estaba: salir_super()
 	while d.vueltas.size() < MUNDOS.size(): d.vueltas.append(0)
 	while d.avance.size() < MUNDOS.size(): d.avance.append([0, 0])
 	if superando(): salir_super()
@@ -182,7 +211,7 @@ func _cargar(j: Dictionary) -> void:
 		d.comprado = ["cabeza:" + String(d.look.cabeza), "espalda:" + String(d.look.espalda)]; d.monedas = mini(1500, int(d.bajas) + 100 * int(d.jefes))
 
 func nueva() -> void:
-	d = {"almas": 0, "espada": 1, "martillo": 0, "ballesta": 0, "lanzallamas": 0, "vida": 0, "energia": 0, "arma": "espada", "isla": 0, "ronda": 0, "mundo": 0, "mundo_max": 0, "vueltas": [0, 0, 0, 0, 0], "avance": [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], "previo": 0, "super": {}, "jefes": 0, "bajas": 0, "monedas": 0, "comprado": [], "tesoros": [], "tutorial": false, "nombre": "", "tiempo": 0.0, "xp": 0, "hab": {}, "activa": "",
+	d = {"almas": 0, "espada": 1, "martillo": 0, "ballesta": 0, "lanzallamas": 0, "vida": 0, "energia": 0, "arma": "espada", "isla": 0, "ronda": 0, "mundo": 0, "mundo_max": 0, "vueltas": MUNDOS.map(func(_m): return 0), "avance": MUNDOS.map(func(_m): return [0, 0]), "previo": 0, "super": {}, "jefes": 0, "bajas": 0, "monedas": 0, "comprado": [], "tesoros": [], "salas": [], "tutorial": false, "nombre": "", "tiempo": 0.0, "xp": 0, "hab": {}, "activa": "",
 		"look": {"heroe": "Knight", "ropa": -1, "capa": -1, "piel": -1, "pelo": -1, "cabeza": "propio", "espalda": "capa", "traje": "normal"}, "sens": 1.0, "volumen": 0.8}
 
 func guardar() -> void:
@@ -201,7 +230,7 @@ func vida_max() -> float: return (100.0 + 25.0 * int(d.vida) + Habilidades.valor
 func energia_max() -> float: return 100.0 + 35.0 * int(d.energia)
 func color(a: String) -> Color: return COLOR[tier(a) - 1]
 func mundo() -> Dictionary: return MUNDOS[int(d.mundo)]
-func tema() -> int: return vuelta() % 3 if int(d.mundo) == 0 else int(d.mundo) + 2   # 0-2 islands, 3 castle, 4 fair, 5 mine
+func tema() -> int: return vuelta() % 3 if int(d.mundo) == 0 else int(d.mundo) + 2   # 0-2 islands, 3 castle, 4 fair, 5 mine, 6 pyramid, 7 sunken city; the last one is always survival
 func paso(z: int) -> String: return mundo().get("pasos", ["llave", "parkour"])[z]   # what joins zone z to the next: key hunt, parkour or a plain gate
 func zonas() -> int: return mundo().islas.size()
 func superando() -> bool: return int(d.mundo) == HISTORIA
@@ -224,7 +253,7 @@ func mult_almas() -> float: return super_a if superando() else float(mundo().alm
 func precio(clave: String, k: String) -> int: return int({"cabeza": CABEZAS, "espalda": ESPALDAS, "traje": TRAJES}[clave][k][1])
 func tiene(clave: String, k: String) -> bool: return precio(clave, k) == 0 or (clave + ":" + k) in d.comprado
 func comprar_ropa(clave: String, k: String) -> bool:
-	if tiene(clave, k) or int(d.monedas) < precio(clave, k): return false
+	if tiene(clave, k) or precio(clave, k) < 0 or int(d.monedas) < precio(clave, k): return false
 	d.monedas = int(d.monedas) - precio(clave, k); d.comprado.append(clave + ":" + k); d.look[clave] = k; guardar(); return true
 
 func coste(k: String) -> int:

@@ -5,8 +5,8 @@ const DURA := 30.0
 ## kind, first wave, weight
 const TROPA := [["zombi", 1, 10], ["zombicorre", 2, 5], ["esbirro", 2, 5], ["calabaza", 3, 3], ["zombigordo", 4, 3], ["sabueso", 4, 3.5], ["mago", 4, 2], ["murci", 5, 4], ["hechicera", 6, 3], ["guerrero", 7, 3], ["bruja", 8, 1.2], ["bomba", 9, 2], ["ballestero", 11, 2]]
 ## Every ten waves, one of the big bosses of the adventure
-const GRANDES := ["Magmaw", "Scorchwing", "Mister Boing", "Gulpworm"]
-const JEFES := ["rattle", "clank", "oso", "arana", "topo"]
+const GRANDES := ["Magmaw", "Scorchwing", "Mister Boing", "Gulpworm", "Napkhamun", "Krakabloop"]
+const JEFES := ["rattle", "clank", "oso", "arana", "topo", "gata", "pinza"]
 ## One-kind waves: kind, name, hint, how many at once, seconds between them at first
 const TEMAS := [["zombicorre", "Estampida", "Solo corredores: no te quedes quieto", 18, 0.55], ["sabueso", "La jauría", "Solo sabuesos: corren más que tú, esquiva el salto", 7, 1.1], ["calabaza", "Cosecha maldita", "Solo calabazas: hazlas estallar entre ellas", 16, 0.6], ["murci", "Nube negra", "Solo murciélagos: esquiva los picados", 14, 0.7], ["hechicera", "Aquelarre", "Solo brujas: acércate y no pares", 9, 1.1], ["zombigordo", "Los pesos pesados", "Solo gordos: lentos, pero revientan el suelo", 8, 1.3], ["esbirro", "Revuelta de huesos", "Solo esqueletos, uno detrás de otro", 14, 0.35]]
 var tema: Array = []          # the current one-kind wave, or empty
@@ -28,7 +28,7 @@ func _ready() -> void:
 	puertas = Puertas.new(); puertas.juego = juego; juego.add_child(puertas)
 	if juego.args.has("oleada"): ola = int(juego.args.oleada) - 1
 	# The moor measures up to whoever walks in, so a strong hero does not spend ten minutes on easy waves.
-	var a: String = Partida.d.arma; var fu := Partida.dano(a) / float(Partida.ARMAS[a].dano[0]) * (1.0 + 0.012 * Habilidades.gastados()); base_v = pow(maxf(1.0, fu), 0.82); base_d = pow(Partida.vida_max() / 100.0, 0.85); Partida.super_a = [1.0, 1.4, 2.0, 2.8, 3.4][clampi(int(Partida.d.mundo_max) + int(int(Partida.d.vueltas[3]) > 0), 0, 4)]; _nueva_ola()
+	var a: String = Partida.d.arma; var fu := Partida.dano(a) / float(Partida.ARMAS[a].dano[0]) * (1.0 + 0.012 * Habilidades.gastados()); base_v = pow(maxf(1.0, fu), 0.82); base_d = pow(Partida.vida_max() / 100.0, 0.85); Partida.super_a = [1.0, 1.4, 2.0, 2.8, 3.4, 4.0, 4.6][clampi(int(Partida.d.mundo_max) + int(int(Partida.d.vueltas[Partida.HISTORIA - 1]) > 0), 0, 6)]; _nueva_ola()
 
 func _nueva_ola() -> void:
 	if not tema.is_empty(): _premio()
@@ -51,13 +51,14 @@ func _campeon(clase := "", rasgo := "") -> void:
 func _grande(k: int) -> void:
 	## A boss from the adventure steps onto the moor, without its cutscene.
 	if juego.golem and is_instance_valid(juego.golem): return
-	var h: Jugador = juego.jugador; var a := _a_la_vista(); var c: Vector3 = juego.mundo.contener(h.global_position + a * 15.0, 0, true, 9.0); c.y = juego.mundo.suelo(c); var g: Jefe = [Golem, Dragon, Payaso, Gusano][k].new(); juego.golem = g; g.preparar(juego, 0); g.vida_max = 1100.0 * Partida.super_v * pow(1.11, -0.45 * (ola - 10)); g.vida = g.vida_max; g.dano = 15.0 * Partida.super_d; g.almas = int(120 * Partida.mult_almas()); g.position = c; g.mira = (h.global_position - c).normalized(); g.mira.y = 0; g.rotation.y = atan2(g.mira.x, g.mira.z); juego.add_child(g); g.refuerzo = ["zombi", "zombicorre", "zombi", "hechicera"]; g.reset_physics_interpolation(); juego.enemigos.append(g); g.estado = "cine"
+	var h: Jugador = juego.jugador; var a := _a_la_vista(); var c: Vector3 = juego.mundo.contener(h.global_position + a * 15.0, 0, true, 9.0); c.y = juego.mundo.suelo(c); var g: Jefe = [Golem, Dragon, Payaso, Gusano, Faraon, Kraken][k].new(); juego.golem = g; g.preparar(juego, 0); g.vida_max = 1100.0 * Partida.super_v * pow(1.11, -0.45 * (ola - 10)); g.vida = g.vida_max; g.dano = 15.0 * Partida.super_d; g.almas = int(120 * Partida.mult_almas()); g.position = c; g.mira = (h.global_position - c).normalized(); g.mira.y = 0; g.rotation.y = atan2(g.mira.x, g.mira.z); juego.add_child(g); g.refuerzo = ["zombi", "zombicorre", "zombi", "hechicera"]; g.reset_physics_interpolation(); juego.enemigos.append(g); g.estado = "cine"
 	juego.hud.nombre_jefe(GRANDES[k], "Oleada %d" % ola); juego.hud.jefe(1.0, true); Sfx.musica(0.0, 0.0, 1.0)
 	if k != 3: Fx.peligro(c, 4.5, 0.8)
 	match k:
 		2: Brote.abre(juego, c, 3.6, Color("ff4a8a")); g.position.y = c.y - 7.0; g.visible = false; get_tree().create_timer(Brote.AVISO, false).timeout.connect(func(): if is_instance_valid(g): g.visible = true; g.reset_physics_interpolation(); Fx.sacudir(0.8); var tp := g.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS); tp.tween_property(g, "position:y", c.y, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 		0: g.position.y = c.y + 22.0; var t := g.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS); t.tween_property(g, "position:y", c.y, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN); t.tween_callback(func(): Fx.sacudir(1.0); Fx.anillo(c, 13.0, g.tono, 0.7); Fx.particulas("cascote", c, Vector3.UP, Color.WHITE, 2.0); Fx.particulas("polvo", c, Vector3.UP, g.tierra, 2.2); Sfx.en("golpe_pesado", c, 8.0, 0.6))
 		1: g.montar(1.7)
+		4, 5: g.montar(1.7)
 		3: g.cab = c - Vector3(0, 6, 0); g._brota(5.6); g.ondea = 1.0
 	await get_tree().create_timer(1.9, false).timeout; if not is_instance_valid(g) or g.muerto: return
 	g.encender(); g.rugir(); await get_tree().create_timer(1.1, false).timeout; if not is_instance_valid(g) or g.muerto: return

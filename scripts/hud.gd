@@ -196,7 +196,7 @@ func _dibuja() -> void:
 			var mt := "%d m" % int(ds); var wm := f_t.get_string_size(mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; g.draw_string_outline(f_t, o + Vector2(-wm / 2, 43), mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, Color(TINTA, 0.8)); g.draw_string(f_t, o + Vector2(-wm / 2, 43), mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, CLARO)
 	if j_v >= 0.0:
 		var w := 760.0; var x := (a.x - w) / 2; g.draw_style_box(_caja(Color(TINTA, 0.82), 12), Rect2(x, 66, w, 28)); if j_lag > 0.01: g.draw_style_box(_caja(Color(1, 0.95, 0.8, 0.9), 8), Rect2(x + 4, 70, maxf(16, (w - 8) * j_lag), 20))
-		if j_v > 0.0: g.draw_style_box(_caja([Color("ff7a2e"), Color("3fb4ff"), Color("e05ac0"), Color("ff5a3a"), Color("ff6aa8"), Color("ffa03a"), Color("9adf6a")][Partida.tema()], 8), Rect2(x + 4, 70, maxf(16, (w - 8) * j_v), 20)); g.draw_style_box(_caja(Color(1, 1, 1, 0.25), 4), Rect2(x + 10, 73, maxf(4, (w - 8) * j_v - 12), 5))
+		if j_v > 0.0: g.draw_style_box(_caja([Color("ff7a2e"), Color("3fb4ff"), Color("e05ac0"), Color("ff5a3a"), Color("ff6aa8"), Color("ffa03a"), Color("ffc83a"), Color("ff7ac0"), Color("9adf6a")][Partida.tema()], 8), Rect2(x + 4, 70, maxf(16, (w - 8) * j_v), 20)); g.draw_style_box(_caja(Color(1, 1, 1, 0.25), 4), Rect2(x + 10, 73, maxf(4, (w - 8) * j_v - 12), 5))
 		for i in range(1, 10): g.draw_rect(Rect2(x + 4 + (w - 8) * i / 10.0 - 1, 70, 2, 20), Color(TINTA, 0.55))
 
 func _process(dt: float) -> void:
@@ -213,6 +213,12 @@ func _process(dt: float) -> void:
 		if c.visible: var x := (i - (act.size() - 1) / 2.0) * 90.0 - 39.0; c.offset_left = x; c.offset_right = x + 78; c.queue_redraw()
 
 func golpe() -> void: dano_t = 0.85
+func tinta() -> void:
+	## Ink all over the screen: slides down and clears by itself.
+	for i in 9:
+		var p := Panel.new(); var r := randf_range(130.0, 330.0); p.add_theme_stylebox_override("panel", _caja(Color("150a2a"), int(r / 2.0))); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; raiz.add_child(p); var a := raiz.size; p.size = Vector2(r, r * randf_range(0.8, 1.1)); p.position = Vector2(randf_range(0.04, 0.9) * a.x, randf_range(0.02, 0.62) * a.y) - p.size / 2.0; p.pivot_offset = p.size / 2.0; p.scale = Vector2.ZERO; p.modulate.a = 0.93
+		var t := create_tween(); t.tween_property(p, "scale", Vector2.ONE, 0.12).set_delay(0.03 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); t.tween_property(p, "position:y", p.position.y + randf_range(60, 200), 2.6).set_ease(Tween.EASE_IN); t.parallel().tween_property(p, "modulate:a", 0.0, 2.6).set_ease(Tween.EASE_IN); t.tween_callback(p.queue_free)
+	Sfx.ui("chapuzon", 0.0, 0.7)
 func racha(n: int) -> void:
 	if n < 3: return
 	l_racha.text = str(n); l_racha.modulate.a = 1.0; l_racha2.modulate.a = 1.0; l_racha.scale = Vector2.ONE * 1.35; create_tween().tween_property(l_racha, "scale", Vector2.ONE, 0.14); l_racha.add_theme_color_override("font_color", ORO if n < 25 else Color("ff8a3a") if n < 60 else Color("c79bff"))
@@ -286,7 +292,7 @@ func titulo(si: bool) -> void:
 	menu.visible = si
 	if si: menu.ir("inicio")
 func fundido(si: bool) -> void:
-	var c := ColorRect.new(); c.color = Color(1, 1, 1, 0.0 if si else 1.0); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; raiz.add_child(c); var t := create_tween(); t.tween_property(c, "color:a", 1.0 if si else 0.0, 0.8); if not si: t.tween_callback(c.queue_free)
+	var c := ColorRect.new(); c.color = Color(1, 1, 1, 0.0 if si else 1.0); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.set_meta("fundido", true); raiz.add_child(c); var t := create_tween(); t.tween_property(c, "color:a", 1.0 if si else 0.0, 0.8); if not si: t.tween_callback(c.queue_free)
 
 func _hacer_pausa() -> void:
 	p_pausa = _tapa(); var v: VBoxContainer = p_pausa.get_meta("v"); var t := _l(60, f_t, CLARO, 0); t.text = "Pausa"; t.reparent(v); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; var b := _boton("Seguir", 30, true); b.pressed.connect(_cierra_pausa); v.add_child(b); p_pausa.set_meta("foco", b); p_pausa.set_meta("tit", t)
