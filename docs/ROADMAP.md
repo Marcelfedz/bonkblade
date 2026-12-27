@@ -42,7 +42,7 @@ Desde la 0.7.5, lo hecho se apunta en [CHANGELOG.md](../CHANGELOG.md). La numera
 ### Mundo
 - Elementos del mapa con los que jugar: trampas del castillo, coches de choque, carrusel, noria.
 - Vueltas de Gloomhold y Funfear con cambios propios (nieve, incendio, carnaval).
-- Mapa 5: ciudad submarina, fábrica de robots o plató de televisión.
+- Mapa 7: fábrica de robots o plató de televisión.
 - Más variedad entre zonas: palancas, puzles, laberinto del castillo, montaña rusa jugable.
 - Más de un recorrido de parkour por mapa, elegido al azar.
 - Recompensa especial por completar todas las reliquias.
