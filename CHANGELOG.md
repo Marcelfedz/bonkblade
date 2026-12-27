@@ -6,6 +6,16 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 - **MINOR** (0.7.6 → 0.8.0): something new to play with, such as an enemy, a mode or a map.
 - **MAJOR**: 1.0.0 will be the first version anyone can download and play without Godot.
 
+## [0.9.0] - 2026-12-27
+
+### Added
+- **Gates in survival.** Moonrot starts closed around the square. Six gates, paid with souls, open the graveyard, the ruined church, the village, the pond, the pumpkin field and the rune circle.
+- Each zone sells something: freeze everyone, an extra life, a random pickup, more damage, a full heal or a rain of pumpkins.
+- When two neighbouring zones are open, the wall between them falls.
+
+### Fixed
+- Enemies walk round rocks and stalls instead of pushing against them.
+
 ## [0.8.0] - 2026-12-26
 
 ### Added
@@ -40,5 +50,6 @@ These versions were not tagged; the numbers come from the roadmap.
 - **0.2.0**: character customisation and pickups.
 - **0.1.0**: first demo.
 
+[0.9.0]: https://github.com/Marcelfedz/bonkblade/releases/tag/v0.9.0
 [0.8.0]: https://github.com/Marcelfedz/bonkblade/releases/tag/v0.8.0
 [0.7.5]: https://github.com/Marcelfedz/bonkblade/releases/tag/v0.7.5
