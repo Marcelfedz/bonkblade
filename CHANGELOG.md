@@ -6,6 +6,21 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 - **MINOR** (0.7.6 → 0.8.0): something new to play with, such as an enemy, a mode or a map.
 - **MAJOR**: 1.0.0 will be the first version anyone can download and play without Godot.
 
+## [0.10.0] - 2026-12-27
+
+### Added
+- **Map 5, Sandsnooze**: an oasis and the pyramid behind it. Mummies that get up again, scarabs, jackal guards, cobras and falcons; a round with a giant rolling ball; darts and flying carpets on the way to the boss. Mini boss Cleocatra, boss Napkhamun.
+- **Map 6, Glubhaven**: a sunken city under glass domes. Piranhas, puffers, divers, jellyfish that chain lightning, oysters and tritons; a round with waves to jump; an open-sea route with almost half the gravity. Mini boss Old Pinchbeard, boss Krakabloop.
+- **Puzzles that open gates**: repeat the notes of the obelisks, or follow the pearl in a shell game.
+- **Secret rooms**: one per map, behind a cracked wall, each with its own game and a hat that is not for sale.
+- Six relics, two ducks and music for the new maps. Survival brings the new bosses at waves 50 and 60, and the new mini bosses.
+
+### Changed
+- The map and relic pages fit six maps and show which secret rooms are missing.
+
+### Fixed
+- Walking past the level of a gate from far away no longer pulls the hero back to it.
+
 ## [0.9.0] - 2026-12-27
 
 ### Added
