@@ -84,6 +84,9 @@ var t_ileso := 0.0
 var oculto := false          # still inside its hole or orb: cannot be seen, aimed at or hurt
 var sale := -1.0             # survival: seconds until it is out (see brote.gd)
 var talla := 1.0
+var atasco := 0.0
+var rodeo := 0.0             # seconds left walking round an obstacle
+var lado_r := 1.0
 var esquel := true           # skeletons have their own animations
 
 func preparar(g, t: String, isla: int) -> void:
@@ -228,10 +231,15 @@ func _physics_process(dt: float) -> void:
 			if l < m and l > 0.01: v += q / l * (m - l) * 5.0
 		if dist < radio + 0.65 and dist > 0.01 and vuela == 0.0: v -= hacia / dist * 3.0
 	if helado > 0.0: helado -= dt; v *= 0.45
+	if rodeo > 0.0: rodeo -= dt; v = v.rotated(Vector3.UP, 1.3 * lado_r)
 	velocity = Vector3(v.x + impulso.x, velocity.y - 26.0 * dt, v.z + impulso.z)
 	if is_on_floor() and velocity.y < 0.0: velocity.y = -1.0
 	impulso = impulso.move_toward(Vector3.ZERO, dt * 30.0); var antes := global_position; move_and_slide()
 	if v.length() > 1.0 and global_position.distance_squared_to(antes) < 0.00002: global_position.y += 0.2
+	# Pushing against a rock and getting nowhere: go round it, and try the other side if that fails too.
+	if estado == "va" and v.length() > 1.0 and Vector2(global_position.x - antes.x, global_position.z - antes.z).length() < v.length() * dt * 0.4: atasco += dt
+	else: atasco = maxf(0.0, atasco - dt * 2.0)
+	if atasco > 0.22: atasco = 0.0; lado_r = -lado_r if rodeo > 0.0 else (1.0 if randf() < 0.5 else -1.0); rodeo = randf_range(0.6, 1.1)
 	var c: Vector3 = juego.mundo.contener(global_position, juego.isla, true, 0.35)
 	if c != global_position:
 		if impulso.length() > 7.5 and estado == "herido" and vuela == 0.0:
