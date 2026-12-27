@@ -14,6 +14,9 @@ static func mat(n: String) -> Material:
 		"lago": r = ShaderMaterial.new(); r.shader = load("res://shaders/agua.gdshader"); r.set_shader_parameter("ruido", Fx.ruido); r.set_shader_parameter("orilla", 1.0)
 		"lavalago": r = ShaderMaterial.new(); r.shader = load("res://shaders/lava_lago.gdshader"); r.set_shader_parameter("ruido", Fx.ruido); r.set_shader_parameter("celdas", Fx.celdas)
 		"roca": r = ShaderMaterial.new(); r.shader = load("res://shaders/roca.gdshader"); r.set_shader_parameter("ruido", Fx.ruido); r.set_shader_parameter("celdas", Fx.celdas)
+		"arena": r = ShaderMaterial.new(); r.shader = load("res://shaders/arena.gdshader"); r.set_shader_parameter("ruido", Fx.ruido)
+		"vidrio": r = ShaderMaterial.new(); r.shader = load("res://shaders/vidrio.gdshader"); r.set_shader_parameter("ruido", Fx.ruido)
+		"fondo": r = ShaderMaterial.new(); r.shader = load("res://shaders/fondo.gdshader"); r.set_shader_parameter("ruido", Fx.ruido); r.set_shader_parameter("celdas", Fx.celdas)
 		"lava": r = lava()
 		_:
 			var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.roughness = 0.95; m.metallic_specular = 0.25
@@ -24,7 +27,7 @@ static func mat(n: String) -> Material:
 			r = m
 	r.resource_name = n; _mats[n] = r; return r
 
-const LAVAS := [[Color("ee5a10"), Color("ffcf60")], [Color("1f7fe0"), Color("a8f4ff")], [Color("c02a9a"), Color("7dffe0")], [Color("ee5a10"), Color("ffcf60")], [Color("e0306a"), Color("ffd860")], [Color("f04a10"), Color("ffc850")], [Color("4a9a2a"), Color("c8ff6a")]]
+const LAVAS := [[Color("ee5a10"), Color("ffcf60")], [Color("1f7fe0"), Color("a8f4ff")], [Color("c02a9a"), Color("7dffe0")], [Color("ee5a10"), Color("ffcf60")], [Color("e0306a"), Color("ffd860")], [Color("f04a10"), Color("ffc850")], [Color("e07a10"), Color("ffe08a")], [Color("1f7fe0"), Color("a8f4ff")], [Color("4a9a2a"), Color("c8ff6a")]]
 static func lava() -> ShaderMaterial:
 	var r := ShaderMaterial.new(); r.shader = load("res://shaders/lava.gdshader"); r.set_shader_parameter("ruido", Fx.ruido); r.set_shader_parameter("celdas", Fx.celdas); r.set_shader_parameter("c1", LAVAS[Partida.tema()][0]); r.set_shader_parameter("c2", LAVAS[Partida.tema()][1]); return r
 

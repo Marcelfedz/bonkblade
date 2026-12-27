@@ -173,16 +173,16 @@ func _physics_process(dt: float) -> void:
 			elif reloj <= 0.0: estado = "mover"
 		"cine_aire": v = v.move_toward(quiere * 4.0, dt * 20.0)
 		"muerto", "cine": v = v.move_toward(Vector3.ZERO, dt * 30.0); if estado == "cine": _mover_anim(v)
-	velocity = Vector3(v.x, velocity.y - (26.0 if not picado else 90.0) * dt, v.z) + Vector3(impulso.x, 0, impulso.z); impulso = impulso.move_toward(Vector3.ZERO, dt * 60.0)
+	velocity = Vector3(v.x, velocity.y - (90.0 if picado else 26.0 if not flota() else 14.0) * dt, v.z) + Vector3(impulso.x, 0, impulso.z); impulso = impulso.move_toward(Vector3.ZERO, dt * 60.0)
 	if is_on_floor() and velocity.y < 0.0: velocity.y = -1.0
 	var antes := global_position; move_and_slide()
 	# A kerb can stop a capsule that starts from rest: hop over it.
 	if is_on_floor() and quiere.length() > 0.3 and estado == "mover" and Vector2(global_position.x - antes.x, global_position.z - antes.z).length() < 0.004 and v.length() > 0.5: trabado += dt
 	else: trabado = 0.0
 	if trabado > 0.05: global_position += Vector3(0, 0.2, 0) + quiere.normalized() * 0.05; velocity = quiere * 4.0; trabado = 0.0
-	var q: Vector3 = juego.rutas.pasillo(global_position) if juego.rutas.libre(global_position, is_on_floor()) else juego.mundo.contener(global_position, juego.isla, juego.cerrado()); if q != global_position: global_position = q
+	var q: Vector3 = juego.rutas.pasillo(global_position) if not juego.salas.dentro and juego.rutas.libre(global_position, is_on_floor()) else juego.mundo.contener(global_position, juego.isla, juego.cerrado()); if q != global_position: global_position = q
 	velocity.x -= impulso.x; velocity.z -= impulso.z
-	if global_position.y < juego.mundo.islas[0].c.y - (16.0 if juego.mundo.mapa != 3 else 60.0): global_position = juego.mundo.islas[juego.isla].c + Vector3(0, 1, 0); velocity = Vector3.ZERO
+	if global_position.y < juego.mundo.islas[0].c.y - (16.0 if juego.mundo.mapa < 3 else 60.0): global_position = juego.mundo.islas[juego.isla].c + Vector3(0, 1, 0); velocity = Vector3.ZERO
 	var a := atan2(mira.x, mira.z); modelo.rotation.y = lerp_angle(modelo.rotation.y, a, 1.0 - exp(-(26.0 if estado == "atacar" or disparando else 16.0) * dt))
 	var giro := wrapf(a - modelo.rotation.y, -PI, PI); modelo.rotation.z = lerpf(modelo.rotation.z, clampf(-giro * 0.25, -0.2, 0.2) if estado == "mover" else 0.0, 1.0 - exp(-10.0 * dt))
 	escala = escala.lerp(Vector3.ONE, 1.0 - exp(-12.0 * dt)); modelo.scale = escala
@@ -213,9 +213,12 @@ func empellon(v: Vector3, x: float) -> void:
 func reaparecer(p: Vector3, x: float) -> void:
 	vida = maxf(1.0, vida - x); global_position = p; velocity = Vector3.ZERO; impulso = Vector3.ZERO; aire = false; dos = false; picado = false; estado = "mover"; invul = 1.0; reset_physics_interpolation(); juego.cam_mira = p + Vector3(0, 1.75, 0); juego.hud.destello(); Fx.anillo(p, 2.4, Color.WHITE, 0.4); escala = Vector3(0.5, 1.5, 0.5)
 
+func flota() -> bool: return juego.mundo.mapa == 5 and juego.rutas.en_ruta      # open sea: long, lazy jumps
+
+var golpe_caida := false     # this blow comes from above
 func _aterriza() -> void:
 	aire = false; dos = false; escala = Vector3(1.22, 0.76, 1.22); Sfx.en("paso0", global_position, 0.0); Fx.particulas("polvo", global_position + Vector3(0, 0.1, 0), Vector3.UP, Color(0.95, 0.92, 0.86), 1.0)
-	if picado: picado = false; estado = "herido"; reloj = 0.28; dados = {}; _impacto(2.6, 1.2, 0.0)
+	if picado: picado = false; estado = "herido"; reloj = 0.28; dados = {}; golpe_caida = true; _impacto(2.6, 1.2, 0.0); golpe_caida = false
 	elif estado == "mover": _anim = ""
 
 func _picado() -> void:

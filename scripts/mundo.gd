@@ -29,6 +29,16 @@ const TONOS := [[
 	{"alto": Color("180e28"), "medio": Color("342050"), "bajo": Color("5a3878"), "sol": Color("e4c8ff"), "e_sol": 0.62, "ang": Vector3(-74, -40, 0), "amb": Color("9c84c8"), "e_amb": 0.8, "niebla": Color("3a2858"), "est": 0.0, "nl": Color("8a7aa8"), "ns": Color("3a3058")},
 	{"alto": Color("200a14"), "medio": Color("481a28"), "bajo": Color("7c3038"), "sol": Color("ffb8a0"), "e_sol": 0.68, "ang": Vector3(-74, -40, 0), "amb": Color("b8848c"), "e_amb": 0.8, "niebla": Color("521e2a"), "est": 0.0, "nl": Color("8a7aa8"), "ns": Color("3a3058")},
 ], [
+	{"alto": Color("3a78c8"), "medio": Color("f0b878"), "bajo": Color("ffe2a8"), "sol": Color("ffd89a"), "e_sol": 1.32, "ang": Vector3(-34, 38, 0), "amb": Color("c8a8b0"), "e_amb": 0.62, "niebla": Color("f4cf9a"), "est": 0.0, "nl": Color("fff2dc"), "ns": Color("e0a890")},
+	{"alto": Color("3a2c5c"), "medio": Color("a85a4a"), "bajo": Color("f0a860"), "sol": Color("ffc07a"), "e_sol": 0.9, "ang": Vector3(-58, 34, 0), "amb": Color("b08a80"), "e_amb": 0.68, "niebla": Color("8a5a50"), "est": 0.3, "nl": Color("e0a890"), "ns": Color("7a4a5a")},
+	{"alto": Color("1c1440"), "medio": Color("4a2a68"), "bajo": Color("a85a78"), "sol": Color("e8b0c8"), "e_sol": 0.72, "ang": Vector3(-62, 30, 0), "amb": Color("8a78b0"), "e_amb": 0.78, "niebla": Color("4c3260"), "est": 1.0, "nl": Color("a07898"), "ns": Color("402a58")},
+	{"alto": Color("060a28"), "medio": Color("182a68"), "bajo": Color("3a5a98"), "sol": Color("c0d0ff"), "e_sol": 0.95, "ang": Vector3(-52, 26, 0), "amb": Color("7484c8"), "e_amb": 0.78, "niebla": Color("28407c"), "est": 1.0, "nl": Color("8c98cc"), "ns": Color("37406e"), "luna": 1.0, "aur": 0.35},
+], [
+	{"alto": Color("0f6a9a"), "medio": Color("1a7ea8"), "bajo": Color("0c4a78"), "sol": Color("d8fbff"), "e_sol": 0.95, "ang": Vector3(-68, 30, 0), "amb": Color("78b8d8"), "e_amb": 0.72, "niebla": Color("14648c"), "est": 0.0, "nl": Color("bfeaff"), "ns": Color("4a90b8")},
+	{"alto": Color("1c4a94"), "medio": Color("2f5ea8"), "bajo": Color("1a3470"), "sol": Color("e0dcff"), "e_sol": 0.85, "ang": Vector3(-66, 20, 0), "amb": Color("8a98dc"), "e_amb": 0.76, "niebla": Color("284e90"), "est": 0.0, "nl": Color("bfcaff"), "ns": Color("4a60b0")},
+	{"alto": Color("0f5a78"), "medio": Color("1d7a84"), "bajo": Color("0a4252"), "sol": Color("fff0c8"), "e_sol": 0.85, "ang": Vector3(-64, 36, 0), "amb": Color("7ab8b8"), "e_amb": 0.74, "niebla": Color("125a68"), "est": 0.0, "nl": Color("c8f4e8"), "ns": Color("3a8a88")},
+	{"alto": Color("0a1a50"), "medio": Color("1a2f7c"), "bajo": Color("34206a"), "sol": Color("c8d8ff"), "e_sol": 0.85, "ang": Vector3(-70, 24, 0), "amb": Color("7c84d8"), "e_amb": 0.8, "niebla": Color("20286c"), "est": 0.0, "nl": Color("a8b0ff"), "ns": Color("3a3a8c")},
+], [
 	{"alto": Color("0a1230"), "medio": Color("23386a"), "bajo": Color("7a8cb0"), "sol": Color("c4d4ff"), "e_sol": 0.95, "ang": Vector3(-38, -28, 0), "amb": Color("7488c4"), "e_amb": 0.72, "niebla": Color("42587c"), "est": 1.0, "nl": Color("8c98cc"), "ns": Color("37406e"), "luna": 1.0},
 	{"alto": Color("1a0c30"), "medio": Color("4a2458"), "bajo": Color("b0607a"), "sol": Color("ffc4c0"), "e_sol": 0.9, "ang": Vector3(-34, -28, 0), "amb": Color("9478b8"), "e_amb": 0.74, "niebla": Color("5a3a60"), "est": 1.0, "nl": Color("b07a9a"), "ns": Color("402a58"), "luna": 1.0},
 ]]
@@ -94,9 +104,10 @@ func aplicar(x: float) -> void:
 func _process(dt: float) -> void:
 	if absf(tono - tono_meta) > 0.001 or calor != calor_meta: tono = move_toward(tono, tono_meta, dt * 0.4); calor = move_toward(calor, calor_meta, dt * 0.8); aplicar(tono)
 	if mapa == 2: _anima_feria(dt)
+	if mapa == 5: _nadan()
 
 func _cargar() -> void:
-	var pre: String = ["", "m2_", "m3_", "cas", "fer", "min", "sup"][m]
+	var pre: String = ["", "m2_", "m3_", "cas", "fer", "min", "pir", "mar", "sup"][m]
 	for i in ult + 1:
 		var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://models/%s%d.json" % [pre + ("isla" if m < 3 else ""), i + 1]))
 		var c := Vector3(j.centro[0], j.centro[1], j.centro[2]); var n := Node3D.new(); n.position = c; add_child(n)
@@ -126,6 +137,9 @@ func _cargar() -> void:
 		var l := OmniLight3D.new(); l.position = f + Vector3(f.x, 0, f.z).normalized() * 0.7 + Vector3(0, 1.6, 0); l.light_color = Color("ff9a45"); l.omni_range = 7.0; l.light_energy = 2.2; n.add_child(l); luces.append(l)
 		for q in j.get("luces", []):
 			var o := OmniLight3D.new(); o.position = Vector3(q[0], q[1], q[2]); o.light_color = Color(String(q[3])); o.omni_range = q[4]; o.light_energy = 2.0; o.omni_attenuation = 1.3; o.light_specular = 0.2; o.distance_fade_enabled = true; o.distance_fade_begin = 55.0; o.distance_fade_length = 12.0; n.add_child(o)
+		for q in j.get("haces", []):
+			# Shafts of light coming down into the halls.
+			var h := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = q[3] * 0.6; cm.bottom_radius = q[3]; cm.height = 24.0; cm.cap_top = false; cm.cap_bottom = false; h.mesh = cm; h.position = Vector3(q[0], q[1] + 12.0, q[2]); h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var hs := ShaderMaterial.new(); hs.shader = load("res://shaders/haz.gdshader"); hs.set_shader_parameter("color", Color("ffe2b0") if i < 2 else Color("b0c0ff")); hs.set_shader_parameter("fuerza", 0.10); h.material_override = hs; n.add_child(h)
 		if j.has("cartel"):
 			for s in [0, 1]: var l3 := Label3D.new(); l3.text = "FUNFEAR"; l3.font = Fx.fuente; l3.font_size = 150; l3.pixel_size = 0.0115; l3.outline_size = 22; l3.modulate = Color(1.3, 1.1, 0.5); l3.outline_modulate = Color("5a1a48"); l3.position = Vector3(j.cartel[0], j.cartel[1], j.cartel[2] - (0.0 if s == 0 else -1.05)); l3.rotation.y = PI if s == 0 else 0.0; n.add_child(l3)
 		if not j.hierba.is_empty(): _hierba(n, j, i)
@@ -152,17 +166,55 @@ func _volcan(x: MeshInstance3D, c: Vector3) -> void:
 
 func _pasos() -> void:
 	## Castle and fair: zones joined by a passage with a gate that opens.
-	var ruta: String = ["", "res://models/cas_mundo.glb", "res://models/fer_mundo.glb", "res://models/min_mundo.glb", "res://models/sup_mundo.glb"][mapa]; var e := MeshInstance3D.new(); e.mesh = _malla(ruta, "entorno"); e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(e); e.set_meta("solido", true)
+	var ruta: String = ["", "res://models/cas_mundo.glb", "res://models/fer_mundo.glb", "res://models/min_mundo.glb", "res://models/pir_mundo.glb", "res://models/mar_mundo.glb", "res://models/sup_mundo.glb"][mapa]; var e := MeshInstance3D.new(); e.mesh = _malla(ruta, "entorno"); e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(e); e.set_meta("solido", true)
 	for i in ult:
 		var a: Vector3 = islas[i].c; var b: Vector3 = islas[i + 1].c; var d := Vector3(b.x - a.x, 0, b.z - a.z).normalized(); var p0 := a + d * (radio(i, d) - 0.7); var p1 := b - d * (radio(i + 1, -d) - 0.7)
 		var ps := MeshInstance3D.new(); ps.mesh = _malla(ruta, "paso%d" % (i + 1)); add_child(ps); var cu := StaticBody3D.new(); add_child(cu); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var pe := b - d * (radio(i + 1, -d) + 0.05); var de := pe - d * (14.0 if mapa == 2 else 10.0) if i == pk else p0; bx.size = Vector3(5.4, 0.4, de.distance_to(pe) + 0.5); cs.shape = bx; cu.add_child(cs); cu.look_at_from_position((de + pe) / 2 - Vector3(0, 0.17, 0), pe - Vector3(0, 0.17, 0))
 		var g := Node3D.new(); add_child(g); g.position = p0 + d * 1.35; g.rotation.y = atan2(-d.x, -d.z); var hojas: Array = []
-		for n in (["reja"] if i == 0 or mapa == 3 else ["puerta_i", "puerta_d"]):
+		for n in (["reja"] if i == 0 or mapa >= 3 else ["puerta_i", "puerta_d"]):
 			var h := MeshInstance3D.new(); h.mesh = _malla(ruta, n); g.add_child(h); hojas.append(h)
 			if n != "reja": h.position.x = -2.35 if n == "puerta_i" else 2.35
 		puentes.append({"a": p0, "b": p1, "d": d, "losas": [], "col": cs, "hecho": false, "hojas": hojas, "llega": de - d * 2.6 + Vector3(0, 0.35, 0)}); _barrera(p0 + d * 0.3, d); _barrera(p1 - d * 0.3, d)
 	if mapa == 2: _feria(ruta)
+	if mapa == 4: _desierto(ruta)
+	if mapa == 5: _marino(ruta)
 	if mapa == 3: env.background_mode = Environment.BG_COLOR; env.background_color = Color("0b060b"); _caverna(ruta)
+
+var peces: Array = []        # schools of fish: {mm, c, r, v, y, n}
+func _marino(ruta: String) -> void:
+	## Glass domes, light dancing on every floor, a drowned city outside and fish that go round it.
+	env.fog_depth_begin = 34.0; env.fog_depth_end = 230.0; env.fog_density = 1.0; env.fog_sky_affect = 0.55; var fm: Material = Modelos.mat("fondo")
+	for q in ["fondo", "pie_mar1", "pie_mar2", "pie_mar3", "pie_mar4"]: var x := MeshInstance3D.new(); x.mesh = _malla(ruta, q); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(x); x.material_override = fm if q == "fondo" else null; x.set_meta("solido" if q != "fondo" else "blando", true)
+	for x in get_children(): if x is MeshInstance3D and x.mesh: for q in x.mesh.get_surface_count(): var o: Material = x.mesh.surface_get_material(q); if o and o.resource_name in ["ground", "solid"]: x.set_surface_override_material(q, fm)
+	for i in islas.size():
+		for x in islas[i].nodo.find_children("isla*", "MeshInstance3D", true, false): for q in x.mesh.get_surface_count(): if x.mesh.surface_get_material(q).resource_name == "ground": x.set_surface_override_material(q, fm)
+		var R := float(islas[i].R) + 3.4; var s := SphereMesh.new(); s.radius = R; s.height = R; s.is_hemisphere = true; s.radial_segments = 48; s.rings = 18; var d := MeshInstance3D.new(); d.mesh = s; var vm: ShaderMaterial = Modelos.mat("vidrio").duplicate(); vm.set_shader_parameter("cupula", 1.0); d.material_override = vm; d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; d.position = islas[i].c - Vector3(0, 0.4, 0); d.scale.y = 0.82; add_child(d)
+	var r := RandomNumberGenerator.new(); r.seed = 8; var cs := [Color("ffb84a"), Color("ff7a9a"), Color("8ff0ff"), Color("d8a0ff"), Color("fff0a0")]
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); for t in [[Vector3(0, 0, 0.6), Vector3(0.16, 0.0, 0.05), Vector3(0, 0.26, 0.0)], [Vector3(0, 0, 0.6), Vector3(0, 0.26, 0.0), Vector3(-0.16, 0, 0.05)], [Vector3(0, 0, 0.6), Vector3(0, -0.24, 0), Vector3(0.16, 0, 0.05)], [Vector3(0, 0, 0.6), Vector3(-0.16, 0, 0.05), Vector3(0, -0.24, 0)], [Vector3(0.16, 0, 0.05), Vector3(0, 0, -0.5), Vector3(0, 0.26, 0)], [Vector3(-0.16, 0, 0.05), Vector3(0, 0.26, 0), Vector3(0, 0, -0.5)], [Vector3(0.16, 0, 0.05), Vector3(0, -0.24, 0), Vector3(0, 0, -0.5)], [Vector3(-0.16, 0, 0.05), Vector3(0, 0, -0.5), Vector3(0, -0.24, 0)], [Vector3(0, 0, -0.42), Vector3(0, 0.26, -0.85), Vector3(0, -0.26, -0.85)]]: for v in t: st.add_vertex(v)
+	st.generate_normals(); var malla := st.commit(); var mt := StandardMaterial3D.new(); mt.vertex_color_use_as_albedo = true; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.roughness = 0.4; mt.emission_enabled = true; mt.emission = Color(0.08, 0.1, 0.12)
+	for i in 11:
+		var n := r.randi_range(22, 46); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = malla; mm.instance_count = n; var off: Array = []; for k in n: mm.set_instance_color(k, cs[i % 5].lerp(Color.WHITE, r.randf() * 0.3).srgb_to_linear()); off.append(Vector3(r.randfn() * 1.7, r.randfn() * 1.0, r.randfn() * 3.2))
+		var x := MultiMeshInstance3D.new(); x.multimesh = mm; x.material_override = mt; x.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.custom_aabb = AABB(Vector3(-90, -20, -90), Vector3(180, 40, 180)); var ce: Vector3 = islas[i % 4].c if i < 7 else Vector3(30.0 - 20.0 * (i - 7), 0, -170.0 - 14.0 * (i - 7)); x.position = ce; add_child(x); peces.append({"mm": mm, "o": off, "r": (float(islas[i % 4].R) + r.randf_range(9, 20) if i < 7 else r.randf_range(26, 50)), "v": r.randf_range(0.05, 0.12) * (1 if i % 2 == 0 else -1), "y": r.randf_range(2, 14), "f": r.randf() * TAU, "e": r.randf_range(0.8, 1.7)})
+
+func _nadan() -> void:
+	if DisplayServer.get_name() == "headless": return
+	var t := Time.get_ticks_msec() * 0.001; var par := Engine.get_process_frames() % 2
+	for z in peces.size():
+		if z % 2 != par: continue      # half of the schools each frame
+		var q: Dictionary = peces[z]
+		var a: float = q.f + t * q.v; var s := signf(q.v); var c := Vector3(cos(a) * q.r, q.y + sin(t * 0.3 + q.f) * 2.0, sin(a) * q.r); var d := Vector3(-sin(a), 0.08 * cos(t * 0.3 + q.f), cos(a)) * s; var b := Basis.looking_at(-d, Vector3.UP)
+		for k in q.o.size(): var o: Vector3 = q.o[k]; q.mm.set_instance_transform(k, Transform3D((b * Basis(Vector3.UP, 0.28 * sin(t * 9.0 + k * 1.7))).scaled(Vector3.ONE * q.e), c + b * (o + Vector3(0.3 * sin(t * 1.3 + k), 0.2 * cos(t * 1.1 + k * 2.0), 0))))
+
+func _desierto(ruta: String) -> void:
+	## Dunes outside, and inside the pyramid a well with a slow whirlpool of sand at the bottom.
+	var w := MeshInstance3D.new(); w.mesh = _malla(ruta, "dunas"); w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(w)
+	for x in islas[0].nodo.find_children("isla*", "MeshInstance3D", true, false): for q in x.mesh.get_surface_count(): if x.mesh.surface_get_material(q).resource_name == "ground": x.set_surface_override_material(q, Modelos.mat("arena"))
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://models/pir_mundo.json")); var f: Array = j.foso; var s := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(f[3], f[4]) * 2.4; s.mesh = pm; var sm: ShaderMaterial = Modelos.mat("arena").duplicate(); sm.set_shader_parameter("flujo", 1.0); sm.set_shader_parameter("tinte", Color("c89858")); sm.set_shader_parameter("centro", Vector2(f[0], f[2])); s.material_override = sm; s.position = Vector3(f[0], f[1] + 1.0, f[2]); s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(s)
+	for q in j.caidas:
+		var p := Vector3(q[0], q[1], q[2]); var n := Vector3(cos(q[3]), 0, -sin(q[3])); var l := n.cross(Vector3.UP); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var F := 16; var C := 6; var alto: float = p.y - float(f[1])
+		for i in F + 1: for k in C + 1: var v := alto * i / F; var u := float(k) / C; st.set_uv(Vector2(u, v)); st.set_normal(n); st.add_vertex(p + n * (-0.5 + 2.6 * (1.0 - exp(-v * 0.35)) + 0.7 * sin(u * PI)) + l * (u - 0.5) * float(q[4]) * (1.0 + 0.015 * v) - Vector3(0, v, 0))
+		for i in F: for k in C: var a := i * (C + 1) + k; for x in [a, a + 1, a + C + 2, a, a + C + 2, a + C + 1]: st.add_index(x)
+		var m2 := MeshInstance3D.new(); m2.mesh = st.commit(); var am := ShaderMaterial.new(); am.shader = load("res://shaders/arena_cae.gdshader"); am.set_shader_parameter("ruido", Fx.ruido); am.set_shader_parameter("alto", alto); m2.material_override = am; m2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m2)
 
 func _caverna(ruta: String) -> void:
 	cav = JSON.parse_string(FileAccess.get_file_as_string("res://models/min_mundo.json")); var w := MeshInstance3D.new(); w.mesh = _malla(ruta, "muro"); w.set_meta("solido", true); var rm: ShaderMaterial = Modelos.mat("roca").duplicate(); rm.set_shader_parameter("lava_y", cav.lago[1]); w.material_override = rm; w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(w)
@@ -221,6 +273,7 @@ func _physics_process(dt: float) -> void:
 
 func techo(p: Vector3) -> float:
 	## Canvas of the big top: the camera stays under it.
+	if sala and sala.dentro: return INF
 	if mapa == 3:
 		for q in islas: if Vector2(p.x - q.c.x, p.z - q.c.z).length() < float(q.R) + 1.0: return q.c.y + 10.0
 		return INF
@@ -240,7 +293,7 @@ func _anima_feria(dt: float) -> void:
 
 func dentro(p: Vector3) -> bool:
 	## Is a camera position clear of the walls?
-	var holgura: Array = [[0, 0, 0], [-0.3, -0.4, 5.0], [4.0, 4.0, 1.0], [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], [40.0]][mapa]
+	var holgura: Array = [[0, 0, 0], [-0.3, -0.4, 5.0], [4.0, 4.0, 1.0], [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], [9.0, -0.3, -0.3, 0.6], [2.2, 2.2, 2.2, 2.2], [40.0]][mapa]
 	for i in ult + 1:
 		var v := Vector3(p.x - islas[i].c.x, 0, p.z - islas[i].c.z); if v.length() < 0.1 or v.length() < radio(i, v) + float(holgura[i]): return true
 	for pu in puentes: var v: Vector3 = p - pu.a; var s: float = v.dot(pu.d); if s > -2.0 and s < pu.a.distance_to(pu.b) + 2.0 and absf(v.dot(Vector3(-pu.d.z, 0, pu.d.x))) < 2.3: return true
@@ -256,14 +309,14 @@ func _hierba(n: Node3D, j: Dictionary, i: int) -> void:
 	for k in 5:
 		var a := k * 2.4; var o := Vector3(cos(a), 0, sin(a)) * 0.13; var l := Vector3(-sin(a), 0, cos(a)) * 0.055; var h := 0.42 + 0.13 * sin(k * 3.0); var in_ := o * 1.1
 		for v in [[o - l, 0.0], [o + l, 0.0], [o + in_ + Vector3(0, h, 0), 1.0]]: st.set_uv(Vector2(0, v[1])); st.set_normal(Vector3.UP); st.add_vertex(v[0])
-	var hm := ShaderMaterial.new(); hm.shader = load("res://shaders/hierba.gdshader"); hm.set_shader_parameter("base", (HIERBA[m][i][0] if m < 3 else Color("2f5148"))); hm.set_shader_parameter("punta", (HIERBA[m][i][1] if m < 3 else Color("8fb87a"))); var mata: Mesh = st.commit(); var lado := 1000.0 if mapa < 4 else 15.0
+	var hm := ShaderMaterial.new(); hm.shader = load("res://shaders/hierba.gdshader"); hm.set_shader_parameter("base", (HIERBA[m][i][0] if m < 3 else Color("2f5148"))); hm.set_shader_parameter("punta", (HIERBA[m][i][1] if m < 3 else Color("8fb87a"))); var mata: Mesh = st.commit(); var sup := Partida.superando(); var lado := 1000.0 if not sup else 15.0
 	# The moor's grass goes in squares: only the ones near the camera are drawn.
-	var trozos := {}; for q in j.hierba: var z := Vector2i(int(floorf(q[0] / lado)), int(floorf(q[2] / lado))) if mapa >= 4 else Vector2i.ZERO; if not trozos.has(z): trozos[z] = []; 
-	for q in j.hierba: trozos[Vector2i(int(floorf(q[0] / lado)), int(floorf(q[2] / lado))) if mapa >= 4 else Vector2i.ZERO].append(q)
+	var trozos := {}; for q in j.hierba: var z := Vector2i(int(floorf(q[0] / lado)), int(floorf(q[2] / lado))) if sup else Vector2i.ZERO; if not trozos.has(z): trozos[z] = []; 
+	for q in j.hierba: trozos[Vector2i(int(floorf(q[0] / lado)), int(floorf(q[2] / lado))) if sup else Vector2i.ZERO].append(q)
 	for z in trozos:
-		var pts: Array = trozos[z]; var o := Vector3((z.x + 0.5) * lado, 0, (z.y + 0.5) * lado) if mapa >= 4 else Vector3.ZERO; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mata; mm.instance_count = pts.size()
+		var pts: Array = trozos[z]; var o := Vector3((z.x + 0.5) * lado, 0, (z.y + 0.5) * lado) if sup else Vector3.ZERO; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mata; mm.instance_count = pts.size()
 		for k in pts.size(): mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, k * 1.7).scaled(Vector3.ONE * randf_range(0.7, 1.3)), Vector3(pts[k][0], pts[k][1] - 0.03, pts[k][2]) - o))
-		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.position = o; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.material_override = hm; n.add_child(mi); if mapa >= 4: mi.visibility_range_end = 42.0; mi.visibility_range_end_margin = 6.0
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.position = o; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.material_override = hm; n.add_child(mi); if sup: mi.visibility_range_end = 42.0; mi.visibility_range_end_margin = 6.0
 	var fl: Array = j.flores; var f := MultiMesh.new(); f.transform_format = MultiMesh.TRANSFORM_3D; f.use_colors = true; f.mesh = _malla("res://models/decor.glb", "flor"); f.instance_count = fl.size()
 	var cs: Array = FLORES[m if m > 0 else (3 if i == 1 else 0)] if m < 4 else FLORES_NOCHE
 	for k in fl.size(): f.set_instance_transform(k, Transform3D(Basis(Vector3.UP, k * 2.1).scaled(Vector3.ONE * randf_range(0.9, 1.4)), Vector3(fl[k][0], fl[k][1], fl[k][2]))); f.set_instance_color(k, cs[k % 4])
@@ -272,7 +325,7 @@ func _hierba(n: Node3D, j: Dictionary, i: int) -> void:
 func _decorado() -> void:
 	nube_mat = ShaderMaterial.new(); nube_mat.shader = load("res://shaders/nube.gdshader")
 	nube_mat.set_shader_parameter("ruido", Fx.ruido); var formas := [_malla("res://models/nubes.glb", "nube1"), _malla("res://models/nubes.glb", "nube2"), _malla("res://models/nubes.glb", "nube3")]; var r := RandomNumberGenerator.new(); r.seed = 4
-	var cuantas: int = [120, 0, 34, 0, 40][mapa]
+	var cuantas: int = [120, 0, 34, 0, 26, 0, 40][mapa]
 	for i in cuantas:
 		# One node each: hidden ones cost nothing and distant ones use fewer triangles.
 		var a: float = r.randf() * TAU; var d := 28.0 + 225.0 * sqrt(r.randf()); var alto := i % 9 == 0 or mapa > 0; var n := MeshInstance3D.new(); n.mesh = formas[i % 3]; n.material_override = nube_mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
@@ -286,13 +339,13 @@ func _decorado() -> void:
 
 func _clima() -> void:
 	## Petals, snow or spores around the hero.
-	clima = GPUParticles3D.new(); clima.amount = [70, 420, 170, 90, 130, 80, 110][m]; clima.lifetime = 7.0; clima.preprocess = 6.0; clima.local_coords = false; clima.visibility_aabb = AABB(Vector3(-30, -20, -30), Vector3(60, 40, 60)); clima.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	clima = GPUParticles3D.new(); clima.amount = [70, 420, 170, 90, 130, 80, 150, 160, 110][m]; clima.lifetime = 7.0; clima.preprocess = 6.0; clima.local_coords = false; clima.visibility_aabb = AABB(Vector3(-30, -20, -30), Vector3(60, 40, 60)); clima.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var p := ParticleProcessMaterial.new(); p.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(22, 7, 22); p.direction = Vector3(1, 0.1, 0.4); p.spread = 60.0
-	p.initial_velocity_min = 0.3; p.initial_velocity_max = 1.0; p.gravity = [Vector3(0.05, -0.12, 0), Vector3(0.12, -0.4, 0.05), Vector3(0, 0.08, 0), Vector3(0.1, 0.14, 0), Vector3(0.04, -0.2, 0.02), Vector3(0.02, 0.05, 0.02), Vector3(0.05, 0.06, 0)][m]; p.scale_min = 0.5; p.scale_max = 1.3; p.turbulence_enabled = true; p.turbulence_noise_strength = 0.6; p.turbulence_influence_min = 0.03; p.turbulence_influence_max = 0.09; p.angular_velocity_min = -90; p.angular_velocity_max = 90
+	p.initial_velocity_min = 0.3; p.initial_velocity_max = 1.0; p.gravity = [Vector3(0.05, -0.12, 0), Vector3(0.12, -0.4, 0.05), Vector3(0, 0.08, 0), Vector3(0.1, 0.14, 0), Vector3(0.04, -0.2, 0.02), Vector3(0.02, 0.05, 0.02), Vector3(0.5, 0.02, 0.2), Vector3(0, 0.55, 0), Vector3(0.05, 0.06, 0)][m]; p.scale_min = 0.5; p.scale_max = 1.3; p.turbulence_enabled = true; p.turbulence_noise_strength = 0.6; p.turbulence_influence_min = 0.03; p.turbulence_influence_max = 0.09; p.angular_velocity_min = -90; p.angular_velocity_max = 90
 	var me: Mesh
 	if m in [0, 4]: var q := QuadMesh.new(); q.size = Vector2(0.13, 0.09); me = q
 	else: var q := SphereMesh.new(); q.radius = 0.045; q.height = 0.09; q.radial_segments = 6; q.rings = 3; me = q
-	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.albedo_color = [Color("ffb0cc"), Color("ffffff"), Color(0.6, 1.5, 1.25), Color(1.4, 0.7, 0.3), Color.WHITE, Color(1.3, 1.05, 0.7), Color(0.8, 1.5, 0.7)][m]; if m == 4: mt.vertex_color_use_as_albedo = true; p.color_initial_ramp = Fx.tipos.confeti.g[0].process_material.color_initial_ramp
+	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.albedo_color = [Color("ffb0cc"), Color("ffffff"), Color(0.6, 1.5, 1.25), Color(1.4, 0.7, 0.3), Color.WHITE, Color(1.3, 1.05, 0.7), Color(1.3, 1.05, 0.65), Color(0.75, 1.25, 1.4), Color(0.8, 1.5, 0.7)][m]; if m == 4: mt.vertex_color_use_as_albedo = true; p.color_initial_ramp = Fx.tipos.confeti.g[0].process_material.color_initial_ramp
 	clima.process_material = p; clima.draw_pass_1 = me; clima.material_override = mt; add_child(clima)
 
 func abrir_portal(i: int) -> void:
@@ -301,6 +354,7 @@ func abrir_portal(i: int) -> void:
 	var l := OmniLight3D.new(); l.light_color = Color("8fe8ff"); l.omni_range = 9.0; l.light_energy = 3.0; portal.add_child(l); portal.scale = Vector3.ONE * 0.01; create_tween().tween_property(portal, "scale", Vector3.ONE, 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT); Sfx.ui("mejora"); Fx.anillo(portal.global_position - Vector3(0, 1.6, 0), 9.0, Color("8fe8ff"), 0.9); Fx.sacudir(0.5)
 
 var puertas: Puertas          # survival only
+var sala: Salas               # secret room of this map
 func radio(i: int, dir: Vector3) -> float:
 	var b: Array = islas[i].borde; var a := fposmod(atan2(dir.z, dir.x), TAU) / TAU * 72.0; var k := int(a); return lerpf(b[k % 72], b[(k + 1) % 72], a - k)
 
@@ -310,6 +364,7 @@ func isla_en(p: Vector3) -> int:
 
 func contener(p: Vector3, isla: int, cerrada: bool, margen := 0.7) -> Vector3:
 	## Keeps a position on the island, or on a finished bridge when the round is over.
+	if sala and sala.dentro: return sala.limita(p, margen)
 	if not cerrada:
 		var ancho := 1.15 if mapa == 0 else 1.9
 		for pu in puentes:

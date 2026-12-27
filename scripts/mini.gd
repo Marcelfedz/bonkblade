@@ -24,6 +24,7 @@ var hermana: Mini
 var bloquea := false
 var piso_y := 0.0
 var gesto := ""
+var toque := 0                # blows taken while hiding among mirages
 var anda_v := 0.0
 
 func iniciar(g, id: String, niv := 2) -> void:
@@ -37,6 +38,8 @@ func _ready() -> void:
 		"oso": _oso()
 		"topo": _topo()
 		"arana": _arana()
+		"gata": _gata()
+		"pinza": _pinza()
 	# The stock weapons were just dropped and are still in the tree for one frame: leave them out.
 	mallas = modelo.find_children("*", "MeshInstance3D", true, false).filter(func(x): return not x.is_queued_for_deletion()); set_meta("mallas", mallas)
 
@@ -65,6 +68,17 @@ func _arana() -> void:
 	for s in [1.0, -1.0]:
 		for i in 4: var n := _nodo(pz.cuerpo, Vector3(0.42 * s, 0.05, 0.42 - 0.28 * i)); n.rotation.y = (-0.75 + 0.5 * i) * s + (PI if s < 0 else 0.0); _parte(n, "ar_pata"); patas.append([n, n.rotation.y, s, i])
 
+func _pinza() -> void:
+	modelo = Node3D.new(); modelo.scale = Vector3.ONE * esc; add_child(modelo); pz.raiz = _nodo(modelo, Vector3.ZERO); pz.eje = _nodo(pz.raiz, Vector3(0, 1.0, 0)); pz.cuerpo = _nodo(pz.eje, Vector3(0, -0.2, 0.55)); _parte(pz.cuerpo, "cr_cuerpo"); pz.concha = _nodo(pz.eje, Vector3(0, -0.1, -0.55)); pz.concha.rotation.x = -0.3; _parte(pz.concha, "cr_concha")
+	for s in [-1.0, 1.0]:
+		var n := _nodo(pz.cuerpo, Vector3(0.85 * s, 0.05, 0.35)); _parte(n, "cr_pinza"); pz["bD" if s < 0 else "bI"] = n
+		for i in 3: var q := _nodo(pz.eje, Vector3(0.62 * s, -0.25, 0.35 - 0.42 * i)); q.rotation.y = (-0.45 + 0.45 * i) * s + (PI if s < 0 else 0.0); _parte(q, "cr_pata"); patas.append([q, q.rotation.y, s, i])
+
+func _gata() -> void:
+	modelo = Node3D.new(); modelo.scale = Vector3.ONE * esc; add_child(modelo); pz.raiz = _nodo(modelo, Vector3.ZERO); pz.cuerpo = _nodo(pz.raiz, Vector3(0, 1.0, 0)); _parte(pz.cuerpo, "gt_cuerpo"); pz.cab = _nodo(pz.cuerpo, Vector3(0, 0.52, 0.92)); _parte(pz.cab, "gt_cabeza"); pz.cola = _nodo(pz.cuerpo, Vector3(0, 0.15, -0.86)); pz.cola.rotation.y = PI; _parte(pz.cola, "gt_cola").rotation.y = PI
+	for q in [["bD", -0.27, 0.5], ["bI", 0.27, 0.5], ["pD", -0.28, -0.52], ["pI", 0.28, -0.52]]: var n := _nodo(pz.cuerpo, Vector3(q[1], -0.05, q[2])); _parte(n, "gt_pata"); pz[q[0]] = n
+	pz.cascabel = _nodo(pz.cuerpo, Vector3(0, 0.02, 1.08)); _parte(pz.cascabel, "gt_cascabel"); luz = OmniLight3D.new(); luz.light_color = Color("7dffc0"); luz.omni_range = 8.0; luz.light_energy = 1.4; luz.position = Vector3(0, 1.2, 1.6); modelo.add_child(luz)
+
 func anim(n: String, v := 1.0, re := false, mezcla := 0.12) -> void:
 	if ap == null: return
 	if _anim == n and not re and ap.is_playing(): ap.speed_scale = v; return
@@ -77,7 +91,7 @@ func _golpe_anim(n: String, tarda: float) -> void:
 	anim(n, maxf(0.1, float(medidas[n].pico) / tarda), true, 0.08)
 
 func presentarse() -> void:
-	Sfx.en({"rattle": "rugido", "clank": "cadenas", "oso": "muelle", "topo": "temblor", "arana": "hechizo"}[cual], global_position + Vector3(0, 2, 0), 8.0, 0.75); Fx.sacudir(0.8)
+	Sfx.en({"rattle": "rugido", "clank": "cadenas", "oso": "muelle", "topo": "temblor", "arana": "hechizo", "gata": "rugido", "pinza": "cadenas"}[cual], global_position + Vector3(0, 2, 0), 8.0, 0.75); Fx.sacudir(0.8)
 	match cual:
 		"rattle": anim("Taunt", 1.0, true)
 		"clank": anim("Cheer", 0.8, true)
@@ -85,13 +99,19 @@ func presentarse() -> void:
 
 # --- Damage -----------------------------------------------------------------------------------------
 func recibir(x: float, e: Vector3, fuerte: bool, _crit := false, dot := false) -> void:
+	if senuelo: _desvanece(); return
 	if muerto or estado == "cine": return
 	var cerca := global_position + Vector3(0, alto * 0.6, 0)
 	if inmune or hondo > 0.5:
 		if not dot: Sfx.en("campo", cerca, 0.0, 0.9); Fx.texto(cerca + Vector3(0, 1.4, 0), "¡Acaba con sus guardianes!" if inmune else "¡Bajo tierra!", 34, Color("bfe6ff"), 0.8); if burbuja: burbuja.material_override.set_shader_parameter("onda", 0.0); burbuja.material_override.set_shader_parameter("golpe", Vector3(-e.x, 0.4, -e.z).normalized())
 		return
+	if cual == "pinza" and debil == 1.0 and not dot:
+		# The shell stops nearly everything, except a hero falling on top of it.
+		if juego.jugador.golpe_caida: _parte_concha(); return
+		x *= 0.35 if fuerte else 0.16; Sfx.en("escudo", cerca, 0.0, 0.7, 0.1, 0.08); Fx.particulas("chispa", cerca, Vector3.UP, Color("ffd8a0"), 1.0); if fmod(reloj, 2.5) < 0.5: Fx.texto(cerca + Vector3(0, 2.2, 0), "¡Salta y cáele encima!", 36, Color("ffe08a"), 1.0)
 	if bloquea and not dot and mira.dot(Vector3(e.x, 0, e.z).normalized()) < -0.15 and e.length() > 0.1:
 		x *= 0.3 if fuerte else 0.1; Sfx.en("escudo", cerca, 2.0, 0.85); Fx.particulas("chispa", cerca + mira * radio, mira + Vector3.UP, Color("cfe0ff"), 1.3); Fx.texto(cerca + Vector3(0, 1.6, 0), "¡Bloqueado!", 34, Color("cfe0ff")); if estado == "va": anim("Block_Hit", 1.4, true)
+	if estado == "espejo": toque += 1
 	vida -= x * debil; Fx.flash(self, 0.05); if debil == 1.0: bulto = minf(bulto, 0.93)
 	if dot: Fx.numero(global_position + Vector3(0, alto, 0), x, false, Color("ff9a4a"))
 	juego.barra_mini()
@@ -102,6 +122,7 @@ func recibir(x: float, e: Vector3, fuerte: bool, _crit := false, dot := false) -
 
 func _morir() -> void:
 	muerto = true; estado = "muere"; ataque_id += 1; if ap: ap.active = false
+	_quita_senuelos()
 	if burbuja: burbuja.visible = false
 	if hermana and is_instance_valid(hermana) and not hermana.muerto: hermana.enfurecer()
 	juego.mini_cae(self)
@@ -130,6 +151,14 @@ func _posar(dt: float) -> void:
 		"topo":
 			modelo.position.y = -hondo * alto * 1.15; var paso := sin(fase_p) * anda_v; pz.pD.rotation.x = paso * 0.6; pz.pI.rotation.x = -paso * 0.6; pz.broca.rotation.z += dt * (34.0 if av != "" else 5.0); pz.cuerpo.rotation.x = lerpf(pz.cuerpo.rotation.x, {"taladra": 0.35, "lanza": -0.3, "cala": 1.1, "roto": 0.55}.get(av, 0.0) + 0.04 * sin(reloj * 24.0) * float(av == "taladra"), k); pz.bD.rotation.x = lerpf(pz.bD.rotation.x, {"taladra": -0.35, "cala": 0.6, "roto": 0.7}.get(av, 0.1), k); pz.bI.rotation.x = lerpf(pz.bI.rotation.x, {"lanza": -2.6, "roto": 0.6}.get(av, 0.1 - paso * 0.4), k); pz.cab.rotation.z = 0.3 * sin(reloj * 9.0) if av == "roto" else 0.0
 			if av == "roto" and fmod(reloj, 0.16) < dt: Fx.particulas("polvo", global_position + Vector3(0, alto, 0), Vector3.UP, Color(0.9, 0.9, 0.95), 1.4)
+		"pinza":
+			var anda := anda_v; pz.eje.rotation.x = rueda if rueda != 0.0 else lerpf(pz.eje.rotation.x, {"carga": -0.18, "roto": PI}.get(av, 0.0), k); pz.eje.position.y = lerpf(pz.eje.position.y, 1.25 if rueda != 0.0 else 1.55 if av == "roto" else 1.0 + 0.05 * sin(reloj * 3.0), k); pz.cuerpo.scale = pz.cuerpo.scale.lerp(Vector3.ONE * (0.35 if rueda != 0.0 else 1.0), k)
+			var pa: float = {"carga": -1.5, "pega": 0.55, "roto": -0.6 + 0.5 * sin(reloj * 14.0)}.get(av, -0.25 + 0.12 * sin(reloj * 2.4)); pz.bD.rotation = Vector3(lerpf(pz.bD.rotation.x, pa, k), 0.35, 0); pz.bI.rotation = Vector3(lerpf(pz.bI.rotation.x, pa, k), -0.35, 0)
+			for q in patas: var f: float = fase_p * 1.8 + q[3] * 2.1 + (PI if q[2] > 0 else 0.0); q[0].rotation.y = q[1] + sin(f) * 0.3 * anda; q[0].rotation.z = maxf(0.0, cos(f)) * 0.35 * anda + (0.5 * sin(reloj * 17.0 + q[3]) if av == "roto" else 0.0); q[0].visible = rueda == 0.0
+		"gata":
+			var g := fase_p * (1.0 if anda_v < 2.0 else 1.5); var z := minf(1.0, anda_v); var sal := av == "salta"; var ag := av == "agacha"; var za := av == "zarpa"
+			for q in [["bD", 0.0], ["bI", PI], ["pD", PI], ["pI", 0.0]]: var de: bool = q[0][0] == "b"; pz[q[0]].rotation.x = lerpf(pz[q[0]].rotation.x, (-1.2 if de else 1.1) if sal else (-0.5 if de else 0.5) if ag else (-1.9 if de and q[0] == ("bD" if veces % 2 == 0 else "bI") and za else sin(g + q[1]) * 0.6 * z), k)
+			pz.cuerpo.position.y = lerpf(pz.cuerpo.position.y, 0.66 if ag else 1.0, k); pz.cuerpo.rotation.x = lerpf(pz.cuerpo.rotation.x, -0.3 if sal or za else 0.12 if ag else 0.0, k); pz.cab.rotation = Vector3(0.1 * sin(reloj * 1.7), 0.3 * sin(reloj * 0.9) * float(estado == "cine"), 0.12 * sin(reloj * 1.3)); pz.cola.rotation = Vector3(0.25 * sin(reloj * 2.2), PI + 0.5 * sin(reloj * 1.7), 0); pz.cascabel.rotation.z = 0.5 * sin(reloj * 7.0) * z; pz.cascabel.visible = not senuelo; luz.visible = not senuelo
 		"arana":
 			var anda := anda_v; pz.cuerpo.position.y = lerpf(pz.cuerpo.position.y, {"agacha": 0.55, "salta": 1.1, "alza": 1.35}.get(av, 0.95) + 0.04 * sin(reloj * 3.0), k); pz.cuerpo.rotation.x = lerpf(pz.cuerpo.rotation.x, {"agacha": 0.15, "alza": -0.55}.get(av, 0.0), k)
 			for q in patas: var f: float = fase_p * 1.5 + q[3] * PI + (PI if q[2] > 0 else 0.0); q[0].rotation.y = q[1] + sin(f) * 0.28 * anda; q[0].rotation.z = maxf(0.0, cos(f)) * 0.35 * anda + ({"salta": 0.6, "agacha": 0.25}.get(av, 0.0) as float) + (0.8 + 0.2 * sin(reloj * 18.0) if av == "alza" and q[3] == 0 else 0.0)
@@ -146,14 +175,14 @@ func _pensar(dt: float, v: Vector3, d: float) -> void:
 	# The knight turns slowly: his back is a way in.
 	mira = mira.slerp(n, 1.0 - exp(-(1.5 if cual == "clank" else 7.0) * dt)).normalized() if mira.dot(n) > -0.99 else mira.rotated(Vector3.UP, 0.05)
 	if h.estado == "muerto": anim("Taunt" if cual == "rattle" else "Cheer"); return
-	var cerca: float = {"rattle": 3.6, "clank": 3.6, "oso": 3.4, "topo": 5.0, "arana": 6.5}[cual]; var vel: float = {"rattle": 2.7, "clank": 2.4, "oso": 2.8 if nivel == 2 else 3.7, "topo": 2.6, "arana": 4.4}[cual] * (1.0 if fase == 1 else 1.25)
+	var cerca: float = {"rattle": 3.6, "clank": 3.6, "oso": 3.4, "topo": 5.0, "arana": 6.5, "gata": 5.5, "pinza": 5.0}[cual]; var vel: float = {"rattle": 2.7, "clank": 2.4, "oso": 2.8 if nivel == 2 else 3.7, "topo": 2.6, "arana": 4.4, "gata": 5.6, "pinza": 2.9}[cual] * (1.0 if fase == 1 else 1.25)
 	if cual == "arana": var tg := Vector3(-n.z, 0, n.x) * (1.0 if hermana == null or get_instance_id() % 2 == 0 else -1.0); _anda_a((tg + n * clampf(d - cerca, -1.0, 1.0)).normalized(), vel, dt); anda_v = 1.0
 	elif d > cerca: _anda_a(mira, vel, dt); anda_v = 1.0; anim("Running_A" if cual == "clank" else "Walking_D_Skeletons", 0.8)
 	else: anim("Blocking" if cual == "clank" else "Idle_Combat", 0.8)
 	if anda_v > 0.0 and cual in ["oso", "topo", "rattle"] and fmod(fase_p, PI) < dt * 4.0: Sfx.en("golpe_pesado", global_position, -14.0, 0.9, 0.05, 0.25)
 	if espera > 0.0: return
 	if cual == "arana" and fase == 1 and hermana and is_instance_valid(hermana) and hermana.estado == "ataque" and randf() < 0.97: return      # they take turns
-	var op: Array = {"rattle": ["tajo", "molinete", "brinco"] if d < 7.0 else ["brinco", "molinete"], "clank": ["tajo", "barre", "carga"] if d < 5.0 else ["carga"], "oso": ["panzazo", "achucha", "rueda"] if nivel == 2 else ["panzazo", "achucha"], "topo": ["excava", "taladra", "dinamita"], "arana": ["brinco", "hilo", "puas"]}[cual]
+	var op: Array = {"rattle": ["tajo", "molinete", "brinco"] if d < 7.0 else ["brinco", "molinete"], "clank": ["tajo", "barre", "carga"] if d < 5.0 else ["carga"], "oso": ["panzazo", "achucha", "rueda"] if nivel == 2 else ["panzazo", "achucha"], "topo": ["excava", "taladra", "dinamita"], "arana": ["brinco", "hilo", "puas"], "gata": ["zarpazo", "brinco", "espejismo"] if d < 9.0 else ["brinco", "espejismo"], "pinza": ["pinzada", "canones", "rueda"] if d < 8.0 else ["canones", "rueda"]}[cual]
 	if op.size() > 1: op.erase(ultimo)
 	_empieza(op.pick_random())
 
@@ -200,7 +229,7 @@ func _cae_guardia() -> void:
 
 func _brinco() -> void:
 	## King and spiders share the leap.
-	var id := ataque_id; var ar := cual == "arana"; var n := 1 if fase == 1 else (3 if ar else 2)
+	var id := ataque_id; var ar := cual in ["arana", "gata"]; var n := 1 if fase == 1 else (3 if ar else 2)
 	for i in n:
 		_gesto("agacha"); anim("2H_Melee_Idle"); mira = _hacia().normalized(); await _t(0.4)
 		if not _sigue(id): return
@@ -264,7 +293,8 @@ func _rueda() -> void:
 		var dt := get_physics_process_delta_time(); mira = d; rueda += dt * 11.0; var va := global_position + d * 12.5 * dt; var c: Vector3 = juego.mundo.contener(va, juego.isla, true, radio)
 		if c.distance_to(va) > 0.02: d = (d.bounce((c - va).normalized()) * 0.75 + _hacia().normalized() * 0.45).normalized(); Sfx.en("golpe_pesado", c, 4.0, 1.1); Sfx.en("muelle", c, 2.0, 1.0); Fx.sacudir(0.35); bulto = 0.8
 		_anda_a(d, 12.5, dt); _alcanza(global_position, radio + 0.6, 0.85, 16.0); if fmod(reloj, 0.1) < dt: Fx.particulas("polvo", global_position, Vector3.UP, tierra, 1.2)
-	rueda = 0.0; _roto(id, 1.8, "¡Mareado!")
+	rueda = 0.0; if cual == "pinza": _gesto("roto")
+	_roto(id, 1.8, "¡Mareado!")
 
 # --- Foreman Drillbert ------------------------------------------------------------------------------
 func _excava() -> void:
@@ -304,6 +334,70 @@ func _dinamita() -> void:
 		_gesto("lanza" if i % 2 == 0 else ""); mira = _hacia().normalized(); juego.lanzar_bomba(global_position + Vector3(0, alto, 0), _suelo(juego.jugador.global_position + (juego.jugador.velocity * 0.6 if i % 2 == 0 else Vector3(randf_range(-4, 4), 0, randf_range(-4, 4)))), dano * 0.75, 1.05); Sfx.en("muelle", global_position, -6.0, 0.8); await _t(0.28)
 		if not _sigue(id): return
 	await _t(0.6); if _sigue(id): _acaba(0.8)
+
+# --- Old Pinchbeard ---------------------------------------------------------------------------------
+func _parte_concha() -> void:
+	## Flipped on his back, legs in the air.
+	ataque_id += 1; estado = "ataque"; rueda = 0.0; _gesto("roto"); Sfx.en("campo_roto", global_position, 6.0, 0.7); Sfx.en("golpe_pesado", global_position, 6.0, 1.0); Fx.particulas("cascote", global_position + Vector3(0, 3, 0), Vector3.UP, Color.WHITE, 1.6); Fx.anillo(global_position, 7.0, tono, 0.5); Fx.sacudir(0.7); juego.jugador.rebotar(12.0); _roto(ataque_id, 3.6 if fase == 1 else 3.0, "¡Panza arriba! Pégale")
+
+func _pinzada() -> void:
+	var id := ataque_id
+	for i in (2 if fase == 1 else 3):
+		mira = _hacia().normalized(); var l := mira.cross(Vector3.UP); var s := 0.85 if i == 0 else 0.6; _gesto("carga"); Sfx.en("aviso", global_position, -4.0, 0.7); var ps := [global_position + mira * 4.0 + l * 1.7, global_position + mira * 4.0 - l * 1.7]; for p in ps: Fx.peligro(p, 2.4, s)
+		await get_tree().create_timer(s, false, true).timeout; if not _sigue(id): return
+		_gesto("pega"); _golpe(ps[0], 2.4, 0.9); _golpe(ps[1], 2.4, 0.9); await _t(0.4); if not _sigue(id): return
+	await _t(0.4); if _sigue(id): _acaba(0.9)
+
+func _canones() -> void:
+	## Six cannons, all round, twice.
+	var id := ataque_id; _gesto("carga"); Fx.texto(global_position + Vector3(0, alto + 1.4, 0), "¡Fuego a discreción!", 40, Color("ffd8a0"), 1.0); Sfx.en("canones", global_position, 4.0, 0.7); await _t(0.7)
+	for w in (2 if fase == 1 else 4):
+		if not _sigue(id): return
+		var a0 := randf() * TAU; bulto = 0.8; Sfx.en("explosion", global_position, 4.0, 1.3); Fx.sacudir(0.4)
+		for i in 6: var d := Vector3(cos(a0 + i * TAU / 6), 0, sin(a0 + i * TAU / 6)); juego.lanzar_bomba(global_position + Vector3(0, 3.0, 0) + d * 2.0, _suelo(global_position + d * randf_range(5.0, 13.0), 1.0), dano * 0.7, 1.15); Fx.particulas("fuego", global_position + Vector3(0, 2.6, 0) + d * 2.4, d, Color("ffb04a"), 1.2)
+		juego.lanzar_bomba(global_position + Vector3(0, 3.6, 0), _suelo(juego.jugador.global_position + juego.jugador.velocity * 0.5, 1.0), dano * 0.7, 1.0); await _t(0.75)
+	await _t(0.5); if _sigue(id): _acaba(1.0)
+
+# --- Cleocatra --------------------------------------------------------------------------------------
+var senuelo := false          # a mirage: bursts at a touch
+var senuelos: Array = []
+
+func _desvanece() -> void:
+	if muerto: return
+	muerto = true; juego.enemigos.erase(self); var p := global_position + Vector3(0, 1.8, 0); Fx.particulas("polvo", p, Vector3.UP, Color(0.95, 0.82, 0.55), 2.4); Fx.particulas("magia", p, Vector3.UP, tono, 1.6); Sfx.en("deshincha", p, -6.0, 1.8); Fx.texto(p + Vector3(0, 1.6, 0), "¡Espejismo!", 34, Color("ffe8b0"), 0.8); queue_free()
+func _quita_senuelos() -> void:
+	for s in senuelos: if is_instance_valid(s) and not s.muerto: s._desvanece()
+	senuelos = []
+
+func _zarpazo() -> void:
+	var id := ataque_id
+	for i in (3 if fase == 1 else 5):
+		veces = i; mira = _hacia().normalized(); var L := clampf(_hacia().length() - 1.6, 0.5, 4.5); var p := _suelo(global_position + mira * (L + 1.6), 0.6); var s := 0.55 if i == 0 else 0.4; _gesto("agacha"); Fx.peligro(p, 2.2, s); if i == 0: Sfx.en("aviso", global_position, -4.0, 1.2)
+		await get_tree().create_timer(s - 0.12, false, true).timeout; if not _sigue(id): return
+		_gesto("zarpa"); await _vuela_hasta(_suelo(global_position + mira * L, radio), 0.12, 0.5); if not _sigue(id): return
+		Sfx.en("tajo_pesado", p, 2.0, 1.4); Fx.particulas("chispa", p + Vector3(0, 0.8, 0), mira + Vector3.UP * 0.3, tono, 1.4); Fx.anillo(p, 2.6, tono, 0.3); _alcanza(p, 2.2, 0.65, 9.0); await _t(0.14); if not _sigue(id): return
+	await _t(0.5); if _sigue(id): _acaba(0.8)
+
+func _espejismo() -> void:
+	## Three cats, one bell. Hit the one that rings and she comes undone.
+	var id := ataque_id; var c := global_position; Fx.particulas("polvo", c + Vector3(0, 1, 0), Vector3.UP, Color(0.95, 0.82, 0.55), 2.4); Sfx.en("hechizo", c, 4.0, 1.4); Fx.texto(c + Vector3(0, alto + 1.4, 0), "¿Cuál lleva el cascabel?", 40, tono, 1.6); var n := 3 if fase == 1 else 4
+	for i in n - 1: var x := Mini.new(); x.iniciar(juego, "gata"); x.senuelo = true; x.position = c; juego.add_child(x); x.estado = "espejo"; juego.enemigos.append(x); senuelos.append(x); x.mira = mira
+	var todos: Array = [self]; todos.append_array(senuelos); todos.shuffle(); var a0 := randf() * TAU; var t0 := reloj; estado = "espejo"; var h: Jugador = juego.jugador; var dura := 3.6; toque = 0
+	while reloj - t0 < dura:
+		await get_tree().physics_frame
+		if not is_inside_tree() or muerto or id != ataque_id: return
+		var u := reloj - t0; if fmod(u, 0.45) < 0.017: Sfx.en("moneda", global_position + Vector3(0, 2, 0), 2.0, 1.5, 0.05)
+		for k in todos.size():
+			var g = todos[k]; if not is_instance_valid(g) or g.muerto: continue      # untyped: a burst mirage is already gone
+			var a: float = a0 + k * TAU / todos.size() + u * 1.15; var q: Vector3 = juego.mundo.contener(h.global_position + Vector3(cos(a), 0, sin(a)) * 6.6, juego.isla, true, 1.5); q.y = juego.mundo.suelo(q); var v: Vector3 = q - g.global_position; v.y = 0; g.mira = v.normalized() if v.length() > 0.3 else g.mira; g.rotation.y = lerp_angle(g.rotation.y, atan2(g.mira.x, g.mira.z), 0.2); g.anda_v = 1.0; g.gesto = ""; g.fase_p += 0.22; g.global_position = g.global_position.lerp(q, 0.09)
+		if toque > 0: _quita_senuelos(); _gesto("agacha"); estado = "ataque"; anda_v = 0.0; Sfx.en("campo_roto", global_position, 4.0); _roto(id, 3.0, "¡Era esta!"); return
+	# Nobody found her: they all pounce, one after another.
+	estado = "ataque"
+	for g in todos:
+		if not is_instance_valid(g) or g.muerto: continue
+		var q := _suelo(h.global_position + h.velocity * 0.15, 1.5); Fx.peligro(q, 2.6, 0.6); g.gesto = "salta"; g.mira = (q - g.global_position).normalized(); g.rotation.y = atan2(g.mira.x, g.mira.z); Sfx.en("tajo_pesado", g.global_position, 0.0, 1.3); g._vuela_hasta(q, 0.6, 4.0); await get_tree().create_timer(0.62, false, true).timeout; if not _sigue(id): return      # never wait on a mirage: it may burst in the air
+		if is_instance_valid(g) and not g.muerto: _golpe(q, 2.6, 0.8 if g == self else 0.45); g.gesto = "agacha"
+	_quita_senuelos(); await _t(0.4); if _sigue(id): _acaba(1.0)
 
 # --- Itsy and Bitsy ---------------------------------------------------------------------------------
 func _hilo() -> void:

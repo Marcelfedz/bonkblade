@@ -89,6 +89,7 @@ func _suelta() -> void:
 func _probar(clave: String, k: String) -> void:
 	_suelta()
 	if Partida.tiene(clave, k): Partida.d.look[clave] = k; Sfx.ui("ui_ok", -6.0)
+	elif Partida.precio(clave, k) < 0: Sfx.ui("ui_no"); _aplica(); _llena(pest); aviso.text = "No se vende: está en una sala secreta. Busca una pared agrietada en %s." % Partida.MUNDOS[Salas.SALAS.map(func(q): return q.premio).find(k)].nombre; return
 	else:
 		puesto = {"k": Partida.d.look[clave]}; prueba = {"clave": clave, "k": k}; Partida.d.look[clave] = k; Sfx.ui("ui", -2.0, 1.2)
 	_aplica(); _llena(pest)
@@ -134,7 +135,7 @@ func _pieza(g: Control, t: String, act: bool, libre: bool, f: Callable, pide := 
 func _lista(t: Dictionary, clave: String) -> void:
 	var g := _rejilla(4)
 	for k in t:
-		var mio := Partida.tiene(clave, k); var pr := Partida.precio(clave, k); _pieza(g, t[k][0] + ("" if mio else "\n%d" % pr), Partida.d.look[clave] == k, true, _probar.bind(clave, k)); var b: Button = g.get_child(-1); b.custom_minimum_size = Vector2(158, 66); b.add_theme_font_size_override("font_size", 17)
+		var mio := Partida.tiene(clave, k); var pr := Partida.precio(clave, k); _pieza(g, t[k][0] + ("" if mio else "\nSecreto" if pr < 0 else "\n%d" % pr), Partida.d.look[clave] == k, true, _probar.bind(clave, k)); var b: Button = g.get_child(-1); b.custom_minimum_size = Vector2(158, 66); b.add_theme_font_size_override("font_size", 17)
 		if not mio: for q in ["font_color", "font_hover_color", "font_focus_color"]: b.add_theme_color_override(q, Color("8fe8ff") if pr >= 5000 else ORO if pr >= 2500 else Color("ffe9b8"))
 
 func _colores(t: String, clave: String, cs: Array) -> void:
@@ -147,26 +148,28 @@ func _colores(t: String, clave: String, cs: Array) -> void:
 
 # --- Relics ---------------------------------------------------------------------------------------
 func _gemas(b: Control, i: int) -> void:
-	## Three slots under the map: which relics are still out there.
-	var c := Control.new(); c.position = Vector2(200, 446); c.size = Vector2(120, 60); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(c)
+	## Three slots under the map: which relics are still out there. The fourth, a little door, is the secret room.
+	var c := Control.new(); c.position = Vector2(222, 246); c.size = Vector2(170, 60); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(c)
 	c.draw.connect(func():
 		for k in 3: var si: bool = "%d_%d" % [i + 1, k + 1] in Partida.d.tesoros; var o := Vector2(16 + k * 38, 30); var q := PackedVector2Array([o + Vector2(0, -19), o + Vector2(14, -4), o + Vector2(0, 19), o + Vector2(-14, -4)]); c.draw_colored_polygon(q, ORO if si else Color(CLARO, 0.13)); if not si: c.draw_polyline(q + PackedVector2Array([q[0]]), Color(CLARO, 0.4), 2.0, true)
+		var hs: bool = i in Partida.d.salas.map(func(x): return int(x)); var a := PackedVector2Array(); for z in 13: var t := PI * z / 12.0; a.append(Vector2(142 - 13 * cos(t), 26 - 13 * sin(t)))
+		a.append(Vector2(155, 48)); a.append(Vector2(129, 48)); c.draw_colored_polygon(a, Color("ff8ad8") if hs else Color(CLARO, 0.13)); if not hs: c.draw_polyline(a + PackedVector2Array([a[0]]), Color(CLARO, 0.4), 2.0, true)
 	)
 
 func _reliquias() -> void:
-	var p := _pag("reliquias"); var s := ColorRect.new(); s.color = Color(TINTA, 0.8); s.set_anchors_preset(Control.PRESET_FULL_RECT); s.offset_left = -60; p.add_child(s); var t := _l("Reliquias", 42, hud.f_t, CLARO, 12); p.add_child(t); hud._pon(t, 0, 0, 90, 44, 400, 60)
-	var g := GridContainer.new(); g.columns = 4; g.name = "g"; g.add_theme_constant_override("h_separation", 18); g.add_theme_constant_override("v_separation", 14); p.add_child(g); hud._pon(g, 0.5, 0, -440, 56, 1200, 600); var b := _boton("Volver", 26); b.pressed.connect(func(): ir("inicio")); p.add_child(b); hud._pon(b, 0, 1, 90, -92, 220, 60); p.set_meta("volver", b)
-	for i in Partida.HISTORIA: var l := _l(Partida.MUNDOS[i].nombre, 30, hud.f_t, ORO, 6); p.add_child(l); hud._pon(l, 0.5, 0, -700, 130 + i * 200, 240, 40); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var p := _pag("reliquias"); var s := ColorRect.new(); s.color = Color(TINTA, 0.8); s.set_anchors_preset(Control.PRESET_FULL_RECT); s.offset_left = -60; p.add_child(s); var t := _l("Reliquias", 42, hud.f_t, CLARO, 12); p.add_child(t); hud._pon(t, 0, 0, 90, 26, 400, 60)
+	var g := GridContainer.new(); g.columns = Partida.HISTORIA; g.name = "g"; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 10); p.add_child(g); hud._pon(g, 0.5, 0, -714, 142, 1428, 730); var b := _boton("Volver", 26); b.pressed.connect(func(): ir("inicio")); p.add_child(b); hud._pon(b, 1, 0, -310, 26, 220, 56); p.set_meta("volver", b)
+	for i in Partida.HISTORIA: var l := _l(Partida.MUNDOS[i].nombre, 25, hud.f_t, ORO, 6); p.add_child(l); hud._pon(l, 0.5, 0, -714 + i * 240, 102, 228, 34); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _llena_reliquias() -> void:
 	var g: GridContainer = pags.reliquias.get_node("g"); pags.reliquias.get_meta("volver").grab_focus()
 	for c in g.get_children(): g.remove_child(c); c.queue_free()
-	for i in Partida.HISTORIA:
-		for k in 4:
-			var id := "%d_%d" % [i + 1, k + 1]; var si: bool = id in Partida.d.tesoros; var c := Panel.new(); c.custom_minimum_size = Vector2(270, 186); c.add_theme_stylebox_override("panel", hud._caja(Color(TINTA, 0.85), 20, 3 if si else 0, ORO)); g.add_child(c)
-			var ic := hud._icono(260); ic.v.reparent(c); ic.m.mesh = Fx.piezas["rel_" + id]; ic.m.scale = Vector3.ONE * 1.45; ic.m.rotation = Vector3(0.22, -0.5, 0); ic.m.position.y = -0.05; if not si: var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color("3a3258"); ic.m.material_override = mt
-			var t := TextureRect.new(); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.texture = ic.v.get_texture(); t.position = Vector2(74, 0); t.size = Vector2(122, 122); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(t)
-			var n := _l(Rutas.RELIQUIAS[id] if si else "?", 19, hud.f_t, CLARO if si else Color(CLARO, 0.55)); n.position = Vector2(8, 120); n.size = Vector2(254, 26); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(n); var d := _l("Encontrada" if si else (Rutas.PISTAS if i < 3 else Rutas.PISTAS4)[str(k + 1)], 15, hud.f_b, Color(CLARO, 0.72)); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.position = Vector2(12, 142); d.size = Vector2(246, 42); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(d)
+	for k in 5:
+		for i in Partida.HISTORIA:
+			var id := "%d_%d" % [i + 1, k + 1]; var sec := k == 4; var si: bool = i in Partida.d.salas.map(func(x): return int(x)) if sec else id in Partida.d.tesoros; var c := Panel.new(); c.custom_minimum_size = Vector2(228, 136); c.add_theme_stylebox_override("panel", hud._caja(Color(TINTA, 0.85), 18, 3 if si else 0, ORO if not sec else Color("ff8ad8"))); g.add_child(c)
+			var ic := hud._icono(260); ic.v.reparent(c); ic.m.mesh = Fx.piezas["rel_" + id if not sec else "cab_" + String(Salas.SALAS[i].premio)]; ic.m.scale = Vector3.ONE * (1.45 if not sec else 1.05); ic.m.rotation = Vector3(0.22, -0.5, 0); ic.m.position.y = -0.05 if not sec else -0.75; if not si: var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color("3a3258"); ic.m.material_override = mt
+			var t := TextureRect.new(); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.texture = ic.v.get_texture(); t.position = Vector2(69, -2); t.size = Vector2(90, 90); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(t)
+			var n := _l((String(Salas.SALAS[i].nombre) if sec else Rutas.RELIQUIAS[id]) if si else "Sala secreta" if sec else "?", 14, hud.f_t, CLARO if si else Color(CLARO, 0.55)); n.position = Vector2(4, 82); n.size = Vector2(220, 20); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(n); var d := _l("Encontrada" if si else "%s: una pared con grietas que brillan" % Partida.MUNDOS[i].islas[int(Salas.SALAS[i].zona)].nombre if sec else Rutas.pista(i, k + 1), 13, hud.f_b, Color(CLARO, 0.72)); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.position = Vector2(8, 100); d.size = Vector2(212, 34); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(d)
 
 # --- Saves ----------------------------------------------------------------------------------------
 var nueva := {}               # new game being set up: {n, arma, heroe}
@@ -222,21 +225,21 @@ func _opcion(c: Control, t: String, act: bool, r: Rect2, f: Callable, tam := 18)
 
 # --- Maps -----------------------------------------------------------------------------------------
 func _mapas() -> void:
-	var p := _pag("mapas"); var s := ColorRect.new(); s.color = Color(TINTA, 0.62); s.set_anchors_preset(Control.PRESET_FULL_RECT); s.offset_left = -60; p.add_child(s); var t := _l("Elige mapa", 60, hud.f_t, CLARO, 14); p.add_child(t); hud._pon(t, 0, 0, 90, 60, 900, 76)
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 24); h.name = "h"; p.add_child(h); hud._pon(h, 0.5, 0.5, -720, -250, 1440, 520); var b := _boton("Volver", 26); b.pressed.connect(func(): ir("inicio")); p.add_child(b); hud._pon(b, 0, 1, 90, -120, 220, 64)
+	var p := _pag("mapas"); var s := ColorRect.new(); s.color = Color(TINTA, 0.62); s.set_anchors_preset(Control.PRESET_FULL_RECT); s.offset_left = -60; p.add_child(s); var t := _l("Elige mapa", 46, hud.f_t, CLARO, 14); p.add_child(t); hud._pon(t, 0, 0, 90, 28, 900, 60)
+	var h := GridContainer.new(); h.columns = 3; h.add_theme_constant_override("h_separation", 20); h.add_theme_constant_override("v_separation", 20); h.name = "h"; p.add_child(h); hud._pon(h, 0.5, 0, -710, 110, 1420, 660); var b := _boton("Volver", 26); b.pressed.connect(func(): ir("inicio")); p.add_child(b); hud._pon(b, 0, 1, 90, -92, 220, 60)
 
 func _llena_mapas() -> void:
-	var h: HBoxContainer = pags.mapas.get_node("h")
+	var h: GridContainer = pags.mapas.get_node("h")
 	for c in h.get_children(): h.remove_child(c); c.queue_free()
 	for i in Partida.HISTORIA:
-		var w: Dictionary = Partida.MUNDOS[i]; var libre: bool = int(Partida.d.mundo_max) >= i; var act: bool = int(Partida.d.mundo) == i; var b := Button.new(); b.custom_minimum_size = Vector2(342, 520); h.add_child(b); b.clip_contents = true
+		var w: Dictionary = Partida.MUNDOS[i]; var libre: bool = int(Partida.d.mundo_max) >= i; var act: bool = int(Partida.d.mundo) == i; var b := Button.new(); b.custom_minimum_size = Vector2(460, 320); h.add_child(b); b.clip_contents = true
 		for q in [["normal", 0.85], ["hover", 0.95], ["pressed", 1.0]]: b.add_theme_stylebox_override(q[0], hud._caja(Color(TINTA, q[1]), 24, 4 if act else 0, ORO))
 		b.add_theme_stylebox_override("focus", hud._caja(Color(CLARO, 0), 24, 3, CLARO))
 		var im := TextureRect.new(); var ruta := "res://ui/mapa%d.jpg" % (i + 1); if ResourceLoader.exists(ruta): im.texture = load(ruta)
-		im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; im.position = Vector2(14, 14); im.size = Vector2(314, 236); im.clip_contents = true; im.mouse_filter = Control.MOUSE_FILTER_IGNORE; im.modulate = Color.WHITE if libre else Color(0.16, 0.14, 0.26); b.add_child(im)
-		var n := _l(w.nombre, 30, hud.f_t); n.position = Vector2(26, 262); b.add_child(n); var s := _l(w.sub if libre else "Vence a " + String(Partida.MUNDOS[i - 1].jefe), 21, hud.f_b, Color(CLARO, 0.85)); s.position = Vector2(26, 306); s.size = Vector2(294, 60); s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.add_child(s)
+		im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; im.position = Vector2(12, 12); im.size = Vector2(196, 296); im.clip_contents = true; im.mouse_filter = Control.MOUSE_FILTER_IGNORE; im.modulate = Color.WHITE if libre else Color(0.16, 0.14, 0.26); b.add_child(im)
+		var n := _l(w.nombre, 30, hud.f_t); n.position = Vector2(222, 16); b.add_child(n); var s := _l(w.sub if libre else "Vence a " + String(Partida.MUNDOS[i - 1].jefe), 21, hud.f_b, Color(CLARO, 0.85)); s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; s.position = Vector2(222, 58); s.size = Vector2(224, 90); b.add_child(s)
 		if libre:
-			var a: Array = [int(Partida.d.isla), int(Partida.d.ronda)] if act else Partida.d.avance[i]; var e := _l("Zona %d, ronda %d" % [int(a[0]) + 1, int(a[1]) + 1], 21, hud.f_b, ORO); e.position = Vector2(26, 380); b.add_child(e); var v := int(Partida.d.vueltas[i]); var z := _l("Jefe sin vencer" if v == 0 else "Jefe vencido %d %s" % [v, "vez" if v == 1 else "veces"], 21, hud.f_b, Color(CLARO, 0.85)); z.position = Vector2(26, 408); b.add_child(z); _gemas(b, i)
+			var a: Array = [int(Partida.d.isla), int(Partida.d.ronda)] if act else Partida.d.avance[i]; var e := _l("Zona %d, ronda %d" % [int(a[0]) + 1, int(a[1]) + 1], 21, hud.f_b, ORO); e.position = Vector2(222, 176); b.add_child(e); var v := int(Partida.d.vueltas[i]); var z := _l("Jefe sin vencer" if v == 0 else "Jefe vencido %d %s" % [v, "vez" if v == 1 else "veces"], 21, hud.f_b, Color(CLARO, 0.85)); z.position = Vector2(222, 206); b.add_child(z); _gemas(b, i)
 		b.mouse_entered.connect(func(): if libre: create_tween().tween_property(im, "modulate", Color(1.12, 1.12, 1.12), 0.12)); b.mouse_exited.connect(func(): if libre: create_tween().tween_property(im, "modulate", Color.WHITE, 0.15))
 		b.pressed.connect(func():
 			if not libre: Sfx.ui("ui_no"); return
