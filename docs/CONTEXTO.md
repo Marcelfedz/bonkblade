@@ -2,7 +2,7 @@
 
 Léelo antes de tocar nada. Resume cómo es el juego hoy, dónde se cambia cada cosa y qué errores ya se han cometido. Los comandos completos están en [DESARROLLO.md](DESARROLLO.md) y las ideas pendientes en [ROADMAP.md](ROADMAP.md).
 
-Última puesta al día: 2026-12-26 (versión 0.8.0, hasta el PR 31).
+Última puesta al día: 2026-12-26 (versión 0.9.0, hasta el PR 35).
 
 ## Qué es
 
@@ -43,6 +43,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 | Llave, parkour, cofres, reliquias, columnas | `rutas.gd` |
 | Armas de fuego (se mantiene el clic): puntería, torso aparte de las piernas, minigun, lanzallamas (`_soplar`, `_tornado`, calor) | `_fuego()` y `picar()` en `jugador.gd`, modelos en `art/fuego.py` |
 | Oleadas | `superviviente.gd` |
+| Puertas de supervivencia: zonas, precios, lo que vende cada una | `puertas.gd` (muros en `art/noche.py`, `murallas()`) |
 | Cómo aparecen los enemigos en supervivencia (agujero o bola negra) | `brote.gd`, `Enemigo.brotar()`, shaders `brote_*` |
 | Interfaz de juego, forja, pausa, final | `hud.gd` |
 | Menú, vestuario, partidas, mapas, reliquias | `menu.gd` |
@@ -63,7 +64,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 
 ## Datos y modelos
 
-- **Contrato de una zona:** cada `modelo.glb` lleva un JSON con centro, radio, borde (72 radios), forja, campana, colisiones, luces y hierba. Lo escribe `finish()` en `art/lugares.py`. Las paredes no son geometría: el héroe se queda dentro porque `mundo.contener()` lo devuelve al borde.
+- **Contrato de una zona:** cada `modelo.glb` lleva un JSON con centro, radio, borde (72 radios), forja, campana, colisiones, luces y hierba. Lo escribe `finish()` en `art/lugares.py`. En Moonrot, `puertas.limita()` recorta además las zonas cerradas; `RH` y los ángulos están repetidos en `art/noche.py`. Las paredes no son geometría: el héroe se queda dentro porque `mundo.contener()` lo devuelve al borde.
 - **Materiales por nombre:** el material del modelo (`prop`, `ground`, `glow`, `lava`, `water`, `lago`, `lavalago`, `roca`, `metal`, `crystal`…) decide el shader en `Modelos.mat()`. `prop` y `roca` se deshacen en puntos cuando tapan al héroe.
 - **Ejes:** en Blender el frente es −Y y arriba +Z; en Godot, `z = -y`.
 - **Rutas:** listas de `[pieza, distancia, giro, sube, opciones]`. El camino al jefe se curva solo hasta encajar. Las columnas y el decorado son sólidos solo en ruta (capa 9, `CAPA`).
@@ -77,6 +78,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 - No es solo matar: entre peleas hay parkour, llaves y tesoros, lejos de la arena.
 - Caerse quita un poco de vida y nunca mata. Ningún sitio puede dejar al jugador sin salida.
 - Lo que mejora al héroe se alcanza desde el herrero, sin volver al menú.
+- En supervivencia solo está abierta la plaza; el resto se compra con almas, y cada zona vende algo. Los precios suben por puerta abierta y con `super_a`; un héroe normal gana unas 1.100 almas en seis oleadas.
 - En supervivencia no se puede huir para siempre: el héroe corre a 6,8 y casi todos van más lentos, pero el sabueso (`sabueso`) va siempre un 35 % más rápido que él, tenga las mejoras que tenga. Avisa con un ladrido, fija el salto 0,12 s antes y luego queda sin aliento. Solo dos muerden a la vez.
 - En supervivencia nadie aparece de golpe: primero 0,7 s de aviso, y hasta que sale no pega ni recibe (`oculto`). Los normales se abren a más de 11 m; los jefes, delante de la cámara.
 - Todo golpe fuerte avisa con un círculo rojo que se llena justo cuando cae.
@@ -121,6 +123,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 | Rutas o decorado | `./rutas.sh`, `--choques`, `./bots.sh` |
 | Enemigos o jefes | `./mb.sh` en los cuatro mapas |
 | Campana o ballesta | `--prueba_campana` |
+| Puertas | `--super --jugar --prueba_puertas` (30); `--puertas` las abre todas al empezar |
 | Minigun | `--super --jugar --prueba_minigun` (7) |
 | Lanzallamas | `--super --jugar --prueba_llamas --lanzallamas=5` (8) |
 | Tutorial | `--alumno`, y también con `--repaso` |

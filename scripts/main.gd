@@ -113,6 +113,11 @@ func _estados_iniciales() -> void:
 	if args.has("prueba_brote"): _prueba_brote()
 	if args.has("prueba_caza"): _prueba_caza()
 	if args.has("prueba_minigun"): _prueba_minigun()
+	if args.has("ve_puertas"):
+		# Stills of the gates: --ve_puertas=<zone>, before paying, while it opens and from inside.
+		get_tree().create_timer(1.2).timeout.connect(func():
+			var i := int(args.ve_puertas); var d := Puertas.dir(Puertas.ZONAS[i].puerta); jugador.invul = 9e9; var p := d * 16.0; p.y = mundo.suelo(p) + 0.3; jugador.global_position = p; jugador.girar_a(d); yaw = atan2(-d.x, -d.z); Partida.d.almas = 900; await get_tree().create_timer(3.0).timeout; sup.puertas.abre(i); await get_tree().create_timer(5.0).timeout; p = sup.puertas._sitio(i) - d * 6.0; p.y = mundo.suelo(p) + 0.3; jugador.global_position = p; var h: Vector3 = sup.puertas._sitio(i) - p; yaw = atan2(-h.x, -h.z); jugador.girar_a(h))
+	if args.has("prueba_puertas"): _prueba_puertas()
 	if args.has("prueba_llamas"): _prueba_llamas()
 	if args.has("muestra_tajo"): _muestra_tajo()
 	if args.has("dios"): get_tree().create_timer(0.5).timeout.connect(func(): jugador.invul = 99999.0)
@@ -831,6 +836,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			else: toque_k = k; toque_t = t_total
 		if (k == KEY_E or g == JOY_BUTTON_DPAD_UP) and (modo == "libre" or sup):
 			if cerca_forja(): abrir_forja()
+			elif sup: sup.puertas.usar()
 			elif sup == null and jugador.global_position.distance_to(mundo.islas[isla].campana) < 3.6: campana()
 		for i in Partida.ORDEN.size(): if k == KEY_1 + i: cambiar(Partida.ORDEN[i])
 		if b in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] or g in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER] or k == KEY_Q: _rota(1 if b == MOUSE_BUTTON_WHEEL_DOWN or g == JOY_BUTTON_RIGHT_SHOULDER or k == KEY_Q else -1)
@@ -983,6 +989,7 @@ func _prueba_brote() -> void:
 func _prueba_caza() -> void:
 	## Runs away in a straight line from each kind, 8 m ahead: only the hound may catch the hero. --super --jugar --prueba_caza
 	await get_tree().create_timer(1.0).timeout; sup.t_sale = 9999.0; sup.t_ola = 9999.0; sup.t_caja = 9999.0; var o := Vector3.ZERO; var d := Vector3.FORWARD
+	for i in 6: sup.puertas.abre(i, true)
 	for i in 4000:      # a clear lane, 46 m long
 		o = Vector3(randf_range(-40, 40), 0, randf_range(-40, 40)); d = Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
 		if range(24).all(func(n): var p: Vector3 = o + d * 2.0 * n; return p.length() < 54.0 and not mundo.islas[0].obst.any(func(x): return Vector2(p.x - x.x, p.z - x.z).length() < x.r + 1.6)): break
@@ -1022,6 +1029,44 @@ func _prueba_llamas() -> void:
 	ok.call("se recalienta", jugador.ahogado, "a los %.1f s" % t); await get_tree().create_timer(0.3).timeout; ok.call("y deja de echar fuego", not jugador.disparando and not jugador.llama.emitting); await get_tree().create_timer(1.6).timeout; ok.call("se enfria solo y sigue", not jugador.ahogado and jugador.disparando)
 	gatillo = false; await get_tree().create_timer(0.5).timeout; ok.call("al soltar guarda el arma en la mano", jugador.fuego_m == null and jugador.malla_arma.visible); for e in v: e.fuego = 0.0
 	var x0: float = v[0].vida; jugador.energia = 100.0; jugador._cargar(); jugador.buffer = 0.2; await get_tree().create_timer(3.4).timeout; ok.call("tornado", not jugador.cargado and x0 - v[0].vida > Partida.dano("lanzallamas") * 10.0, "%.0f de dano" % (x0 - v[0].vida)); await get_tree().create_timer(0.6).timeout; get_tree().quit()
+
+func _prueba_puertas() -> void:
+	## Gates of survival, with the real E key: --super --jugar --prueba_puertas
+	var ok := func(n: String, x: bool, v = "") -> void: print("[bot] %s %s %s" % ["BIEN" if x else "MAL ", n, v])
+	var tecla := func(k: int) -> void:
+		for on in [true, false]: var e := InputEventKey.new(); e.physical_keycode = k; e.keycode = k; e.pressed = on; Input.parse_input_event(e); await get_tree().create_timer(0.06).timeout
+	await get_tree().create_timer(1.2).timeout; var pu: Puertas = sup.puertas; jugador.invul = 99999.0; sup.t_sale = 9999.0; sup.t_ola = 9999.0; sup.t_caja = 9999.0; for e in enemigos.duplicate(): e.queue_free()
+	enemigos.clear(); var pon := func(p: Vector3) -> void: p.y = mundo.suelo(p) + 0.3; jugador.global_position = p; jugador.velocity = Vector3.ZERO; await get_tree().create_timer(0.15).timeout
+	var plano := func(p: Vector3) -> float: return Vector2(p.x, p.z).length()
+	var choca: Array = mundo.islas[0].obst.filter(func(o): var p := Vector3(o.x, 0, o.z); var l: float = p.length(); if l < 20.0: return false; if absf(l - Puertas.RH) < o.r + 0.4: return true; return l > Puertas.RH and Puertas.ZONAS.any(func(z): return p.dot(Puertas.dir(z.a)) > 0.0 and absf(p.dot(Puertas.dir(z.a + 90.0))) < o.r + 0.4))
+	ok.call("ningun objeto dentro de un muro", choca.is_empty(), choca.map(func(o): return [snappedf(o.x, 0.1), snappedf(o.z, 0.1), o.r]))
+	ok.call("cerrado, todo sale en la plaza", range(300).all(func(_i): return plano.call(sup._sitio()) < Puertas.RH))
+	for i in 6: await pon.call(Puertas.dir(Puertas.ZONAS[i].puerta) * 20.0); huye = Puertas.dir(Puertas.ZONAS[i].puerta); await get_tree().create_timer(1.0).timeout; huye = Vector3.ZERO; ok.call("puerta cerrada: " + Puertas.ZONAS[i].nombre, plano.call(jugador.global_position) < Puertas.RH, "%.1f m, %s" % [plano.call(jugador.global_position), hud.l_pista.text])
+	Partida.d.almas = 0; await tecla.call(KEY_E); ok.call("sin almas no abre", pu.cuantas() == 0)
+	for k in 6:
+		var i: int = [4, 3, 2, 1, 0, 5][k]; var z: Dictionary = Puertas.ZONAS[i]; var pr := pu.precio(); Partida.d.almas = pr + 7; await pon.call(Puertas.dir(z.puerta) * 20.5); await get_tree().create_timer(0.1).timeout; await tecla.call(KEY_E); ok.call("E abre y cobra: " + z.nombre, pu.abiertas[i] and int(Partida.d.almas) == 7, "%d almas" % pr); await get_tree().create_timer(2.3).timeout
+		huye = Puertas.dir(z.puerta); await get_tree().create_timer(2.6).timeout; huye = Vector3.ZERO; ok.call("se pasa andando", plano.call(jugador.global_position) > 30.0 and Puertas.zona(jugador.global_position) == i, "%.0f m" % plano.call(jugador.global_position))
+		if k == 0:
+			for lado in [z.de, z.a]: var q := Puertas.dir(lado) * 42.0; q = pu.limita(q + Puertas.dir(lado + 90.0) * 3.0 * (1.0 if lado == z.de else -1.0), 0.7); await pon.call(q); huye = Puertas.dir(lado + 90.0) * (-1.0 if lado == z.de else 1.0); await get_tree().create_timer(1.2).timeout; huye = Vector3.ZERO; ok.call("el muro del lado aguanta", Puertas.zona(jugador.global_position) == i)
+			await pon.call(Puertas.dir(z.puerta) * 37.0); sup.toque = 9999.0; var es: Array = []
+			for w in 12: var p := Puertas.dir(30.0 * w) * (8.0 + 6.5 * (w % 3)); p.y = mundo.suelo(p) + 0.1; var e := crear("zombicorre", p); e.vel = 5.0; es.append(e)
+			await get_tree().create_timer(14.5).timeout; var fuera: Array = es.filter(func(e): return Puertas.zona(e.global_position) != i or plano.call(e.global_position) < Puertas.RH); ok.call("doce enemigos entran por la puerta", fuera.is_empty(), fuera.map(func(e): return [e.global_position.snapped(Vector3.ONE * 0.1), e.estado])); sup.toque = 0.0
+			for e in es: enemigos.erase(e); e.queue_free()
+		if k == 1: ok.call("cae el muro entre vecinas", not pu.lindes[i].visible); await pon.call(Puertas.dir(z.a - 4.0) * 40.0); huye = Puertas.dir(z.a + 90.0); await get_tree().create_timer(1.4).timeout; huye = Vector3.ZERO; ok.call("y se pasa de una a otra", Puertas.zona(jugador.global_position) == 4)
+	ok.call("todas abiertas, sin muros", range(6).all(func(i): return not pu.muros[i].visible and not pu.lindes[i].visible)); await get_tree().create_timer(3.2).timeout
+	# What each zone sells.
+	var v: Array = []; jugador.vida = 5.0
+	for i in 6:
+		bonos.clear(); await pon.call(pu._sitio(i) + Vector3(0.8, 0, 0.8))
+		if i in [0, 5]:
+			for e in enemigos.duplicate(): e.queue_free()
+			enemigos.clear(); v = []; for w in 4: var p := pu._sitio(i) + Vector3(-3.0 + 2.0 * w, 0.1, 5.0); p.y = mundo.suelo(p) + 0.1; var e := crear("zombigordo", p); e.vida = 1e6; e.vida_max = 1e6; e.vel = 0.0; v.append(e)
+			await get_tree().create_timer(1.7).timeout
+		await get_tree().create_timer(0.3).timeout; var c := pu.coste(i); Partida.d.almas = c; sueltos.clear(); jugador.t_grito = 0.0; await tecla.call(KEY_E); await get_tree().create_timer(0.3 if i != 5 else 3.6).timeout
+		var bien: bool = [func(): return v.all(func(e): return e.congelado > 3.0), func(): return jugador.vida_extra, func(): return sueltos.size() + bonos.size() > 0, func(): return jugador.t_grito > 25.0, func(): return jugador.vida == Partida.vida_max(), func(): return v.any(func(e): return e.vida < 1e6)][i].call()
+		ok.call("%s: %s" % [Puertas.ZONAS[i].puesto, Puertas.ZONAS[i].que], bien and int(Partida.d.almas) < c, "%d almas" % c)
+	Partida.d.almas = 9999; var a0 := int(Partida.d.almas); await tecla.call(KEY_E); ok.call("hay que esperar para repetir", int(Partida.d.almas) == a0)
+	jugador.invul = 0.0; jugador.recibir(99999.0, jugador.global_position + Vector3(1, 0, 0)); ok.call("la vida extra te levanta", jugador.estado != "muerto" and jugador.vida > 1.0 and not jugador.vida_extra); get_tree().quit()
 
 func _muestra_tajo() -> void:
 	## Swings the whole combo of the weapon at nothing, to look at the slash frame by frame: --jugar --muestra_tajo --arma=espada

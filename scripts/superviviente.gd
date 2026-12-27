@@ -22,13 +22,17 @@ var base_d := 1.0
 var cajas: Array = []
 var toque := 0.0
 
+var puertas: Puertas
+
 func _ready() -> void:
+	puertas = Puertas.new(); puertas.juego = juego; juego.add_child(puertas)
 	if juego.args.has("oleada"): ola = int(juego.args.oleada) - 1
 	# The moor measures up to whoever walks in, so a strong hero does not spend ten minutes on easy waves.
 	var a: String = Partida.d.arma; var fu := Partida.dano(a) / float(Partida.ARMAS[a].dano[0]) * (1.0 + 0.012 * Habilidades.gastados()); base_v = pow(maxf(1.0, fu), 0.82); base_d = pow(Partida.vida_max() / 100.0, 0.85); Partida.super_a = [1.0, 1.4, 2.0, 2.8, 3.4][clampi(int(Partida.d.mundo_max) + int(int(Partida.d.vueltas[3]) > 0), 0, 4)]; _nueva_ola()
 
 func _nueva_ola() -> void:
 	if not tema.is_empty(): _premio()
+	if juego.bot: print("[bot] oleada %d: %d almas" % [ola, int(Partida.d.almas)])
 	ola += 1; t_ola = DURA; tema = TEMAS[(ola / 5) % TEMAS.size()] if ola % 5 == 3 else []; Partida.super_v = base_v * pow(1.11, ola - 1); Partida.super_d = base_d * pow(1.06, ola - 1); juego.jugador.aliento = false
 	var jefe := ola % 5 == 0; juego.mundo.tono_meta = 1.0 if jefe or not tema.is_empty() else 0.0
 	if not tema.is_empty(): juego.hud.rotulo(tema[1], "Oleada %d  ·  %s" % [ola, tema[2]], 2.4); Sfx.ui("ronda", -2.0, 0.75); Fx.sacudir(0.5)
