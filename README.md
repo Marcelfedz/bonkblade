@@ -12,7 +12,7 @@
   <img src="docs/img/toys.gif" alt="Fighting cursed toys at a night funfair" width="49%">
 </p>
 
-## Four worlds, four bosses
+## Six worlds, six bosses
 
 | | |
 |:---:|:---:|
@@ -24,17 +24,22 @@
 | **Funfear** | **Underbonk** |
 | The funfair closed. The toys did not. | A six-room mine. Every room asks for something different. |
 | Mini boss: **Big Cuddles** · Boss: **Mister Boing** | Mini bosses: **Foreman Drillbert**, **Itsy & Bitsy** · Boss: **Gulpworm** |
+| <img src="docs/img/sandsnooze.jpg" alt="A giant golden pharaoh head in a nightcap with two floating hands"> | <img src="docs/img/glubhaven.jpg" alt="A pink kraken in a bowler hat inside a glass dome under the sea"> |
+| **Sandsnooze** | **Glubhaven** |
+| A pyramid nobody should have woken up. | A sunken city under glass domes. Outside them, jumps last twice as long. |
+| Mini boss: **Cleocatra** · Boss: **Napkhamun** | Mini boss: **Old Pinchbeard** · Boss: **Krakabloop** |
 
 ## What you do in it
 
 - **Fight.** Sword, hammer, crossbow and flamethrower, each with five forms that change how it looks and what it does: ice waves, burning enemies, chain lightning.
 - **Go big.** Hits fill your power bar. Press **F** to charge up and the next blow is your special.
-- **Outsmart.** Every mini boss has a trick: break the king's guard, make the knight run into a wall, watch the teddy split in two.
+- **Outsmart.** Every mini boss has a trick: break the king's guard, make the knight run into a wall, watch the teddy split in two, find the cat that rings.
 - **Forge.** Spend the souls of your enemies with Grumbolt the smith. Upgrades survive defeat, and they never run out.
 - **Explore.** Climb for the key that opens the gate, then jump your way to the boss across moving platforms and traps.
+- **Find the secret rooms.** Every map hides a cracked wall. Behind it there is a small game, from a memory path to an off-beat duck, and a hat that no shop sells.
 - **Collect.** Three relics are hidden on every map, plus one golden duck. The menu shows which ones you are missing.
 - **Build your hero.** Every level gives a point for a map of 32 skills in four paths: warrior, tank, archer and sorcerer. Points can be taken back for free.
-- **Survive.** One huge moor, waves that never stop, whole waves of a single enemy, champions with powers of their own, the big bosses every ten, crates falling from the sky, and a smith who stops time while you shop.
+- **Survive.** One huge moor, waves that never stop, whole waves of a single enemy, champions with powers of their own, the bosses of the adventure every ten, crates falling from the sky, and a smith who stops time while you shop.
 - **Start again.** Up to six named saves, each beginning with the weapon you choose.
 - **Dress up.** Horns, wings, crowns, a rocket, a solid gold suit. Coins buy style, never power.
 
@@ -42,6 +47,11 @@
 |:---:|:---:|:---:|
 | <img src="docs/img/parkour.jpg" alt="Parkour over a lake of lava"> | <img src="docs/img/forge.jpg" alt="Upgrading a sword at the forge"> | <img src="docs/img/wardrobe.jpg" alt="Choosing clothes for the hero"> |
 | Parkour | Forge | Wardrobe |
+
+| | |
+|:---:|:---:|
+| <img src="docs/img/open_sea.jpg" alt="Shells and turtles leading across the open sea to a glass dome"> | <img src="docs/img/secret.jpg" alt="The hero wearing a pharaoh headdress in a secret room"> |
+| Open sea | Secret room |
 
 | | |
 |:---:|:---:|

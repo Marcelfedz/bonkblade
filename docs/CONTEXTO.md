@@ -2,7 +2,7 @@
 
 Léelo antes de tocar nada. Resume cómo es el juego hoy, dónde se cambia cada cosa y qué errores ya se han cometido. Los comandos completos están en [DESARROLLO.md](DESARROLLO.md) y las ideas pendientes en [ROADMAP.md](ROADMAP.md).
 
-Última puesta al día: 2026-12-26 (versión 0.9.0, hasta el PR 35).
+Última puesta al día: 2026-12-27 (versión 0.10.0).
 
 ## Qué es
 
@@ -22,9 +22,11 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 | 1 | Gloomhold, castillo | 3 | 3: llave, parkour | Sir Clankalot (zona 1) | Scorchwing, `dragon.gd` |
 | 2 | Funfear, feria | 4 | 3: llave, parkour | Big Cuddles (zona 3) | Mister Boing, `payaso.gd` |
 | 3 | Underbonk, mina | 5 | 6: puerta ×3, parkour, puerta | Drillbert (sala 3), Itsy & Bitsy (sala 5) | Gulpworm, `gusano.gd` |
-| 4 | Moonrot, supervivencia | 6 | 1, sin rondas | cada 5 oleadas | los cuatro, cada 10 |
+| 4 | Sandsnooze, pirámide | 6 | 4: enigma, puerta, parkour | Cleocatra (zona 3) | Napkhamun, `faraon.gd` |
+| 5 | Glubhaven, ciudad hundida | 7 | 4: puerta, enigma, parkour | Old Pinchbeard (zona 3) | Krakabloop, `kraken.gd` |
+| 6 | Moonrot, supervivencia | 8 | 1, sin rondas | cada 5 oleadas | los seis, cada 10 |
 
-`Partida.HISTORIA` (4) separa la aventura de la supervivencia. Usa esa constante y no `MUNDOS.size()` al recorrer mapas de la historia.
+La supervivencia es siempre el último mapa: al añadir uno de historia, se corre un puesto, y `_cargar()` arregla las partidas viejas por el tamaño de `vueltas`. `Partida.HISTORIA` (6) separa la aventura de la supervivencia. Usa esa constante y no `MUNDOS.size()` al recorrer mapas de la historia.
 
 **Calendario de supervivencia** (`superviviente.gd`): oleadas acabadas en 3 y 8, un solo enemigo; en 5, mini jefe; en 0, jefe grande; el resto, campeones. La dificultad parte de la fuerza del héroe al entrar (`base_v`, `base_d`) y crece un 11 % de vida y un 6 % de daño por oleada.
 
@@ -45,6 +47,8 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 | Oleadas | `superviviente.gd` |
 | Puertas de supervivencia: zonas, precios, lo que vende cada una | `puertas.gd` (muros en `art/noche.py`, `murallas()`) |
 | Cómo aparecen los enemigos en supervivencia (agujero o bola negra) | `brote.gd`, `Enemigo.brotar()`, shaders `brote_*` |
+| Salas secretas: qué juego hay en cada mapa, el premio y dónde está la grieta | `SALAS` en `salas.gd` |
+| Puzles que abren una puerta (`"enigma"` en `pasos`): obeliscos y trilero | `enigma.gd` |
 | Interfaz de juego, forja, pausa, final | `hud.gd` |
 | Menú, vestuario, partidas, mapas, reliquias | `menu.gd` |
 | Tutorial | `tutorial.gd` |
@@ -59,7 +63,9 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 - **Una bonificación:** entrada en `BONOS`, un modelo `bono_<clave>` y su efecto donde se mire `bonos.has("<clave>")`. El icono y la caída al suelo salen solos.
 - **Un arma:** `ORDEN` y `ARMAS` en `partida.gd`, su clave en `nueva()`, cinco modelos `<clave>1..5`, texto del especial y su rama en `_especial()`, y los poderes por nivel en `hud._refresca()`. Tienda, ranuras, teclas y fichas de partida recorren `ORDEN`.
 - **Una habilidad:** entrada en `N`, sitio en `SITIO`, efecto con `Habilidades.pct()` o `valor()`, y una comprobación en `_prueba_hab`.
-- **Una ronda especial:** claves `jefe`, `mini`, `nido` o `{"aguanta": s, "de": [...]}` en `rondas`.
+- **Una ronda especial:** claves `jefe`, `mini`, `nido` o `{"aguanta": s, "de": [...]}` en `rondas`. Una ronda de aguantar lleva vagonetas; con `"bola": 1`, la bola gigante, y con `"marea": 1`, olas que se saltan.
+- **Una sala secreta:** entrada en `SALAS`, un suelo `salaN` y un gorro `cab_<premio>` en `art/secretas.py`, el gorro en `CABEZAS` con precio −1, y su minijuego en una función `_<juego>(k)` que acaba en `_gana()` o `_falla()`. La sala flota 320 m por encima de la zona.
+- **Un enemigo con máscara:** personaje KayKit con `look` y `"mascara": "ms_…"`.
 - **Un mapa:** `MUNDOS`, un tono por zona en `TONOS`, modelos y JSON, y un valor más en cada lista indexada por `mapa` o por tema (busca `][mapa]`, `][m]` y `tema()`).
 
 ## Datos y modelos
@@ -76,6 +82,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 
 - Cada mapa cambia de lugar, enemigos y jefe, no solo de color, y no repite el mismo patrón de rondas.
 - No es solo matar: entre peleas hay parkour, llaves y tesoros, lejos de la arena.
+- Cada mapa esconde una sala secreta con un minijuego, y su premio nunca se vende.
 - Caerse quita un poco de vida y nunca mata. Ningún sitio puede dejar al jugador sin salida.
 - Lo que mejora al héroe se alcanza desde el herrero, sin volver al menú.
 - En supervivencia solo está abierta la plaza; el resto se compra con almas, y cada zona vende algo. Los precios suben por puerta abierta y con `super_a`; un héroe normal gana unas 1.100 almas en seis oleadas.
@@ -85,6 +92,10 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 - Estilo low-poly limpio, pero sin triángulos grandes a la vista ni agua o lava que parezcan una imagen repetida.
 
 ## Trampas conocidas
+
+**Rutas**
+- En mar abierto (`Jugador.flota()`) la gravedad es casi la mitad: los saltos de esa ruta son más largos a propósito, y `./rutas.sh` los mide con otros límites.
+- `pasillo()` solo estrecha junto a la puerta. Cualquier recorte de posición necesita comprobar la distancia en las dos direcciones, o teletransporta al héroe desde lejos.
 
 **GDScript**
 - `:=` falla con valores Variant: escribe el tipo.
@@ -126,6 +137,7 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 | Puertas | `--super --jugar --prueba_puertas` (30); `--puertas` las abre todas al empezar |
 | Minigun | `--super --jugar --prueba_minigun` (7) |
 | Lanzallamas | `--super --jugar --prueba_llamas --lanzallamas=5` (8) |
+| Salas secretas | `--mundo=N --isla=Z --jugar --prueba_sala` (10; `--foto` guarda una captura) |
 | Tutorial | `--alumno`, y también con `--repaso` |
 
 Los bots en paralelo se estorban: con batería o más de seis a la vez, no terminan a tiempo.
