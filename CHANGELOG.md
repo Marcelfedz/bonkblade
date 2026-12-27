@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 - **MINOR** (0.7.6 → 0.8.0): something new to play with, such as an enemy, a mode or a map.
 - **MAJOR**: 1.0.0 will be the first version anyone can download and play without Godot.
 
+## [0.10.1] - 2026-12-27
+
+### Fixed
+- 0.10.0 was tagged before the code of the new maps was merged. This version has everything listed below.
+
 ## [0.10.0] - 2026-12-27
 
 ### Added
