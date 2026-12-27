@@ -19,6 +19,12 @@ def cam(x, y):
     return d
 
 
+RH, LINDES = 24, (-58, -16.5, 50, 113, 162.5, 232)      # same numbers as scripts/puertas.gd: the inner wall and the angles between zones
+def lejos_muro(x, y, d=2.4):
+    r = math.hypot(x, y); a = math.atan2(y, x)
+    return abs(r - RH) > d and (r < RH or all(math.cos(a - math.radians(q)) < 0 or abs(r * math.sin(a - math.radians(q))) > d for q in LINDES))
+
+
 def tomb(m, x, y, a, k, r):
     z = alto(x, y); F = at(x, y, z, rz=a, rx=r.uniform(-.12, .12), ry=r.uniform(-.1, .1)); c = mix(ST, ST2, r.random())
     if k == 0: m.box((.95, .26, 1.1), c, F @ at(z=.5), slot="prop", bev=.05, top=ST2); m.cyl(.475, .475, .26, c, F @ at(z=1.05, rx=1.571), n=14, slot="prop", bev=.04, top=ST2)
@@ -99,7 +105,7 @@ def sup1():
     for i in range(9): a = i * TAU / 9; h = r.uniform(2.6, 4.2); X, Y = x + 8 * math.cos(a), y + 8 * math.sin(a); m.box((1.5, .9, h), mix(ST, ST3, r.random()), at(X, Y, alto(X, Y) + h / 2 - .2, rz=a + 1.571, rx=r.uniform(-.1, .1)), slot="prop", bev=.14, taper=.8, top=ST2); m.box((.14, .1, 1.0), rgb("c08aff"), at(X, Y, alto(X, Y) + h * .5, rz=a + 1.571) @ at(y=.47), slot="glow", bev=0); solid(X, Y, .85)
     crystal(m, x, y, z, 1.7, "b07aff", 5); solid(x, y, .9, 3); out["luces"].append([*g(x, y, z + 3), "b07aff", 15])
     # Dead trees, bushes, rocks and lanterns between places.
-    P = []; free = lambda x, y, c: math.hypot(x, y) < RS - 3 and math.hypot(x, y) > 14 and cam(x, y) > c and not any(math.hypot(x - q[0], y + q[2]) < q[3] + 2.6 for q in out["col"])
+    P = []; free = lambda x, y, c: math.hypot(x, y) < RS - 3 and math.hypot(x, y) > 14 and cam(x, y) > c and lejos_muro(x, y) and not any(math.hypot(x - q[0], y + q[2]) < q[3] + 2.6 for q in out["col"])
     for i in range(700):
         x, y = r.uniform(-58, 58), r.uniform(-58, 58)
         if len(P) > 58: break
@@ -117,7 +123,7 @@ def sup1():
     for i in range(60000):
         if len(pts) > 6800: break
         x, y = r.uniform(-60, 60), r.uniform(-60, 60); q = math.hypot(x, y)
-        if q > 60 or q < 10 or cam(x, y) < 1.7 or noise.noise(V((x * .09, y * .09, 4))) < -.28 or any(math.hypot(x - c[0], y + c[2]) < c[3] for c in out["col"]): continue
+        if q > 60 or q < 10 or cam(x, y) < 1.7 or not lejos_muro(x, y, .9) or noise.noise(V((x * .09, y * .09, 4))) < -.28 or any(math.hypot(x - c[0], y + c[2]) < c[3] for c in out["col"]): continue
         pts.append(g(x, y, alto(x, y))); (fl.append(g(x, y, alto(x, y))) if i % 23 == 0 else None)
     out["hierba"], out["flores"] = pts, fl
     finish(m, "sup1", out, math.pi / 2 + 1.0, 6.6, -1.1, 6.6)
@@ -160,7 +166,32 @@ def piezas():
     for i in range(9): a = math.pi * i / 8; m.box((.26, .26, .24), rgb("ff4a5a"), at(.32 * math.cos(a), 0, .1 + .32 * math.sin(a), ry=-a), slot="glow", bev=.05)
     for s in (-1, 1): m.box((.26, .26, .3), rgb("ff4a5a"), at(s * .32, 0, -.06), slot="glow", bev=.05); m.box((.27, .27, .2), rgb("f4f8ff"), at(s * .32, 0, -.31), slot="glow", bev=.04)
     for q in (-1, 1): m.box((.05, .05, .2), rgb("8ff0ff"), at(q * .06, 0, -.3 - .06 * q, ry=q * .8), slot="glow", bev=0)
-    m.build("bono_iman"); sabueso(); export("noche.glb")
+    m.build("bono_iman"); murallas(); sabueso(); export("noche.glb")
+
+
+def murallas():
+    """Survival gates: two wall sections (2.6 wide), the arch, one door leaf and the ring that marks a place where you can pay. Front = -Y."""
+    for k in (1, 2):
+        m = Mesh(20 + k); r = random.Random(k)
+        for j in range(5):
+            z = -.9 + .72 * j; n = 3 if j % 2 else 2; xs = [-1.32, 0, 1.32] if n == 2 else [-1.32, -.62, .66, 1.32]
+            for a, b in zip(xs, xs[1:]): m.box((b - a - .03, .8 - .05 * j, .7), mix(ST, ST3, r.random() * .8), at((a + b) / 2, r.uniform(-.03, .03), z), slot="prop", bev=.07, var=.07, top=ST2)
+        for x in ((-1.0, 0, 1.0) if k == 1 else (-.7, .5)): m.box((.62, .74, .5), mix(ST, ST2, r.random() * .5), at(x, 0, 2.5, rz=r.uniform(-.05, .05)), slot="prop", bev=.08, top=ST2)
+        for x in ((-.5, .5) if k == 1 else (-1.1, 0, 1.1)): m.cyl(.045, .045, 1.1, INK, at(x, 0, 2.75), n=5, slot="prop"); m.cyl(.1, .005, .34, INK, at(x, 0, 3.4), n=4, slot="prop")
+        if k == 2: m.box((.3, .07, .5), rgb("a86aff"), at(0, -.4, 1.5, ry=.785), slot="glow", bev=.02); m.box((.3, .07, .5), rgb("a86aff"), at(0, .4, 1.5, ry=.785), slot="glow", bev=.02)
+        m.build(f"pu_muro{k}", ao=.5, dist=.6)
+    m = Mesh(23)
+    for s in (-1, 1):
+        for j in range(6): m.box((1.25 - .04 * (j % 2), 1.25 - .04 * (j % 2), .8), mix(ST, ST3, .5 * (j % 2)), at(s * 2.75, 0, -.5 + .82 * j), slot="prop", bev=.08, top=ST2)
+        m.cyl(.9, .06, 1.1, rgb("3f2f5a"), at(s * 2.75, 0, 4.75, rz=.785), n=4, slot="prop", top=rgb("6a4f9a")); m.rock(.17, rgb("c08aff"), at(s * 2.75, 0, 5.4), slot="glow")
+    for i in range(7): a = math.pi * (i + .5) / 7; m.box((.98, 1.0, .62), mix(ST, ST2, .4 * (i % 2)), at(2.32 * math.cos(a), 0, 3.35 + 1.25 * math.sin(a), ry=math.atan2(1.25 * math.cos(a), 2.32 * math.sin(a))), slot="prop", bev=.07, top=ST2)
+    m.rock(.3, CRE, at(0, -.55, 4.75, s=(1, .8, 1.05)), slot="prop", rough=.05, sub=2); [m.box((.1, .06, .12), rgb("c08aff"), at(s * .11, -.8, 4.78), slot="glow", bev=0) for s in (-1, 1)]
+    m.build("pu_arco", ao=.5, dist=.8)
+    m = Mesh(24)      # one leaf, hinge at the origin, 2.1 wide
+    for i in range(5): m.box((.4, .16, 3.5 + .1 * i), mix(WD, WD2, (i % 2) * .6), at(.22 + .42 * i, 0, 1.75 + .05 * i), slot="prop", bev=.03, var=.06)
+    for z in (.6, 2.9): m.box((2.1, .24, .2), INK, at(1.05, 0, z), slot="prop", bev=.03); [m.rock(.07, GOLD, at(.25 + .4 * i, -.14, z), slot="metal") for i in range(5)]
+    m.box((.3, .3, .5), GOLD, at(1.95, -.05, 1.8), slot="metal", bev=.05); m.box((.09, .34, .16), INK, at(1.95, -.05, 1.75), slot="prop", bev=0); m.build("pu_hoja", ao=.4, dist=.4)
+    m = Mesh(25); m.ring(1.5, .07, rgb("ffd25a"), at(z=.05), slot="glow", n=36); [m.box((.34, .1, .08), rgb("ffe9a0"), at(1.5 * math.cos(i * TAU / 6), 1.5 * math.sin(i * TAU / 6), .08, rz=i * TAU / 6), slot="glow", bev=.02) for i in range(6)]; m.build("pu_aro")
 
 
 def sabueso():

@@ -141,7 +141,7 @@ func monedas(salto := false) -> void:
 func falta_energia() -> void: falta = 1.0
 
 func estado_ronda() -> void:
-	if juego.sup: var rec := int(Partida.d.super.get("ola", 0)); l_ronda.text = "Oleada %d%s" % [juego.sup.ola, "  ·  " + juego.sup.tema[1] if not juego.sup.tema.is_empty() else ""]; l_ronda2.text = "%s   ·   %d bajas%s" % [Superviviente.reloj(juego.sup.t), juego.sup.bajas, "   ·   récord %d" % rec if rec > 0 else ""]; return
+	if juego.sup: var rec := int(Partida.d.super.get("ola", 0)); l_ronda.text = "Oleada %d%s" % [juego.sup.ola, "  ·  " + juego.sup.tema[1] if not juego.sup.tema.is_empty() else ""]; l_ronda2.text = "%s   ·   %d bajas%s" % [Superviviente.reloj(juego.sup.t), juego.sup.bajas, "   ·   récord %d" % rec if rec > 0 else ""] + ("   ·   vida extra" if juego.jugador.vida_extra else ""); return
 	var rs: Array = Partida.islas()[juego.isla].rondas; var n: int = juego.enemigos.size() + juego.cola.size(); var zona: String = Partida.islas()[juego.isla].nombre; var rel := "Reliquias %d de 3" % Partida.tesoros(int(Partida.d.mundo))
 	if juego.modo == "tutorial": l_ronda.text = "Tutorial"; l_ronda2.text = zona
 	elif juego.modo == "ronda": l_ronda.text = "Ronda %d de %d" % [mini(juego.ronda + 1, rs.size()), rs.size()]; l_ronda2.text = "Aguanta %d s" % ceili(juego.aguanta) if juego.aguanta > 0.0 else "Quedan %d" % n if juego.golem == null and juego.minis.is_empty() else ""
@@ -180,11 +180,18 @@ func _dibuja() -> void:
 	if juego.sup and juego.modo == "ronda":
 		# Where the smith and the supplies are, on the edge of the screen when out of sight.
 		var ms: Array = [[juego.mundo.islas[0].forja + Vector3(0, 2.4, 0), ORO, "martillo"]]; for q in juego.sup.cajas: ms.append([q.n.global_position + Vector3(0, 1.6, 0), Color("8ff0ff"), "bomba"])
+		var pt2: Puertas = juego.sup.puertas
+		if pt2.lista and pt2.cuantas() < 6 and int(Partida.d.almas) >= pt2.precio():
+			# Enough souls for a gate: point at the nearest one.
+			var h2: Vector3 = juego.jugador.global_position; var cr := Vector3.INF
+			for i in 6: var pu := Puertas.dir(Puertas.ZONAS[i].puerta) * Puertas.RH; if not pt2.abiertas[i] and h2.distance_squared_to(pu) < h2.distance_squared_to(cr): cr = pu
+			ms.append([cr + Vector3(0, 2.4, 0), Color("9dffb0"), "puerta"])
 		for q in ms:
 			var ds: float = q[0].distance_to(juego.jugador.global_position); if ds < 9.0: continue
 			var cm: Camera3D = juego.cam; var pr := cm.unproject_position(q[0]) * (a / Vector2(cm.get_viewport().get_visible_rect().size)); var dt3 := cm.is_position_behind(q[0]); var ce := a / 2.0; var vd := pr - ce; if dt3: vd = -vd
 			var me := Vector2(a.x / 2 - 330, a.y / 2 - 150); var es := maxf(absf(vd.x) / me.x, absf(vd.y) / me.y); if es > 1.0 or dt3: vd /= maxf(es, 0.001)
 			var o := ce + vd; o.y = minf(o.y, a.y - 215.0); g.draw_circle(o, 25, Color(TINTA, 0.72)); g.draw_arc(o, 25, 0, TAU, 32, q[1], 3.0, true); if q[2] == "martillo": Arbol.glifo(g, "martillo", o, 13.0, q[1])
+			elif q[2] == "puerta": g.draw_arc(o + Vector2(0, -3), 7, PI, TAU, 16, q[1], 3.5, true); g.draw_rect(Rect2(o + Vector2(-10, -3), Vector2(20, 15)), q[1])
 			else: g.draw_rect(Rect2(o - Vector2(9, 9), Vector2(18, 18)), q[1]); g.draw_line(o - Vector2(0, 10), o + Vector2(0, 10), Color("ffd25a"), 4.0); g.draw_line(o - Vector2(10, 2), o + Vector2(10, -2), Color("ffd25a"), 4.0)
 			var mt := "%d m" % int(ds); var wm := f_t.get_string_size(mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; g.draw_string_outline(f_t, o + Vector2(-wm / 2, 43), mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, Color(TINTA, 0.8)); g.draw_string(f_t, o + Vector2(-wm / 2, 43), mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, CLARO)
 	if j_v >= 0.0:

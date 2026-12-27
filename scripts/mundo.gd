@@ -300,6 +300,7 @@ func abrir_portal(i: int) -> void:
 	var v := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(3.3, 3.3); v.mesh = q; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/portal.gdshader"); sm.set_shader_parameter("ruido", Fx.ruido); v.material_override = sm; portal.add_child(v)
 	var l := OmniLight3D.new(); l.light_color = Color("8fe8ff"); l.omni_range = 9.0; l.light_energy = 3.0; portal.add_child(l); portal.scale = Vector3.ONE * 0.01; create_tween().tween_property(portal, "scale", Vector3.ONE, 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT); Sfx.ui("mejora"); Fx.anillo(portal.global_position - Vector3(0, 1.6, 0), 9.0, Color("8fe8ff"), 0.9); Fx.sacudir(0.5)
 
+var puertas: Puertas          # survival only
 func radio(i: int, dir: Vector3) -> float:
 	var b: Array = islas[i].borde; var a := fposmod(atan2(dir.z, dir.x), TAU) / TAU * 72.0; var k := int(a); return lerpf(b[k % 72], b[(k + 1) % 72], a - k)
 
@@ -321,7 +322,8 @@ func contener(p: Vector3, isla: int, cerrada: bool, margen := 0.7) -> Vector3:
 	if k < 0: k = isla
 	var c: Vector3 = islas[k].c; var d := Vector3(p.x - c.x, 0, p.z - c.z); var l := d.length(); if l < 0.01: return p
 	var r := radio(k, d) * 0.975 - margen
-	if l > r: d = d / l * r; return Vector3(c.x + d.x, p.y, c.z + d.z)
+	if l > r: d = d / l * r; p = Vector3(c.x + d.x, p.y, c.z + d.z)
+	if puertas: return puertas.limita(p, margen)
 	return p
 
 func suelo(p: Vector3) -> float:

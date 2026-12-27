@@ -76,6 +76,7 @@ var sed := false             # next blow is a sure critical
 var t_grito := 0.0
 var t_hab := 0.0             # cooldown of the R skill
 var t_bloqueo := 0.0
+var vida_extra := false      # survival: bought at the crypt
 var aliento := false         # second wind already used this round
 var escudo_m: MeshInstance3D
 var a_campana := false       # this bolt is for the bell
@@ -513,6 +514,8 @@ func recibir(x: float, desde: Vector3, fuerza := 7.0) -> bool:
 	x *= 1.0 - Habilidades.pct("t2"); vida -= x; invul = 0.75; racha = 0; picado = false; var d := global_position - desde; d.y = 0; d = d.normalized(); Fx.flash(modelo, 0.1, juego.rojo); Fx.sacudir(0.55); Fx.empujon(d * 0.3); Sfx.en("dano", global_position, 2.0); juego.hud.golpe()
 	Fx.numero(global_position + Vector3(0, 2.5, 0), x, false, Color("ff6b61")); tajo.visible = false
 	_espinas(desde)
+	if vida <= 0.0 and vida_extra:
+		vida_extra = false; vida = Partida.vida_max() * 0.6; invul = 2.5; Fx.lento(0.25, 0.5); juego.hud.destello(0.6); Sfx.ui("mejora", 0.0, 0.8); Fx.anillo(global_position, 9.0, Color("9dffb0"), 0.8); Fx.particulas("magia", global_position + Vector3(0, 1, 0), Vector3.UP, Color("9dffb0"), 2.2); Fx.texto(global_position + Vector3(0, 3.0, 0), "¡Vida extra!", 48, Color("c8ffd4"), 1.0); juego.hud.estado_ronda()
 	if vida <= 0.0 and Habilidades.rango("t6") > 0 and not aliento:
 		aliento = true; vida = Partida.vida_max() * Habilidades.pct("t6"); invul = 2.2; Fx.lento(0.25, 0.5); juego.hud.destello(0.6); Sfx.ui("mejora", 0.0, 0.8); Fx.anillo(global_position, 8.0, Color("9fd0ff"), 0.8); Fx.particulas("magia", global_position + Vector3(0, 1, 0), Vector3.UP, Color("9fd0ff"), 2.2); Fx.texto(global_position + Vector3(0, 3.0, 0), "¡Segundo aliento!", 48, Color("bfe0ff"), 1.4); return true
 	if vida <= 0.0:
