@@ -14,6 +14,7 @@ var aviso: Label
 var b_jugar: Button
 var b_mapa: Label
 var b_super: Button
+var niveles := {}             # survival: one card per difficulty
 var nombre: Label
 var l_mon: Label
 var b_compra: Button
@@ -25,7 +26,7 @@ func _ready() -> void:
 	# Soft shade on the left so text reads on any sky.
 	var g := Gradient.new(); g.set_color(0, Color(TINTA, 0.78)); g.set_color(1, Color(TINTA, 0.0)); var gt := GradientTexture2D.new(); gt.gradient = g; gt.fill_to = Vector2(1, 0)
 	var t := TextureRect.new(); t.texture = gt; t.anchor_bottom = 1.0; t.anchor_right = 0.62; t.stretch_mode = TextureRect.STRETCH_SCALE; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(t)
-	_inicio(); _personaje(); _mapas(); _reliquias(); _partidas()
+	_inicio(); _personaje(); _mapas(); _reliquias(); _partidas(); _super()
 
 func _l(tx: String, tam: int, f: Font, c := CLARO, borde := 0) -> Label:
 	var l := Label.new(); l.text = tx; l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", tam); l.add_theme_color_override("font_color", c); l.add_theme_color_override("font_outline_color", Color(TINTA, 0.8)); l.add_theme_constant_override("outline_size", borde); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
@@ -42,11 +43,13 @@ func ir(n: String) -> void:
 		if k == n: pags[k].modulate.a = 0.0; create_tween().tween_property(pags[k], "modulate:a", 1.0, 0.2); pags[k].position.x = -36.0; create_tween().tween_property(pags[k], "position:x", 0.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	match n:
 		"inicio":
-			b_jugar.grab_focus(); var d: Dictionary = Partida.d; b_jugar.text = "Continuar" if int(d.bajas) > 0 else "Jugar"; var rs := int(d.super.get("ola", 0)); b_super.text = "Supervivencia" + ("   ·   récord %d" % rs if rs > 0 else ""); b_mapa.text = "%s  ·  %s  ·  %s, ronda %d" % [d.nombre if String(d.nombre) != "" else "Partida %d" % Partida.hueco, Partida.mundo().nombre, Partida.islas()[int(d.isla)].nombre, int(d.ronda) + 1]
+			b_jugar.grab_focus(); var d: Dictionary = Partida.d; b_jugar.text = "Continuar" if int(d.bajas) > 0 else "Jugar"; var rs := 0; for k in d.super: rs = maxi(rs, int(d.super[k].get("ola", 0)))
+			b_super.text = "Supervivencia" + ("   ·   récord %d" % rs if rs > 0 else ""); b_mapa.text = "%s  ·  %s  ·  %s, ronda %d" % [d.nombre if String(d.nombre) != "" else "Partida %d" % Partida.hueco, Partida.mundo().nombre, Partida.islas()[int(d.isla)].nombre, int(d.ronda) + 1]
 		"personaje": _llena(pest)
 		"mapas": _llena_mapas()
 		"reliquias": _llena_reliquias()
 		"partidas": _llena_partidas()
+		"super": _llena_super()
 
 func _boton(t: String, tam: int, principal := false) -> Button:
 	var b: Button = hud._boton(t, tam, principal)
@@ -58,7 +61,7 @@ func _inicio() -> void:
 	b_mapa = _l("", 26, hud.f_b, ORO, 8); p.add_child(b_mapa); hud._pon(b_mapa, 0, 0, 98, 268, 1000, 36)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 9); p.add_child(v); hud._pon(v, 0, 0, 96, 318, 460, 470)
 	b_jugar = _boton("Continuar" if int(Partida.d.bajas) > 0 else "Jugar", 40, true); b_jugar.custom_minimum_size.y = 88; b_jugar.pressed.connect(func(): Sfx.ui("ui_ok"); hud.juego.empezar()); v.add_child(b_jugar)
-	b_super = _boton("Supervivencia", 27); b_super.custom_minimum_size.y = 66; b_super.pressed.connect(func(): Sfx.ui("ui_ok"); hud.juego.entra_super()); v.add_child(b_super)
+	b_super = _boton("Supervivencia", 27); b_super.custom_minimum_size.y = 66; b_super.pressed.connect(func(): ir("super")); v.add_child(b_super)
 	var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 10); gr.add_theme_constant_override("v_separation", 10); v.add_child(gr)
 	for q in [["Partidas", func(): ir("partidas")], ["Personaje", func(): ir("personaje")], ["Habilidades", func(): hud.juego.abrir_arbol()], ["Mapas", func(): ir("mapas")], ["Reliquias", func(): ir("reliquias")], ["Tutorial", func(): Partida.repaso = true; hud.juego.empezar()], ["Ajustes", func(): hud.ajustes(true)], ["Salir", func(): get_tree().quit()]]: var b := _boton(q[0], 23); b.custom_minimum_size = Vector2(225, 56); b.pressed.connect(q[1]); gr.add_child(b)
 	var ve := _l("v" + String(ProjectSettings.get_setting("application/config/version")), 17, hud.f_b, Color(CLARO, 0.75), 6); p.add_child(ve); hud._pon(ve, 1, 0, -150, 26, 120, 24); ve.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -170,6 +173,30 @@ func _llena_reliquias() -> void:
 			var ic := hud._icono(260); ic.v.reparent(c); ic.m.mesh = Fx.piezas["rel_" + id if not sec else "cab_" + String(Salas.SALAS[i].premio)]; ic.m.scale = Vector3.ONE * (1.45 if not sec else 1.05); ic.m.rotation = Vector3(0.22, -0.5, 0); ic.m.position.y = -0.05 if not sec else -0.75; if not si: var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color("3a3258"); ic.m.material_override = mt
 			var t := TextureRect.new(); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.texture = ic.v.get_texture(); t.position = Vector2(69, -2); t.size = Vector2(90, 90); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(t)
 			var n := _l((String(Salas.SALAS[i].nombre) if sec else Rutas.RELIQUIAS[id]) if si else "Sala secreta" if sec else "?", 14, hud.f_t, CLARO if si else Color(CLARO, 0.55)); n.position = Vector2(4, 82); n.size = Vector2(220, 20); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(n); var d := _l("Encontrada" if si else "%s: una pared con grietas que brillan" % Partida.MUNDOS[i].islas[int(Salas.SALAS[i].zona)].nombre if sec else Rutas.pista(i, k + 1), 13, hud.f_b, Color(CLARO, 0.72)); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.position = Vector2(8, 100); d.size = Vector2(212, 34); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(d)
+
+# --- Survival ---------------------------------------------------------------------------------------
+func _super() -> void:
+	var p := _pag("super"); var s := ColorRect.new(); s.color = Color(TINTA, 0.66); s.set_anchors_preset(Control.PRESET_FULL_RECT); s.offset_left = -60; p.add_child(s); var t := _l("Supervivencia", 56, hud.f_t, CLARO, 14); p.add_child(t); hud._pon(t, 0, 0, 90, 60, 900, 76); var u := _l("Elige dificultad. Cada una guarda su récord.", 24, hud.f_b, Color(CLARO, 0.85), 6); p.add_child(u); hud._pon(u, 0, 0, 94, 138, 900, 34)
+	var h := HBoxContainer.new(); h.name = "h"; h.add_theme_constant_override("separation", 26); p.add_child(h); hud._pon(h, 0.5, 0.5, -710, -230, 1420, 460); var b := _boton("Volver", 26); b.pressed.connect(func(): ir("inicio")); p.add_child(b); hud._pon(b, 0, 1, 90, -92, 220, 60)
+
+func _llena_super() -> void:
+	var h: HBoxContainer = pags.super.get_node("h"); niveles = {}
+	for c in h.get_children(): h.remove_child(c); c.queue_free()
+	for k in Superviviente.NIVELES:
+		var q: Dictionary = Superviviente.NIVELES[k]; var act: bool = Partida.d.super_nivel == k; var r := Partida.record_super(k); var b := Button.new(); b.custom_minimum_size = Vector2(456, 440); h.add_child(b); niveles[k] = b
+		for z in [["normal", 0.85], ["hover", 0.95], ["pressed", 1.0]]: b.add_theme_stylebox_override(z[0], hud._caja(Color(TINTA, z[1]), 24, 4 if act else 0, q.color))
+		b.add_theme_stylebox_override("focus", hud._caja(Color(CLARO, 0), 24, 3, CLARO))
+		# One, two or three skulls, drawn: no need to read to know which is which.
+		var n: int = niveles.size(); var g := Control.new(); g.position = Vector2(34, 34); g.size = Vector2(300, 84); g.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(g)
+		g.draw.connect(func():
+			for i in 3:
+				var o := Vector2(34 + i * 82, 34); var co: Color = q.color if i < n else Color("3a3458"); g.draw_circle(o, 30, co); g.draw_rect(Rect2(o + Vector2(-17, 16), Vector2(34, 26)), co)
+				for s in [-1, 1]: g.draw_circle(o + Vector2(12 * s, 2), 8.5, TINTA); g.draw_line(o + Vector2(6 * s, 28), o + Vector2(6 * s, 42), TINTA, 3.0)
+		)
+		var t := _l(q.nombre, 46, hud.f_t, q.color); t.position = Vector2(32, 132); b.add_child(t); var x := _l(q.texto, 23, hud.f_b, Color(CLARO, 0.88)); x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; x.position = Vector2(34, 200); x.size = Vector2(392, 100); b.add_child(x)
+		var pr := _l("Almas y experiencia x%s" % str(q.premio).replace(".", ",") if q.premio != 1.0 else "Almas y experiencia normales", 21, hud.f_b, Color("9fe8ff")); pr.position = Vector2(34, 318); b.add_child(pr); var re := _l("Récord: oleada %d   ·   %s" % [int(r.ola), Superviviente.reloj(float(r.t))] if not r.is_empty() else "Sin récord todavía", 23, hud.f_b, ORO if not r.is_empty() else Color(CLARO, 0.55)); re.position = Vector2(34, 366); b.add_child(re)
+		b.pressed.connect(func(): Partida.d.super_nivel = k; Sfx.ui("ui_ok"); hud.juego.entra_super())
+		if act: b.grab_focus()
 
 # --- Saves ----------------------------------------------------------------------------------------
 var nueva := {}               # new game being set up: {n, arma, heroe}

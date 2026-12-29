@@ -141,7 +141,7 @@ func monedas(salto := false) -> void:
 func falta_energia() -> void: falta = 1.0
 
 func estado_ronda() -> void:
-	if juego.sup: var rec := int(Partida.d.super.get("ola", 0)); l_ronda.text = "Oleada %d%s" % [juego.sup.ola, "  ·  " + juego.sup.tema[1] if not juego.sup.tema.is_empty() else ""]; l_ronda2.text = "%s   ·   %d bajas%s" % [Superviviente.reloj(juego.sup.t), juego.sup.bajas, "   ·   récord %d" % rec if rec > 0 else ""] + ("   ·   vida extra" if juego.jugador.vida_extra else ""); return
+	if juego.sup: var rec := int(Partida.record_super(Partida.d.super_nivel).get("ola", 0)); l_ronda.text = "Oleada %d%s" % [juego.sup.ola, "  ·  " + juego.sup.tema[1] if not juego.sup.tema.is_empty() else ""]; l_ronda2.text = "%s   ·   %s   ·   %d bajas%s" % [juego.sup.nivel.nombre, Superviviente.reloj(juego.sup.t), juego.sup.bajas, "   ·   récord %d" % rec if rec > 0 else ""] + ("   ·   vida extra" if juego.jugador.vida_extra else ""); return
 	var rs: Array = Partida.islas()[juego.isla].rondas; var n: int = juego.enemigos.size() + juego.cola.size(); var zona: String = Partida.islas()[juego.isla].nombre; var rel := "Reliquias %d de 3" % Partida.tesoros(int(Partida.d.mundo))
 	if juego.modo == "tutorial": l_ronda.text = "Tutorial"; l_ronda2.text = zona
 	elif juego.modo == "ronda": l_ronda.text = "Ronda %d de %d" % [mini(juego.ronda + 1, rs.size()), rs.size()]; l_ronda2.text = "Aguanta %d s" % ceili(juego.aguanta) if juego.aguanta > 0.0 else "Quedan %d" % n if juego.golem == null and juego.minis.is_empty() else ""
@@ -290,7 +290,7 @@ func _hacer_titulo() -> void:
 	menu = Menu.new(); menu.hud = self; raiz.add_child(menu); menu.visible = false
 func titulo(si: bool) -> void:
 	menu.visible = si
-	if si: menu.ir("inicio")
+	if si: menu.ir("super" if Partida.pide_super else "inicio"); Partida.pide_super = false
 func fundido(si: bool) -> void:
 	var c := ColorRect.new(); c.color = Color(1, 1, 1, 0.0 if si else 1.0); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.set_meta("fundido", true); raiz.add_child(c); var t := create_tween(); t.tween_property(c, "color:a", 1.0 if si else 0.0, 0.8); if not si: t.tween_callback(c.queue_free)
 
@@ -322,7 +322,7 @@ func fin(gana: bool, fs := {}) -> void:
 	p_fin = _tapa(); var v: VBoxContainer = p_fin.get_meta("v"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var t := _l(64, f_t, ORO if gana else CLARO, 0); t.text = "Cielo reparado" if gana else "Has caído"; t.reparent(v); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var s := _l(23, f_b, CLARO, 0); s.text = "Has derribado al gólem. Conservas todo lo forjado." if gana else "Conservas tus almas y tus armas. Mejora en la forja y vuelve a intentar la ronda."; s.reparent(v); s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; s.custom_minimum_size = Vector2(460, 100)
 	if not fs.is_empty():
-		t.text = "¡Nuevo récord!" if fs.record else "Oleada %d" % fs.ola; t.add_theme_color_override("font_color", ORO if fs.record else CLARO); s.text = "Has llegado a la oleada %d en %s, con %d bajas.%s\nConservas almas, monedas y experiencia." % [fs.ola, Superviviente.reloj(fs.t), fs.bajas, "" if fs.record else " Tu récord es la oleada %d." % fs.antes]
+		t.text = "¡Nuevo récord!" if fs.record else "Oleada %d" % fs.ola; t.add_theme_color_override("font_color", ORO if fs.record else CLARO); s.text = "%s: oleada %d en %s, con %d bajas.%s\nConservas almas, monedas y experiencia." % [fs.nivel, fs.ola, Superviviente.reloj(fs.t), fs.bajas, "" if fs.record else " Tu récord es la oleada %d." % fs.antes]
 	var b := _boton("Siguiente vuelta" if gana else "Volver a intentarlo", 28, true); b.pressed.connect(func(): juego.reintentar(true)); v.add_child(b)
-	if not fs.is_empty(): b.text = "Otra vez"; var sa := _boton("Volver a la aventura", 24); sa.pressed.connect(func(): juego.reintentar()); v.add_child(sa)
+	if not fs.is_empty(): b.text = "Otra vez"; var sd := _boton("Cambiar dificultad", 24); sd.pressed.connect(func(): Partida.pide_super = true; juego.reintentar()); v.add_child(sd); var sa := _boton("Volver a la aventura", 24); sa.pressed.connect(func(): juego.reintentar()); v.add_child(sa)
 	p_fin.visible = true; p_fin.modulate.a = 0; create_tween().set_ignore_time_scale(true).tween_property(p_fin, "modulate:a", 1.0, 0.4); b.grab_focus()
