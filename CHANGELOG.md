@@ -6,6 +6,13 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 - **MINOR** (0.7.6 → 0.8.0): something new to play with, such as an enemy, a mode or a map.
 - **MAJOR**: 1.0.0 will be the first version anyone can download and play without Godot.
 
+## [0.11.0] - 2026-12-29
+
+### Added
+- **Three difficulties in survival**: Easy, Hard and Extreme. They change how tough enemies are, how fast they come, how many attack at once, how many champions show up and how many souls you take home.
+- Each difficulty keeps its own record. The one you had is now the Hard record.
+- The summary after a run has a button to change difficulty.
+
 ## [0.10.1] - 2026-12-27
 
 ### Fixed
