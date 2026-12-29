@@ -134,7 +134,9 @@ var args_hechos := false
 var directo := false
 var super_v := 1.0            # how tough and how mean the current wave is
 var super_d := 1.0
-var super_a := 1.0
+var super_a := 1.0            # souls and prices follow the progress of the adventure
+var super_p := 1.0            # and the reward follows the difficulty
+var pide_super := false       # after a run: open the difficulty page on the title
 var repaso_atras := -1
 var repaso := false           # tutorial opened from the menu          # Skip the title after a reload.
 
@@ -195,6 +197,9 @@ func _cargar(j: Dictionary) -> void:
 		var f := FileAccess.open("user://cielo_roto_v1.json", FileAccess.WRITE); f.store_string(JSON.stringify(j)); f.close()
 		var v := int(j.get("vuelta", 0)); d.vueltas = [v, 0, 0, 0, 0]; d.jefes = v; d.mundo_max = 1 if v > 0 else 0; look.heroe = j.get("heroe", "Knight"); d.look = look
 	else: look.merge(d.look, true); d.look = look
+	# Before the difficulties there was one record. Those runs were what is now "Difícil".
+	if d.super.has("ola"): d.super = {"dificil": d.super}
+	if not Superviviente.NIVELES.has(d.super_nivel): d.super_nivel = "dificil"
 	# Levels came later: past fights count.
 	if not j.has("xp"): d.xp = int(d.bajas) * 6 + int(d.jefes) * 250
 	# Maps added since the save was written. Survival is always the last one: it moves along with every new map.
@@ -211,7 +216,7 @@ func _cargar(j: Dictionary) -> void:
 		d.comprado = ["cabeza:" + String(d.look.cabeza), "espalda:" + String(d.look.espalda)]; d.monedas = mini(1500, int(d.bajas) + 100 * int(d.jefes))
 
 func nueva() -> void:
-	d = {"almas": 0, "espada": 1, "martillo": 0, "ballesta": 0, "lanzallamas": 0, "vida": 0, "energia": 0, "arma": "espada", "isla": 0, "ronda": 0, "mundo": 0, "mundo_max": 0, "vueltas": MUNDOS.map(func(_m): return 0), "avance": MUNDOS.map(func(_m): return [0, 0]), "previo": 0, "super": {}, "jefes": 0, "bajas": 0, "monedas": 0, "comprado": [], "tesoros": [], "salas": [], "tutorial": false, "nombre": "", "tiempo": 0.0, "xp": 0, "hab": {}, "activa": "",
+	d = {"almas": 0, "espada": 1, "martillo": 0, "ballesta": 0, "lanzallamas": 0, "vida": 0, "energia": 0, "arma": "espada", "isla": 0, "ronda": 0, "mundo": 0, "mundo_max": 0, "vueltas": MUNDOS.map(func(_m): return 0), "avance": MUNDOS.map(func(_m): return [0, 0]), "previo": 0, "super": {}, "super_nivel": "dificil", "jefes": 0, "bajas": 0, "monedas": 0, "comprado": [], "tesoros": [], "salas": [], "tutorial": false, "nombre": "", "tiempo": 0.0, "xp": 0, "hab": {}, "activa": "",
 		"look": {"heroe": "Knight", "ropa": -1, "capa": -1, "piel": -1, "pelo": -1, "cabeza": "propio", "espalda": "capa", "traje": "normal"}, "sens": 1.0, "volumen": 0.8}
 
 func guardar() -> void:
@@ -248,7 +253,8 @@ func islas() -> Array:
 func vuelta() -> int: return int(d.vueltas[int(d.mundo)])
 func mult_vida(isla: int) -> float: return super_v if superando() else float(mundo().vida) * float(islas()[isla].vida) * pow(2.0, vuelta())
 func mult_dano(isla: int) -> float: return super_d if superando() else float(mundo().dano) * float(islas()[isla].dano) * pow(1.35, vuelta())
-func mult_almas() -> float: return super_a if superando() else float(mundo().almas) * (1.0 + 0.35 * vuelta())
+func record_super(k: String) -> Dictionary: return d.super.get(k, {})
+func mult_almas() -> float: return super_a * super_p if superando() else float(mundo().almas) * (1.0 + 0.35 * vuelta())
 
 func precio(clave: String, k: String) -> int: return int({"cabeza": CABEZAS, "espalda": ESPALDAS, "traje": TRAJES}[clave][k][1])
 func tiene(clave: String, k: String) -> bool: return precio(clave, k) == 0 or (clave + ":" + k) in d.comprado

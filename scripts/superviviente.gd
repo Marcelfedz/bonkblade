@@ -2,6 +2,13 @@ class_name Superviviente
 extends Node
 ## Survival: one big moor, waves with no pause between them, and a smith in the middle that stops time.
 const DURA := 30.0
+## Difficulty: life and damage of everyone, how much both grow per wave, reward, how many at once, seconds between them, how many attack at a time, extra champions per wave
+const NIVELES := {
+	"facil": {"nombre": "Fácil", "texto": "Menos enemigos, y pegan más flojo. Para probar armas y dar un paseo.", "color": Color("7dff9a"), "vida": 0.65, "dano": 0.55, "sube_v": 1.08, "sube_d": 1.04, "premio": 0.7, "tope": 0.7, "ritmo": 1.4, "turnos": -1, "camp": -1},
+	"dificil": {"nombre": "Difícil", "texto": "La supervivencia de siempre. Se ajusta a la fuerza de tu equipo.", "color": Color("ffd25a"), "vida": 1.0, "dano": 1.0, "sube_v": 1.11, "sube_d": 1.06, "premio": 1.0, "tope": 1.0, "ritmo": 1.0, "turnos": 0, "camp": 0},
+	"extremo": {"nombre": "Extremo", "texto": "Más enemigos, más duros, y campeones desde la primera oleada.", "color": Color("ff5a5a"), "vida": 1.35, "dano": 1.4, "sube_v": 1.13, "sube_d": 1.075, "premio": 1.7, "tope": 1.3, "ritmo": 0.7, "turnos": 2, "camp": 1},
+}
+var nivel: Dictionary = NIVELES.dificil
 ## kind, first wave, weight
 const TROPA := [["zombi", 1, 10], ["zombicorre", 2, 5], ["esbirro", 2, 5], ["calabaza", 3, 3], ["zombigordo", 4, 3], ["sabueso", 4, 3.5], ["mago", 4, 2], ["murci", 5, 4], ["hechicera", 6, 3], ["guerrero", 7, 3], ["bruja", 8, 1.2], ["bomba", 9, 2], ["ballestero", 11, 2]]
 ## Every ten waves, one of the big bosses of the adventure
@@ -25,22 +32,22 @@ var toque := 0.0
 var puertas: Puertas
 
 func _ready() -> void:
-	puertas = Puertas.new(); puertas.juego = juego; juego.add_child(puertas)
+	nivel = NIVELES[Partida.d.super_nivel]; Partida.super_p = nivel.premio; puertas = Puertas.new(); puertas.juego = juego; juego.add_child(puertas)
 	if juego.args.has("oleada"): ola = int(juego.args.oleada) - 1
 	# The moor measures up to whoever walks in, so a strong hero does not spend ten minutes on easy waves.
-	var a: String = Partida.d.arma; var fu := Partida.dano(a) / float(Partida.ARMAS[a].dano[0]) * (1.0 + 0.012 * Habilidades.gastados()); base_v = pow(maxf(1.0, fu), 0.82); base_d = pow(Partida.vida_max() / 100.0, 0.85); Partida.super_a = [1.0, 1.4, 2.0, 2.8, 3.4, 4.0, 4.6][clampi(int(Partida.d.mundo_max) + int(int(Partida.d.vueltas[Partida.HISTORIA - 1]) > 0), 0, 6)]; _nueva_ola()
+	var a: String = Partida.d.arma; var fu := Partida.dano(a) / float(Partida.ARMAS[a].dano[0]) * (1.0 + 0.012 * Habilidades.gastados()); base_v = pow(maxf(1.0, fu), 0.82) * nivel.vida; base_d = pow(Partida.vida_max() / 100.0, 0.85) * nivel.dano; Partida.super_a = [1.0, 1.4, 2.0, 2.8, 3.4, 4.0, 4.6][clampi(int(Partida.d.mundo_max) + int(int(Partida.d.vueltas[Partida.HISTORIA - 1]) > 0), 0, 6)]; _nueva_ola()
 
 func _nueva_ola() -> void:
 	if not tema.is_empty(): _premio()
 	if juego.bot: print("[bot] oleada %d: %d almas" % [ola, int(Partida.d.almas)])
-	ola += 1; t_ola = DURA; tema = TEMAS[(ola / 5) % TEMAS.size()] if ola % 5 == 3 else []; Partida.super_v = base_v * pow(1.11, ola - 1); Partida.super_d = base_d * pow(1.06, ola - 1); juego.jugador.aliento = false
+	ola += 1; t_ola = DURA; tema = TEMAS[(ola / 5) % TEMAS.size()] if ola % 5 == 3 else []; Partida.super_v = base_v * pow(nivel.sube_v, ola - 1); Partida.super_d = base_d * pow(nivel.sube_d, ola - 1); juego.jugador.aliento = false
 	var jefe := ola % 5 == 0; juego.mundo.tono_meta = 1.0 if jefe or not tema.is_empty() else 0.0
 	if not tema.is_empty(): juego.hud.rotulo(tema[1], "Oleada %d  ·  %s" % [ola, tema[2]], 2.4); Sfx.ui("ronda", -2.0, 0.75); Fx.sacudir(0.5)
 	else: juego.hud.rotulo("Oleada %d" % ola, "¡Un jefe de la aventura!" if ola % 10 == 0 else "¡Viene algo grande!" if jefe else {2: "Algunos corren más de lo que parece", 4: "Sabuesos: corren más que tú, esquiva el salto", 6: "Las brujas lanzan de tres en tres", 9: "Atráelos a las bombas"}.get(ola, ""), 1.7); Sfx.ui("ronda", -4.0, 1.0 - 0.01 * minf(ola, 20)); Fx.sacudir(0.25)
 	if ola > 1: juego.soltar_monedas(juego.jugador.global_position + Vector3(0, 3, 0), 8 + 3 * ola)
 	if ola % 10 == 0: _grande((ola / 10 - 1) % GRANDES.size())
 	elif jefe: _jefe(JEFES[(ola / 10) % JEFES.size()])
-	elif tema.is_empty() and ola > 1: for i in mini(1 + ola / 6, 4): get_tree().create_timer(3.0 + 5.0 * i, false).timeout.connect(_campeon)
+	elif tema.is_empty() and ola > 1 - int(nivel.camp): for i in clampi(1 + ola / 6 + int(nivel.camp), 0, 5): get_tree().create_timer(3.0 + 5.0 * i, false).timeout.connect(_campeon)
 	juego.hud.estado_ronda()
 
 func _campeon(clase := "", rasgo := "") -> void:
@@ -67,7 +74,7 @@ func _grande(k: int) -> void:
 func jefe_muere(g: Jefe) -> void:
 	## Its own death scene, but the horde does not wait for it.
 	if juego.bot: print("[bot] JEFE %s cae en oleada %d t=%.0f vida=%.0f" % [g.tipo, ola, t, juego.jugador.vida])
-	juego.enemigos.erase(g); juego.hud.jefe(-1.0); juego.hud.destello(0.7); Sfx.ui("golpe_pesado", 4.0, 0.6); Fx.lento(0.1, 0.5); var nv := Habilidades.nivel(); Partida.d.bajas = int(Partida.d.bajas) + 1; bajas += 1; Partida.d.xp = int(Partida.d.xp) + int(200 * Partida.super_a); juego._sube_nivel(nv); g._agonia(); await get_tree().create_timer(g.dura_agonia, false).timeout; if not is_instance_valid(g): return
+	juego.enemigos.erase(g); juego.hud.jefe(-1.0); juego.hud.destello(0.7); Sfx.ui("golpe_pesado", 4.0, 0.6); Fx.lento(0.1, 0.5); var nv := Habilidades.nivel(); Partida.d.bajas = int(Partida.d.bajas) + 1; bajas += 1; Partida.d.xp = int(Partida.d.xp) + int(200 * Partida.super_a * Partida.super_p); juego._sube_nivel(nv); g._agonia(); await get_tree().create_timer(g.dura_agonia, false).timeout; if not is_instance_valid(g): return
 	g.rayos(1.5); Sfx.ui("carga_final", -2.0); await get_tree().create_timer(1.5, false).timeout; if not is_instance_valid(g): return
 	Sfx.ui("supernova", 0.0); juego.hud.destello(0.8, 0.8); Fx.sacudir(1.0); g._estalla(); juego.golem = null; juego.hud.rotulo("¡%s ha caído!" % GRANDES[clampi(ola / 10 - 1, 0, 99) % GRANDES.size()], "", 1.8); Sfx.ui("tesoro", -3.0); Sfx.musica(0.0, 1.0, 0.0); for b in 2: juego.soltar_bono(Partida.BONOS.keys().pick_random(), juego.mundo.contener(g.global_position + Vector3(4.0 - 8.0 * b, 0, 2), 0, true, 1.5))
 	t_ola = minf(t_ola, 4.0)
@@ -120,8 +127,8 @@ func _physics_process(dt: float) -> void:
 	t += dt; t_ola -= dt; t_sale -= dt; t_caja -= dt; toque -= dt
 	var hay_jefe: bool = not juego.minis.is_empty() or juego.golem != null
 	if t_ola <= 0.0 and (not hay_jefe or t_ola < -60.0): _nueva_ola()
-	var tope := mini(9 + 2 * ola, 20) if tema.is_empty() else mini(int(tema[3]), 6 + 2 * ola); if juego.golem: tope = 7
-	if t_sale <= 0.0 and juego.enemigos.size() < tope: t_sale = (maxf(0.35, 1.25 - 0.08 * ola) if tema.is_empty() else float(tema[4])) * randf_range(0.7, 1.3); juego.crear(_elige(), _sitio())
+	var tope := mini(int((9 + 2 * ola if tema.is_empty() else mini(int(tema[3]), 6 + 2 * ola)) * float(nivel.tope)), 20); if juego.golem: tope = 7
+	if t_sale <= 0.0 and juego.enemigos.size() < tope: t_sale = (maxf(0.35, 1.25 - 0.08 * ola) if tema.is_empty() else float(tema[4])) * float(nivel.ritmo) * randf_range(0.7, 1.3); juego.crear(_elige(), _sitio())
 	if toque <= 0.0:
 		toque = 1.0; juego.hud.estado_ronda()
 		# Stragglers do not trek across the moor: they come up again near the hero.
@@ -145,7 +152,7 @@ func _abre(n: Node3D) -> void:
 
 func termina() -> Dictionary:
 	## Closes the run. Returns what to show, and whether it is a record.
-	var r: Dictionary = Partida.d.super; var mejor := ola > int(r.get("ola", 0)) or ola == int(r.get("ola", 0)) and t > float(r.get("t", 0.0)); if mejor: Partida.d.super = {"ola": ola, "bajas": bajas, "t": t}
-	return {"ola": ola, "bajas": bajas, "t": t, "record": mejor, "antes": int(r.get("ola", 0))}
+	var k: String = Partida.d.super_nivel; var r := Partida.record_super(k); var mejor := ola > int(r.get("ola", 0)) or ola == int(r.get("ola", 0)) and t > float(r.get("t", 0.0)); if mejor: Partida.d.super[k] = {"ola": ola, "bajas": bajas, "t": t}
+	return {"ola": ola, "bajas": bajas, "t": t, "record": mejor, "nivel": nivel.nombre, "antes": int(r.get("ola", 0))}
 
 static func reloj(s: float) -> String: return "%d:%02d" % [int(s) / 60, int(s) % 60]

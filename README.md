@@ -39,7 +39,7 @@
 - **Find the secret rooms.** Every map hides a cracked wall. Behind it there is a small game, from a memory path to an off-beat duck, and a hat that no shop sells.
 - **Collect.** Three relics are hidden on every map, plus one golden duck. The menu shows which ones you are missing.
 - **Build your hero.** Every level gives a point for a map of 32 skills in four paths: warrior, tank, archer and sorcerer. Points can be taken back for free.
-- **Survive.** One huge moor, waves that never stop, whole waves of a single enemy, champions with powers of their own, the bosses of the adventure every ten, crates falling from the sky, and a smith who stops time while you shop.
+- **Survive.** Easy, hard or extreme, each with its own record: one huge moor, waves that never stop, whole waves of a single enemy, champions with powers of their own, the bosses of the adventure every ten, crates falling from the sky, and a smith who stops time while you shop.
 - **Start again.** Up to six named saves, each beginning with the weapon you choose.
 - **Dress up.** Horns, wings, crowns, a rocket, a solid gold suit. Coins buy style, never power.
 

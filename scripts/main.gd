@@ -73,6 +73,7 @@ func _ready() -> void:
 	get_window().title = "Bonkblade"
 	for a in OS.get_cmdline_user_args(): var p := a.trim_prefix("--").split("="); args[p[0]] = p[1] if p.size() > 1 else "1"
 	if args.has("mundo") and not Partida.args_hechos: Partida.d.mundo = int(args.mundo) - 1
+	if args.has("nivel"): Partida.d.super_nivel = args.nivel
 	if args.has("super") and not Partida.args_hechos: Partida.entrar_super()
 	bot = args.has("bot"); seed(int(args.get("semilla", "0"))) if args.has("semilla") else randomize()
 	sh_barra = Shader.new(); sh_barra.code = "shader_type spatial; render_mode unshaded, depth_test_disabled, shadows_disabled, cull_disabled; uniform float v = 1.0; void vertex(){ MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]); } void fragment(){ vec2 p = UV; vec2 q = abs(p - 0.5) * vec2(1.15, 0.13); float d = length(max(q - vec2(0.51, 0.0), 0.0)); if (d > 0.065) discard; float b = step(0.045, d); vec3 c = p.x < v ? mix(vec3(1.0,0.28,0.25), vec3(1.0,0.5,0.35), 1.0-p.y) : vec3(0.16,0.12,0.2); ALBEDO = mix(c, vec3(0.06,0.04,0.1), b); ALPHA = 0.95; }"
@@ -220,9 +221,9 @@ func _prueba_super() -> void:
 	var paso: int = Partida.get_meta("paso", 0); await get_tree().create_timer(0.8).timeout
 	if paso == 0:
 		if Partida.base == "user://": print("[bot] MAL  hace falta --saves="); get_tree().quit(); return
-		Partida.nueva(); Partida.d.tutorial = true; Partida.d.mundo = 1; Partida.d.mundo_max = 1; Partida.d.isla = 1; Partida.d.ronda = 2; Partida.d.espada = 4; Partida.d.almas = 5000; Partida.set_meta("paso", 1); hud.menu.b_super.pressed.emit(); return
+		Partida.nueva(); Partida.d.tutorial = true; Partida.d.mundo = 1; Partida.d.mundo_max = 1; Partida.d.isla = 1; Partida.d.ronda = 2; Partida.d.espada = 4; Partida.d.almas = 5000; Partida.set_meta("paso", 1); hud.menu.b_super.pressed.emit(); await get_tree().create_timer(0.3).timeout; ok.call("se elige dificultad", hud.menu.pagina == "super" and hud.menu.niveles.size() == 3); hud.menu.niveles.dificil.pressed.emit(); return
 	if paso == 2:
-		ok.call("vuelve a la aventura donde estaba", modo == "titulo" and int(Partida.d.mundo) == 1 and int(Partida.d.isla) == 1 and int(Partida.d.ronda) == 2 and mundo.mapa == 1); ok.call("el boton ensena el record", hud.menu.b_super.text.contains("récord"), hud.menu.b_super.text); var j := Partida._lee(Partida.archivo(Partida.hueco)); ok.call("record guardado en disco", int(j.super.ola) == 3 and int(j.mundo) == 1); get_tree().quit(); return
+		ok.call("vuelve a la aventura donde estaba", modo == "titulo" and int(Partida.d.mundo) == 1 and int(Partida.d.isla) == 1 and int(Partida.d.ronda) == 2 and mundo.mapa == 1); ok.call("el boton ensena el record", hud.menu.b_super.text.contains("récord"), hud.menu.b_super.text); var j := Partida._lee(Partida.archivo(Partida.hueco)); ok.call("record guardado en disco", int(j.super.dificil.ola) == 3 and int(j.mundo) == 1); get_tree().quit(); return
 	ok.call("entra directo a pelear", modo == "ronda" and sup != null and mundo.mapa == Partida.HISTORIA); await get_tree().create_timer(3.0).timeout; ok.call("salen zombis", enemigos.size() > 0, enemigos.size()); jugador.invul = 9999.0
 	for i in 6: crear("zombi", mundo.islas[0].c + Vector3(18 + i, 0.3, 3))
 	jugador.global_position = mundo.islas[0].forja + mundo.islas[0].forja_dir * 3.0 + Vector3(0, 0.3, 0); await get_tree().create_timer(0.4).timeout; var br := Brote.abre(self, mundo.islas[0].c + Vector3(15, 0.1, 0), 1.0, Color.WHITE); await tecla.call(KEY_E); await get_tree().create_timer(0.3).timeout; ok.call("E abre la tienda y para el tiempo", modo == "forja" and get_tree().paused)
@@ -241,7 +242,7 @@ func _prueba_super() -> void:
 			"invocador": ca.t_rasgo = 0.0; ca._poder(0.01); ok.call("   llama zombis", enemigos.size() > nn + 1)
 		var su := sueltos.size(); if is_instance_valid(ca) and not ca.muerto: ca.recibir(1e9, Vector3(1, 0, 0), true)
 		await get_tree().create_timer(0.4).timeout; ok.call("   suelta premio", sueltos.size() > su or sueltos.size() >= 2)
-	jugador.invul = 0.0; jugador.vida = 1.0; bonos.clear(); jugador.recibir(99.0, Vector3.ZERO); await get_tree().create_timer(2.8, true, false, true).timeout; ok.call("resumen y record", modo == "muerto" and hud.p_fin.visible and int(Partida.d.super.ola) == 3)
+	jugador.invul = 0.0; jugador.vida = 1.0; bonos.clear(); jugador.recibir(99.0, Vector3.ZERO); await get_tree().create_timer(2.8, true, false, true).timeout; ok.call("resumen y record", modo == "muerto" and hud.p_fin.visible and int(Partida.d.super.dificil.ola) == 3)
 	Partida.set_meta("paso", 2); hud.p_fin.get_meta("v").get_child(-1).pressed.emit()
 
 func _prueba_hab() -> void:
@@ -435,7 +436,7 @@ func crear(t: String, p := Vector3.INF, almas := -1, rasgo := "") -> Enemigo:
 
 func pedir_turno(e) -> bool:
 	turnos = turnos.filter(func(x): return is_instance_valid(x) and not x.muerto); if e in turnos: return true
-	if turnos.size() < (3 + mini(isla, 3) if sup == null else mini(4 + sup.ola / 3, 8)): turnos.append(e); return true
+	if turnos.size() < (3 + mini(isla, 3) if sup == null else mini(4 + sup.ola / 3, 8) + int(sup.nivel.turnos)): turnos.append(e); return true
 	return false
 func soltar_turno(e) -> void: turnos.erase(e)
 
@@ -446,7 +447,7 @@ func baja(e) -> void:
 
 func _experiencia(e) -> void:
 	var antes := Habilidades.nivel(); var x := 60.0; if e is Enemigo: x = 1.0 if e.almas <= 1 else float(Partida.ENEMIGO[e.clase].almas)
-	Partida.d.xp = int(Partida.d.xp) + maxi(1, int(round(x * (Partida.super_a if sup else float(Partida.mundo().almas)) * (1.0 + 0.25 * Partida.vuelta())))); _sube_nivel(antes)
+	Partida.d.xp = int(Partida.d.xp) + maxi(1, int(round(x * (Partida.super_a * Partida.super_p if sup else float(Partida.mundo().almas)) * (1.0 + 0.25 * Partida.vuelta())))); _sube_nivel(antes)
 func _sube_nivel(antes: int) -> void:
 	var n := Habilidades.nivel(); if n <= antes: return
 	Sfx.ui("mejora", -2.0, 1.25); Fx.anillo(jugador.global_position, 6.0, Color("ffd25a"), 0.7); Fx.particulas("magia", jugador.global_position + Vector3(0, 1.2, 0), Vector3.UP, Color("ffd25a"), 2.2); Fx.texto(jugador.global_position + Vector3(0, 3.2, 0), "¡Nivel %d!  +%d" % [n, n - antes], 48, Color("ffe08a"), 1.5); hud.t_nivel = 6.0

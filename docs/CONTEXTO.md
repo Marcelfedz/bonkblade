@@ -2,7 +2,7 @@
 
 Léelo antes de tocar nada. Resume cómo es el juego hoy, dónde se cambia cada cosa y qué errores ya se han cometido. Los comandos completos están en [DESARROLLO.md](DESARROLLO.md) y las ideas pendientes en [ROADMAP.md](ROADMAP.md).
 
-Última puesta al día: 2026-12-27 (versión 0.10.0).
+Última puesta al día: 2026-12-29 (versión 0.11.0).
 
 ## Qué es
 
@@ -27,6 +27,8 @@ Acción en tercera persona en Godot 4.8 (Forward+), todo en GDScript y casi todo
 | 6 | Moonrot, supervivencia | 8 | 1, sin rondas | cada 5 oleadas | los seis, cada 10 |
 
 La supervivencia es siempre el último mapa: al añadir uno de historia, se corre un puesto, y `_cargar()` arregla las partidas viejas por el tamaño de `vueltas`. `Partida.HISTORIA` (6) separa la aventura de la supervivencia. Usa esa constante y no `MUNDOS.size()` al recorrer mapas de la historia.
+
+**Dificultad de supervivencia** (`NIVELES` en `superviviente.gd`): Fácil, Difícil (el equilibrio original) y Extremo cambian vida, daño, crecimiento por oleada, ritmo, cuántos atacan a la vez, campeones y premio (`super_p`). Los precios no dependen de ella, solo del progreso (`super_a`). El récord va por nivel: `d.super.<nivel>`, y el último elegido, en `d.super_nivel`. Nunca más de 20 enemigos a la vez: con 24, la gráfica integrada no llega. En pruebas, `--nivel=facil|dificil|extremo`.
 
 **Calendario de supervivencia** (`superviviente.gd`): oleadas acabadas en 3 y 8, un solo enemigo; en 5, mini jefe; en 0, jefe grande; el resto, campeones. La dificultad parte de la fuerza del héroe al entrar (`base_v`, `base_d`) y crece un 11 % de vida y un 6 % de daño por oleada.
 
@@ -130,7 +132,7 @@ La supervivencia es siempre el último mapa: al añadir uno de historia, se corr
 | Interfaz o controles | `--teclas` |
 | Habilidades | `--prueba_hab` |
 | Partidas | `--saves=prueba --huecos` |
-| Supervivencia | `--saves=prueba --prueba_super` (37), `--super --jugar --prueba_brote` (20), `--super --jugar --prueba_caza` (4: quién alcanza al héroe en línea recta), `./sv.sh` |
+| Supervivencia | `--saves=prueba --prueba_super` (38), `--super --jugar --prueba_brote` (20), `--super --jugar --prueba_caza` (4: quién alcanza al héroe en línea recta), `./sv.sh` |
 | Rutas o decorado | `./rutas.sh`, `--choques`, `./bots.sh` |
 | Enemigos o jefes | `./mb.sh` en los cuatro mapas |
 | Campana o ballesta | `--prueba_campana` |
